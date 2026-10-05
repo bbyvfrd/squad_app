@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 vi.mock("server-only", () => ({}));
 
 import { client, db } from "@/lib/db/client";
-import { participations } from "@/lib/db/schema";
+import { games, participations } from "@/lib/db/schema";
 import { createUser, gameInput } from "./booking.fixtures";
 import { BookingError } from "./errors";
 import { cancelGame, createGame } from "./games";
@@ -146,5 +146,41 @@ describe("listRequestsForOrganizer", () => {
     });
     expect(rows.find((r) => r.isOrganizer)?.status).toBe("approved");
     expect(await codeOf(listRequestsForOrganizer(player, gameId))).toBe("FORBIDDEN");
+  });
+});
+
+// The race tests above depend on timing: if the two calls never overlap they pass without
+// the lock. This one pins the lock deterministically by holding the game row ourselves.
+describe("the game row lock", () => {
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  it("makes actOnParticipation wait until the game row is free", async () => {
+    const { org, gameId } = await setup();
+    const req = await requestSpot(await createUser("Waiting P"), gameId);
+
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let held!: () => void;
+    const locked = new Promise<void>((resolve) => (held = resolve));
+    const holder = db.transaction(async (tx) => {
+      await tx.select({ id: games.id }).from(games).where(eq(games.id, gameId)).for("update");
+      held();
+      await gate;
+    });
+    await Promise.race([locked, holder]); // a failed lock surfaces here instead of hanging
+
+    const approve = actOnParticipation(org, req.id, "approve");
+    const blocked = await Promise.race([
+      approve.then(
+        () => false,
+        () => false,
+      ),
+      sleep(300).then(() => true),
+    ]);
+    expect(blocked).toBe(true);
+
+    release();
+    await holder;
+    expect((await approve).status).toBe("approved");
   });
 });
