@@ -1,0 +1,45 @@
+# Core loop design handoff (Plan 09)
+
+Read only design source for Plan 09 (`docs/plans/09-core-loop.md`). Translate it to the app's stack; never import or render these files.
+
+## Where the design lives
+
+- **Live project:** Claude Design, "Mobile screens SQUAD", project id `229378e4-bae8-4173-b6d9-6196c29d342b`, https://claude.ai/design/p/229378e4-bae8-4173-b6d9-6196c29d342b
+- **Board:** `all_screens/All Screens.html` (49 artboards, each in light and dark). The board is the rendered spec; open it in Claude Design to see any screen.
+- **Read access from Claude Code:** the `claude_design` MCP (`mcp__claude_design__read_file`, project id above).
+
+## Files in this folder
+
+| File | What it is | Status |
+|---|---|---|
+| `v1-shared.jsx` | Shared layer: two tab chrome, badges, game card and row, spots bar, sheets, confirm sheet copy, toast copy, skeleton | Staged 2026-10-05 |
+| `home.css`, `games.css`, `detail.css` | Base `hm-*`, `gm-*`, `gd-*` styles the v1 screens build on | Byte copies from the 2026-10-05 export (unchanged in the live project) |
+| `tokens.css` | The design project's SQUAD tokens. Reference only: the app's tokens live in `src/styles/squad/` | Byte copy |
+| `phone.jsx` | `MIcon` (Material Symbols wrapper) used by every screen | Byte copy |
+| `v1.css`, `screens-home.jsx`, `screens-games.jsx`, `screens-detail.jsx`, `screens-manage.jsx`, `screens-create.jsx`, `screens-mygames.jsx`, `screens-toasts.jsx`, `All Screens.html` | The core loop screens and their styles | Staged by Plan 09 Task 0 from the live project |
+
+Out of scope here: `screens-venues.jsx` / `venues.css` (a later plan), and the auth screens (already built from `docs/design-handoff/auth-screens/`).
+
+## Artboard map (board number, component, state)
+
+| # | Screen | Component and props |
+|---|---|---|
+| 11 | Home (plus account sheet) | `HomeActive`, `HomeActive sheet="account"` |
+| 12 | Home, new user | `HomeEmpty` |
+| 13 | Games: browse, loading, empty (football), error | `GamesScreen state=...` |
+| 14 | Game detail, player: can request, pending, confirmed, declined, cancelled by you, removed, full, game cancelled, started | `GameDetail state=...` |
+| 20 to 22 | Request a spot: set level, confirm, request sent | `GameDetail sheet="level"`, `sheet="confirm"`, `state="pending" toast="sent"` |
+| 23 to 27 | Game detail, organizer: pending requests, none, full, cancelled, started | `GameDetail view="organizer" state=org...` |
+| 28 to 32 | Manage requests: pending, none, full, approving, read only | `ManageRequests state=...` |
+| 33 to 38 | Create game: empty, filled, errors, submitting, save failed, game created | `CreateGame state=...` |
+| 39 to 44 | My games: hosting and playing, upcoming and past, empty | `MyGames seg tab empty` |
+| 45 to 49 | Sheets (cancel request, leave, remove player, cancel game) and toasts | `GameDetail sheet=...`, `ToastBoard` |
+
+## Deviations the build applies (agreed 2026-10-05)
+
+- Sport and avatar tints use the app's canonical identity classes (`SportChip`, avatar classes), not the design's `oklch(var(--tint-*))` inline math.
+- Status badges keep the canonical `.sq-badge` variants through `StatusBadge` and `src/lib/ui/mappings.ts` (requested uses `is-waiting` labelled Pending, approved `is-open` Confirmed, declined `is-full` Declined). The design's new `is-pending`, `is-confirmed`, `is-declined` are visually equivalent and go upstream later.
+- Raw ramp colors in `v1.css` (`--steel-*`, `--linen-*`, `--terra-*`, two `rgba`) are mapped to role tokens when ported.
+- One terracotta accent per screen: on Create game the required asterisks and focus ring are not terracotta.
+- Dropped: the hardcoded "Baku" line under the location, the "See all" link on Who's going, the About section when a game has no notes.
+- Added: a Hosting badge on your own games in the Games list, a "Show more" button for paging.

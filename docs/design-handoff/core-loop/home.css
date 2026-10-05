@@ -1,0 +1,372 @@
+/* ───────────────────────────────────────────────────────────
+   SQUAD — Home screen styles
+   Builds on tokens.css. "Built Chunky." Montserrat signage +
+   Karla reading voice. One terracotta spike. Flat surfaces.
+   ─────────────────────────────────────────────────────────── */
+
+*{ box-sizing:border-box; }
+
+/* ===== DEVICE FRAME (tall — shows the full scrollable page) ========= */
+.hm-frame{
+  position:relative; width:414px;
+  background:#0a0c0e;
+  border-radius:54px; padding:13px;
+  box-shadow:
+    inset 0 0 0 2px #2b2f33,
+    inset 0 0 0 11px #060708,
+    0 1px 2px rgba(0,0,0,.4);
+}
+.hm-screen{
+  position:relative; width:100%;
+  border-radius:42px; overflow:hidden;
+  background:var(--bg-page);
+  display:flex; flex-direction:column;
+}
+/* status bar */
+.hm-status{
+  position:relative; z-index:30; height:56px; flex:0 0 auto;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:18px 34px 0;
+  font-family:var(--font-sans); font-weight:700; font-size:16px;
+  color:var(--fg-primary);
+}
+.hm-status .hm-time{ font-variant-numeric:tabular-nums; min-width:54px; }
+.hm-status .hm-stat-ic{ display:flex; align-items:center; gap:7px; }
+.hm-island{
+  position:absolute; top:13px; left:50%; transform:translateX(-50%);
+  width:120px; height:34px; border-radius:20px; background:#000;
+  z-index:40; pointer-events:none;
+}
+.hm-home-ind{
+  height:5px; width:138px; border-radius:3px; margin:7px auto 9px;
+  background:rgba(19,34,44,.30);
+}
+
+/* the scroll body of the page */
+.hm-body{ flex:1 1 auto; min-height:0; }
+.hm-scroll{ padding:4px 22px 26px; }
+
+/* ===== HEADER ====================================================== */
+.hm-head{
+  display:flex; align-items:flex-start; justify-content:space-between;
+  gap:14px; padding:8px 2px 18px;
+}
+.hm-hello{
+  margin:0; font-family:var(--font-sans); font-weight:800;
+  font-size:27px; line-height:1.04; letter-spacing:-0.02em; color:var(--fg-primary);
+  display:flex; align-items:center; gap:9px;
+}
+.hm-hello .hm-wave{ color:var(--accent-text); display:inline-flex; }
+.hm-sub{
+  margin:5px 0 0; font-family:var(--font-body); font-size:13.5px; color:var(--fg-body);
+}
+.hm-loc{
+  flex:0 0 auto; display:flex; align-items:center; gap:5px;
+  height:38px; padding:0 12px 0 9px; border-radius:var(--r-pill);
+  background:var(--bg-input); box-shadow:inset 0 0 0 1px var(--rule-hairline);
+  font-family:var(--font-sans); font-weight:700; font-size:13px; color:var(--fg-primary);
+  cursor:pointer; transition:box-shadow var(--dur-fast) var(--ease-out);
+}
+.hm-loc:hover{ box-shadow:inset 0 0 0 1px var(--rule-hairline-strong); }
+.hm-loc .hm-loc-pin{ color:var(--accent-text); }
+.hm-loc .hm-loc-ch{ color:var(--fg-caption); margin-left:-1px; }
+
+/* ===== SEARCH ====================================================== */
+.hm-search{
+  display:flex; align-items:center; gap:11px; height:54px; padding:0 16px;
+  border-radius:14px; background:var(--bg-input);
+  box-shadow:inset 0 0 0 1px var(--rule-hairline);
+  cursor:text; transition:box-shadow var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
+}
+.hm-search:hover{ box-shadow:inset 0 0 0 1px var(--rule-hairline-strong); }
+.hm-search .hm-search-ic{ color:var(--fg-caption); display:flex; }
+.hm-search .hm-search-ph{
+  flex:1; font-family:var(--font-body); font-size:15.5px; color:var(--fg-muted);
+}
+
+/* ===== EXPLORE CARDS (claymorphism 3D tiles — author drops renders) = */
+.hm-xgrid{
+  display:grid; grid-template-columns:1fr 1fr; gap:12px;
+}
+.hm-xcard{
+  position:relative; border-radius:18px; cursor:pointer; overflow:hidden;
+  background:var(--bg-card); box-shadow:inset 0 0 0 1px var(--rule-hairline);
+  padding:14px 14px 14px; display:flex; flex-direction:column; align-items:center; gap:11px;
+  transition:transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.hm-xcard:hover{ transform:translateY(-1px);
+  box-shadow:inset 0 0 0 1px var(--rule-hairline-strong), var(--shadow-card-lift); }
+/* clay render stage — transparent slot floats the 3D object on a soft tint */
+.hm-xc-stage{ position:relative; width:100%; height:112px; border-radius:14px; }
+.hm-xc-ground{
+  position:absolute; bottom:8px; left:50%; transform:translateX(-50%);
+  width:58%; height:14px; border-radius:50%;
+  background:radial-gradient(ellipse, rgba(19,34,44,.16), rgba(19,34,44,0) 70%); filter:blur(2px);
+}
+.hm-xc-clay{ position:relative; z-index:1; width:100%; height:112px; display:block; background:transparent; }
+/* labels sit BELOW the visual, not over it */
+.hm-xc-meta{ display:flex; flex-direction:column; align-items:center; gap:2px; }
+.hm-xc-label{
+  display:flex; align-items:center; gap:7px;
+  font-family:var(--font-sans); font-weight:800; font-size:14.5px; letter-spacing:-0.01em;
+  color:var(--fg-primary);
+}
+.hm-xc-sub{
+  font-family:var(--font-body); font-size:11.5px; line-height:1.3; color:var(--fg-body); text-align:center;
+}
+.hm-xc-new{
+  font-family:var(--font-sans); font-weight:800; font-size:8.5px; letter-spacing:.13em; text-transform:uppercase;
+  color:var(--steel-800); background:var(--terra-500); padding:2px 6px; border-radius:5px;
+}
+/* coming-soon variant: muted, hatched stage, lock, no slot */
+.hm-xcard.is-soon{ cursor:default; }
+.hm-xc-soonstage{
+  position:relative; width:100%; height:112px; border-radius:14px;
+  background:repeating-linear-gradient(135deg, var(--bg-elevated) 0 13px, var(--bg-input) 13px 26px);
+  box-shadow:inset 0 0 0 1px var(--rule-hairline);
+  display:flex; align-items:center; justify-content:center; color:var(--fg-muted);
+}
+.hm-xc-label.is-soon{ color:var(--fg-body); }
+.hm-xc-label .hm-xc-soon{
+  font-family:var(--font-sans); font-weight:700; font-size:9px; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--accent-text);
+}
+
+/* ===== SECTION HEADER ============================================== */
+.hm-sec{
+  display:flex; align-items:baseline; justify-content:space-between;
+  gap:12px; margin:30px 2px 13px;
+}
+.hm-sec-title{
+  margin:0; font-family:var(--font-sans); font-weight:800; font-size:19px;
+  letter-spacing:-0.015em; color:var(--fg-primary);
+}
+.hm-sec-link{
+  flex:0 0 auto; display:inline-flex; align-items:center; gap:5px;
+  font-family:var(--font-body); font-weight:700; font-size:13.5px; color:var(--accent-text);
+  cursor:pointer; background:none; border:none;
+}
+.hm-sec-tag{
+  flex:0 0 auto; font-family:var(--font-label); font-weight:600; font-size:10.5px;
+  letter-spacing:.14em; text-transform:uppercase; color:var(--fg-muted);
+}
+
+/* ===== SHARED · sport icon chip ==================================== */
+.hm-sportchip{
+  flex:0 0 auto; display:flex; align-items:center; justify-content:center;
+  border-radius:12px; background:var(--bg-elevated);
+  box-shadow:inset 0 0 0 1px var(--rule-hairline); color:var(--fg-body);
+}
+.hm-sportchip.sz-44{ width:44px; height:44px; }
+.hm-sportchip.sz-40{ width:40px; height:40px; }
+
+/* ===== UPCOMING (hosting) card ===================================== */
+.hm-upcoming{
+  display:flex; align-items:center; gap:14px; width:100%; text-align:left;
+  padding:15px 16px; border:none; border-radius:14px; cursor:pointer;
+  background:var(--bg-card); box-shadow:inset 0 0 0 1px var(--rule-hairline);
+  transition:transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.hm-upcoming:hover{ transform:translateY(-1px); box-shadow:inset 0 0 0 1px var(--rule-hairline-strong); }
+.hm-up-body{ flex:1; min-width:0; }
+.hm-up-title{
+  font-family:var(--font-sans); font-weight:800; font-size:16px; letter-spacing:-0.01em;
+  color:var(--fg-primary); line-height:1.1;
+}
+.hm-up-meta{
+  font-family:var(--font-body); font-size:13px; color:var(--fg-body); margin-top:3px;
+  font-variant-numeric:tabular-nums;
+}
+.hm-up-status{ display:flex; align-items:center; gap:8px; margin-top:10px; }
+.hm-up-go{ flex:0 0 auto; color:var(--fg-muted); display:flex; }
+
+/* ===== GAME CARDS (near you) ======================================= */
+.hm-games{ display:grid; grid-template-columns:1fr 1fr; gap:11px; }
+.hm-gcard{
+  display:flex; flex-direction:column; gap:11px; text-align:left;
+  padding:14px; border:none; border-radius:14px; cursor:pointer;
+  background:var(--bg-card); box-shadow:inset 0 0 0 1px var(--rule-hairline);
+  transition:transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.hm-gcard:hover{ transform:translateY(-1px); box-shadow:inset 0 0 0 1px var(--rule-hairline-strong); }
+.hm-gc-top{ display:flex; align-items:center; justify-content:space-between; }
+.hm-gc-name{
+  font-family:var(--font-sans); font-weight:800; font-size:15px; letter-spacing:-0.01em;
+  color:var(--fg-primary);
+}
+.hm-gc-meta{
+  font-family:var(--font-body); font-size:12.5px; color:var(--fg-body); margin-top:2px;
+  font-variant-numeric:tabular-nums;
+}
+/* spots capacity bar */
+.hm-spots{ margin-top:2px; }
+.hm-spots-row{
+  display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px;
+}
+.hm-spots-label{
+  font-family:var(--font-sans); font-weight:700; font-size:11px; letter-spacing:.02em;
+  color:var(--fg-body); font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.hm-spots-state{
+  font-family:var(--font-label); font-weight:600; font-size:9.5px; letter-spacing:.1em;
+  text-transform:uppercase; white-space:nowrap;
+}
+.hm-spots-track{
+  height:6px; border-radius:99px; background:var(--bg-track);
+  box-shadow:inset 0 0 0 1px var(--rule-hairline); overflow:hidden;
+}
+.hm-spots-fill{ height:100%; border-radius:99px; }
+.hm-spots-fill.is-open{ background:var(--success-500); }
+.hm-spots-fill.is-filling{ background:var(--info-500); }
+
+/* ===== BROWSE BY SPORT (horizontal scroll rail under search) ======= */
+.hm-srail{
+  display:flex; gap:9px; overflow-x:auto; scroll-snap-type:x proximity;
+  margin:0 -22px; padding:2px 22px 6px;
+  -ms-overflow-style:none; scrollbar-width:none;
+}
+.hm-srail::-webkit-scrollbar{ display:none; }
+.hm-sport{
+  flex:0 0 auto; width:74px; scroll-snap-align:start;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+  height:84px; border:none; border-radius:14px; cursor:pointer;
+  background:var(--bg-input); box-shadow:inset 0 0 0 1px var(--rule-hairline);
+}
+.hm-sport-ic{
+  width:40px; height:40px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+}
+.hm-sport .sq-icon{ color:var(--fg-body); }
+.hm-sport .hm-sport-name{
+  font-family:var(--font-sans); font-weight:700; font-size:11px; letter-spacing:.01em;
+  color:var(--fg-body);
+}
+
+/* ===== VENUE CARDS ================================================= */
+.hm-venues{ display:grid; grid-template-columns:1fr 1fr; gap:11px; }
+.hm-vcard{
+  border:none; border-radius:14px; overflow:hidden; cursor:pointer; text-align:left;
+  background:var(--bg-card); box-shadow:inset 0 0 0 1px var(--rule-hairline);
+  transition:transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.hm-vcard:hover{ transform:translateY(-1px); box-shadow:inset 0 0 0 1px var(--rule-hairline-strong); }
+.hm-vc-img{
+  position:relative; height:86px;
+  background:
+    repeating-linear-gradient(135deg, var(--bg-elevated) 0 12px, var(--bg-input) 12px 24px);
+  border-bottom:1px solid var(--rule-hairline);
+  display:flex; align-items:center; justify-content:center; color:var(--fg-muted);
+}
+.hm-vc-flag{
+  position:absolute; top:8px; right:8px; padding:4px 8px; border-radius:6px;
+  background:rgba(19,34,44,.74); color:var(--linen-100);
+  font-family:var(--font-sans); font-weight:600; font-size:8px; letter-spacing:.12em;
+  text-transform:uppercase;
+}
+.hm-vc-body{ padding:11px 13px 13px; }
+.hm-vc-name{
+  font-family:var(--font-sans); font-weight:800; font-size:14px; letter-spacing:-0.01em;
+  color:var(--fg-primary);
+}
+.hm-vc-meta{
+  font-family:var(--font-body); font-size:12px; color:var(--fg-body); margin-top:3px;
+}
+
+/* ===== BADGES ====================================================== */
+.hm-badge{
+  display:inline-flex; align-items:center; gap:5px; height:23px; padding:0 9px;
+  border-radius:6px; font-family:var(--font-sans); font-weight:700; font-size:10.5px;
+  letter-spacing:.04em; text-transform:uppercase; white-space:nowrap;
+}
+.hm-badge .sq-icon{ font-size:14px!important; }
+.hm-badge.is-host{ background:var(--steel-700); color:var(--linen-100); }
+.hm-badge.is-host .sq-icon{ color:var(--terra-300); }
+.hm-badge.is-waiting{ background:var(--warning-50); color:var(--warning-700); }
+.hm-badge.is-open{ background:var(--success-50); color:var(--success-700); }
+.hm-badge.is-filling{ background:var(--info-50); color:var(--info-700); }
+.hm-dot{ width:7px; height:7px; border-radius:99px; flex:0 0 auto; }
+.hm-dot.is-warning{ background:var(--warning-500); }
+
+/* ===== EMPTY STATE ================================================= */
+.hm-empty{
+  display:flex; flex-direction:column; align-items:center; text-align:center;
+  padding:38px 26px 34px; border-radius:16px;
+  background:var(--bg-card); box-shadow:inset 0 0 0 1px var(--rule-hairline);
+}
+.hm-empty-ic{
+  width:64px; height:64px; border-radius:18px; display:flex; align-items:center; justify-content:center;
+  background:var(--bg-elevated); box-shadow:inset 0 0 0 1px var(--rule-hairline);
+  color:var(--fg-caption); margin-bottom:18px;
+}
+.hm-empty-title{
+  margin:0; font-family:var(--font-sans); font-weight:800; font-size:21px;
+  letter-spacing:-0.015em; color:var(--fg-primary);
+}
+.hm-empty-sub{
+  margin:8px 0 22px; max-width:30ch; font-family:var(--font-body); font-size:14px;
+  line-height:1.5; color:var(--fg-body);
+}
+.hm-empty-actions{ display:flex; flex-direction:column; gap:10px; width:100%; }
+
+/* ===== BUTTONS ===================================================== */
+.hm-btn{
+  display:flex; align-items:center; justify-content:center; gap:9px;
+  width:100%; height:52px; border:none; cursor:pointer; border-radius:14px;
+  font-family:var(--font-sans); font-weight:800; font-size:13.5px;
+  letter-spacing:.06em; text-transform:uppercase;
+  transition:background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.hm-btn:active{ transform:translateY(1px); }
+.hm-btn-primary{
+  background:var(--terra-500); color:var(--steel-800);
+  box-shadow:0 1px 0 rgba(255,255,255,.42) inset,
+    0 -3px 8px rgba(157,44,20,.32) inset, 0 9px 20px rgba(238,71,33,.26);
+}
+.hm-btn-primary:hover{ background:var(--terra-300); }
+.hm-btn-outline{
+  background:transparent; color:var(--fg-primary);
+  box-shadow:inset 0 0 0 2px var(--fg-primary);
+}
+.hm-btn-outline:hover{ background:rgba(19,34,44,.06); }
+
+/* ===== BOTTOM TAB BAR ============================================== */
+.hm-tabs{
+  flex:0 0 auto; display:flex; align-items:stretch;
+  padding:9px 8px 0; background:var(--bg-surface);
+  border-top:1px solid var(--rule-hairline);
+}
+.hm-tab{
+  flex:1; display:flex; flex-direction:column; align-items:center; gap:4px;
+  padding:4px 0; border:none; background:none; cursor:pointer; color:var(--fg-caption);
+  transition:color var(--dur-fast) var(--ease-out);
+}
+.hm-tab:hover{ color:var(--fg-body); }
+.hm-tab.is-active{ color:var(--accent-text); }
+.hm-tab .hm-tab-name{
+  font-family:var(--font-sans); font-weight:700; font-size:10px; letter-spacing:.08em;
+  text-transform:uppercase;
+}
+
+/* ===== SECTION REVEAL (staggered entrance — transition-driven) ====== */
+/* Steady state is VISIBLE: JS adds .is-in after mount. If JS/animation never
+   runs the content still resolves to opacity 1, so nothing can vanish. */
+.hm-reveal{
+  opacity:0; transform:translateY(18px);
+  transition:opacity .55s var(--ease-out), transform .55s var(--ease-out);
+  transition-delay:var(--hm-d, 0ms);
+}
+.hm-reveal.is-in{ opacity:1; transform:none; }
+@media (prefers-reduced-motion: reduce){
+  .hm-reveal{ transition:none; }
+}
+
+/* ===== DARK-THEME ADAPTERS =========================================
+   Everything above flips via role tokens; these few had hard tints. */
+[data-theme="dark"] .hm-home-ind{ background:rgba(245,242,233,.30); }
+[data-theme="dark"] .hm-xc-ground{
+  background:radial-gradient(ellipse, rgba(0,0,0,.45), rgba(0,0,0,0) 70%);
+}
+[data-theme="dark"] .hm-badge.is-host{ background:var(--linen-100); color:var(--steel-800); }
+[data-theme="dark"] .hm-badge.is-host .sq-icon{ color:var(--terra-600); }
+[data-theme="dark"] .hm-btn-outline:hover{ background:rgba(245,242,233,.08); }
