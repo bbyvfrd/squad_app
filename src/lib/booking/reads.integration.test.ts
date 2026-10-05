@@ -67,8 +67,7 @@ describe("listOpenGames", () => {
     await db.insert(games).values({
       id: pastId,
       organizerId: org,
-      sportId: (await db.select({ id: games.sportId }).from(games).where(eq(games.id, a.id)))[0]
-        .sportId,
+      sportId: (await db.select({ id: games.sportId }).from(games).where(eq(games.id, a.id)))[0].id,
       title: "Past swim",
       startsAt: new Date(Date.now() - 3_600_000),
       capacity: 4,
