@@ -1,0 +1,150 @@
+// src/lib/booking/participations.integration.test.ts
+import { afterAll, describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
+vi.mock("server-only", () => ({}));
+
+import { client, db } from "@/lib/db/client";
+import { participations } from "@/lib/db/schema";
+import { createUser, gameInput } from "./booking.fixtures";
+import { BookingError } from "./errors";
+import { cancelGame, createGame } from "./games";
+import { actOnParticipation, listRequestsForOrganizer, requestSpot } from "./participations";
+import { getGameDetail } from "./reads";
+import { setSportSkill } from "./skills";
+
+afterAll(async () => {
+  await client.end();
+});
+
+async function codeOf(p: Promise<unknown>): Promise<string | null> {
+  try {
+    await p;
+    return null;
+  } catch (e) {
+    return e instanceof BookingError ? e.code : String(e);
+  }
+}
+
+async function setup(capacity = 4) {
+  const org = await createUser("Org P");
+  const { id } = await createGame(org, gameInput({ capacity }));
+  return { org, gameId: id };
+}
+
+describe("the core loop", () => {
+  it("request then approve confirms the spot", async () => {
+    const { org, gameId } = await setup();
+    const player = await createUser("Player P1");
+    const req = await requestSpot(player, gameId);
+    expect(req.status).toBe("requested");
+    expect((await getGameDetail(org, gameId)).pendingCount).toBe(1);
+
+    const done = await actOnParticipation(org, req.id, "approve");
+    expect(done).toEqual({ id: req.id, status: "approved", cancelledBy: null });
+    const detail = await getGameDetail(player, gameId);
+    expect(detail.confirmedCount).toBe(2);
+    expect(detail.viewer.status).toBe("approved");
+  });
+
+  it("a second request is ALREADY_REQUESTED, and a parallel double tap makes one row", async () => {
+    const { gameId } = await setup();
+    const player = await createUser("Player P2");
+    const results = await Promise.allSettled([
+      requestSpot(player, gameId),
+      requestSpot(player, gameId),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const rejected = results.find((r) => r.status === "rejected") as PromiseRejectedResult;
+    expect((rejected.reason as BookingError).code).toBe("ALREADY_REQUESTED");
+    const rows = await db.select().from(participations).where(eq(participations.playerId, player));
+    expect(rows).toHaveLength(1);
+    expect(await codeOf(requestSpot(player, gameId))).toBe("ALREADY_REQUESTED");
+  });
+
+  it("decline is final, own cancel reopens, removal is final", async () => {
+    const { org, gameId } = await setup();
+    const declined = await createUser("Declined P");
+    const r1 = await requestSpot(declined, gameId);
+    await actOnParticipation(org, r1.id, "decline");
+    expect(await codeOf(requestSpot(declined, gameId))).toBe("REQUEST_CLOSED");
+
+    const changesMind = await createUser("Changes Mind P");
+    const r2 = await requestSpot(changesMind, gameId);
+    expect(await actOnParticipation(changesMind, r2.id, "cancel")).toMatchObject({
+      status: "cancelled",
+      cancelledBy: "player",
+    });
+    const again = await requestSpot(changesMind, gameId);
+    expect(again).toEqual({ id: r2.id, status: "requested" }); // same row reopened
+
+    const removed = await createUser("Removed P");
+    const r3 = await requestSpot(removed, gameId);
+    await actOnParticipation(org, r3.id, "approve");
+    expect(await actOnParticipation(org, r3.id, "remove")).toMatchObject({
+      status: "cancelled",
+      cancelledBy: "organizer",
+    });
+    expect(await codeOf(requestSpot(removed, gameId))).toBe("REQUEST_CLOSED");
+  });
+
+  it("serializes two approvals for the last spot", async () => {
+    const { org, gameId } = await setup(2); // organizer + one spot
+    const a = await requestSpot(await createUser("Racer A"), gameId);
+    const b = await requestSpot(await createUser("Racer B"), gameId);
+    const results = await Promise.allSettled([
+      actOnParticipation(org, a.id, "approve"),
+      actOnParticipation(org, b.id, "approve"),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const rejected = results.find((r) => r.status === "rejected") as PromiseRejectedResult;
+    expect((rejected.reason as BookingError).code).toBe("GAME_FULL");
+    expect((await getGameDetail(org, gameId)).confirmedCount).toBe(2);
+  });
+
+  it("blocks requests on full, cancelled and started games, and the organizer's own", async () => {
+    const full = await setup(2);
+    const filler = await requestSpot(await createUser("Filler"), full.gameId);
+    await actOnParticipation(full.org, filler.id, "approve");
+    expect(await codeOf(requestSpot(await createUser("Late"), full.gameId))).toBe("GAME_FULL");
+    expect(await codeOf(requestSpot(full.org, full.gameId))).toBe("OWN_GAME");
+
+    const cancelled = await setup();
+    await cancelGame(cancelled.org, cancelled.gameId);
+    expect(await codeOf(requestSpot(await createUser("Too Late C"), cancelled.gameId))).toBe(
+      "GAME_CANCELLED",
+    );
+
+    const started = await setup();
+    const afterStart = new Date(Date.now() + 49 * 3_600_000); // fixtures start games at +48h
+    expect(
+      await codeOf(requestSpot(await createUser("Too Late S"), started.gameId, afterStart)),
+    ).toBe("GAME_STARTED");
+  });
+
+  it("never lets the organizer leave or remove their own spot", async () => {
+    const { org, gameId } = await setup();
+    const rows = await listRequestsForOrganizer(org, gameId);
+    const own = rows.find((r) => r.isOrganizer)!;
+    expect(await codeOf(actOnParticipation(org, own.id, "remove"))).toBe("OWN_GAME");
+    expect(await codeOf(actOnParticipation(org, own.id, "cancel"))).toBe("OWN_GAME");
+  });
+});
+
+describe("listRequestsForOrganizer", () => {
+  it("returns every row with the player's level for the sport, only to the organizer", async () => {
+    const { org, gameId } = await setup();
+    const player = await createUser("Leveled P");
+    await setSportSkill(player, "football", "advanced");
+    await requestSpot(player, gameId);
+
+    const rows = await listRequestsForOrganizer(org, gameId);
+    expect(rows.find((r) => r.player.id === player)).toMatchObject({
+      status: "requested",
+      level: "advanced",
+      isOrganizer: false,
+      player: { name: "Leveled P" },
+    });
+    expect(rows.find((r) => r.isOrganizer)?.status).toBe("approved");
+    expect(await codeOf(listRequestsForOrganizer(player, gameId))).toBe("FORBIDDEN");
+  });
+});
