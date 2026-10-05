@@ -16,11 +16,19 @@ export function decodeCursor(s: string): Cursor | null {
   // Require canonical UTC ISO 8601 format: YYYY-MM-DDTHH:mm:ss.sssZ
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(startsAt)) return null;
 
+  // Guard against impossible dates (e.g., month 13, hour 25) that pass regex but throw
+  if (Number.isNaN(Date.parse(startsAt))) return null;
+
   // Ensure the date is valid and in canonical form (no offset, no missing parts)
-  const parsed = new Date(startsAt).toISOString();
+  let parsed: string;
+  try {
+    parsed = new Date(startsAt).toISOString();
+  } catch {
+    return null;
+  }
   if (parsed !== startsAt) return null;
 
-  // Reject dates before 1970 (Unix epoch) which Postgres may reject
+  // Sanity bound: reject dates before 1970 (Unix epoch) to avoid edge cases
   if (new Date(startsAt).getTime() < 0) return null;
 
   if (!idSchema.safeParse(id).success) return null;
