@@ -5,8 +5,9 @@ vi.mock("server-only", () => ({}));
 
 import { client, db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
-import { games, participations } from "@/lib/db/schema";
-import { createUser, gameInput, hoursFromNow } from "./booking.fixtures";
+import { games, participations, profiles, sports } from "@/lib/db/schema";
+import { encodeCursor } from "./cursor";
+import { createUser, gameInput } from "./booking.fixtures";
 import { BookingError } from "./errors";
 import { cancelGame, createGame } from "./games";
 import { getDisplayName, getGameDetail, listMyGames, listOpenGames } from "./reads";
@@ -14,6 +15,14 @@ import { getDisplayName, getGameDetail, listMyGames, listOpenGames } from "./rea
 afterAll(async () => {
   await client.end();
 });
+
+const ZERO_ID = "00000000-0000-0000-0000-000000000000";
+const iso = (ms: number): string => new Date(ms).toISOString();
+// The dev DB is shared and accumulates rows, so paging tests pick a millisecond-random
+// slot far in the future and page with a cursor that starts just before it. They then
+// depend only on their own rows, on an empty (CI) database and on a full one alike.
+const randomSlot = (): number => Date.now() + 2000 * 3_600_000 + Math.floor(Math.random() * 1e10);
+const cursorBefore = (ms: number): string => encodeCursor({ startsAt: iso(ms - 1), id: ZERO_ID });
 
 describe("getGameDetail", () => {
   it("puts the organizer first in the roster and reports the viewer's role", async () => {
@@ -45,6 +54,54 @@ describe("getGameDetail", () => {
     expect(asPlayer.viewerLevel).toBeNull();
   });
 
+  it("scopes the viewer and the pending count to the caller", async () => {
+    const org = await createUser("Scope Organizer");
+    const playerA = await createUser("Scope Player A");
+    const playerB = await createUser("Scope Player B");
+    const { id } = await createGame(org, gameInput({ capacity: 4 }));
+    const requestId = newId();
+    await db
+      .insert(participations)
+      .values({ id: requestId, gameId: id, playerId: playerA, status: "requested" });
+
+    const asA = await getGameDetail(playerA, id);
+    expect(asA.viewer).toEqual({
+      role: "player",
+      participationId: requestId,
+      status: "requested",
+      cancelledBy: null,
+    });
+    expect(asA.pendingCount).toBeNull();
+
+    // A third party sees nothing of A's request, neither on the viewer nor in the counts.
+    const asB = await getGameDetail(playerB, id);
+    expect(asB.viewer).toEqual({
+      role: "player",
+      participationId: null,
+      status: null,
+      cancelledBy: null,
+    });
+    expect(asB.pendingCount).toBeNull();
+
+    const asOrg = await getGameDetail(org, id);
+    expect(asOrg.pendingCount).toBe(1);
+    expect(asOrg.viewer).toMatchObject({ role: "organizer", status: "approved" });
+  });
+
+  it("shows display_name over full_name and falls back when it is empty", async () => {
+    const org = await createUser("Organizer Fullname");
+    const { id } = await createGame(org, gameInput());
+
+    await db.update(profiles).set({ displayName: "Coach Lee" }).where(eq(profiles.id, org));
+    const named = await getGameDetail(org, id);
+    expect(named.organizer.name).toBe("Coach Lee");
+    expect(named.roster[0]?.name).toBe("Coach Lee");
+    expect(named.going[0]?.name).toBe("Coach Lee");
+
+    await db.update(profiles).set({ displayName: null }).where(eq(profiles.id, org));
+    expect((await getGameDetail(org, id)).organizer.name).toBe("Organizer Fullname");
+  });
+
   it("is NOT_FOUND for unknown or deleted games", async () => {
     const org = await createUser("Ghost Detail");
     await expect(getGameDetail(org, "0198f1b2-7c3a-7d4e-8f00-123456789abc")).rejects.toMatchObject({
@@ -57,34 +114,79 @@ describe("getGameDetail", () => {
 });
 
 describe("listOpenGames", () => {
-  it("shows open upcoming games of the sport, soonest first, across pages", async () => {
+  it("pages open upcoming games of the sport by keyset, soonest first", async () => {
     const org = await createUser("Swim Organizer");
-    const a = await createGame(org, gameInput({ sport: "swimming", startsAt: hoursFromNow(900) }));
-    const b = await createGame(org, gameInput({ sport: "swimming", startsAt: hoursFromNow(901) }));
-    const c = await createGame(org, gameInput({ sport: "swimming", startsAt: hoursFromNow(902) }));
+    const base = randomSlot();
+    // a < c < b by one millisecond each; c is cancelled and must be skipped.
+    const a = await createGame(org, gameInput({ sport: "swimming", startsAt: iso(base) }));
+    const c = await createGame(org, gameInput({ sport: "swimming", startsAt: iso(base + 1) }));
+    const b = await createGame(org, gameInput({ sport: "swimming", startsAt: iso(base + 2) }));
     await cancelGame(org, c.id);
+
+    const first = await listOpenGames(org, {
+      sport: "swimming",
+      cursor: cursorBefore(base),
+      limit: 1,
+    });
+    expect(first.items.map((g) => g.id)).toEqual([a.id]);
+    expect(first.nextCursor).toBe(encodeCursor({ startsAt: iso(base), id: a.id }));
+
+    const second = await listOpenGames(org, {
+      sport: "swimming",
+      cursor: first.nextCursor!,
+      limit: 1,
+    });
+    expect(second.items.map((g) => g.id)).toEqual([b.id]);
+  });
+
+  it("breaks a startsAt tie by id and returns each game exactly once", async () => {
+    const org = await createUser("Padel Tie Organizer");
+    const slot = randomSlot();
+    const t1 = await createGame(org, gameInput({ sport: "padel", startsAt: iso(slot) }));
+    const t2 = await createGame(org, gameInput({ sport: "padel", startsAt: iso(slot) }));
+    const [lowId, highId] = [t1.id, t2.id].sort();
+
+    const first = await listOpenGames(org, {
+      sport: "padel",
+      cursor: cursorBefore(slot),
+      limit: 1,
+    });
+    expect(first.items.map((g) => g.id)).toEqual([lowId]);
+    expect(first.nextCursor).not.toBeNull();
+
+    const second = await listOpenGames(org, {
+      sport: "padel",
+      cursor: first.nextCursor!,
+      limit: 1,
+    });
+    expect(second.items.map((g) => g.id)).toEqual([highId]);
+  });
+
+  it("never lists a game that already started", async () => {
+    const org = await createUser("Past Swim Organizer");
+    const [sport] = await db
+      .select({ id: sports.id })
+      .from(sports)
+      .where(eq(sports.key, "swimming"));
+    const pastStart = Date.now() - 3_600_000 - Math.floor(Math.random() * 1e6);
     const pastId = newId();
     await db.insert(games).values({
       id: pastId,
       organizerId: org,
-      sportId: (await db.select({ id: games.sportId }).from(games).where(eq(games.id, a.id)))[0].id,
+      sportId: sport!.id,
       title: "Past swim",
-      startsAt: new Date(Date.now() - 3_600_000),
+      startsAt: new Date(pastStart),
       capacity: 4,
     });
 
-    const seen: string[] = [];
-    let cursor: string | undefined;
-    do {
-      const page = await listOpenGames(org, { sport: "swimming", cursor, limit: 2 });
-      seen.push(...page.items.map((g) => g.id));
-      cursor = page.nextCursor ?? undefined;
-    } while (cursor);
-
-    expect(seen.indexOf(a.id)).toBeGreaterThanOrEqual(0);
-    expect(seen.indexOf(a.id)).toBeLessThan(seen.indexOf(b.id));
-    expect(seen).not.toContain(c.id);
-    expect(seen).not.toContain(pastId);
+    // The cursor sits just before the past game, so it is the first row the keyset
+    // window reaches; only the upcoming filter keeps it out.
+    const page = await listOpenGames(org, {
+      sport: "swimming",
+      cursor: cursorBefore(pastStart),
+      limit: 5,
+    });
+    expect(page.items.map((g) => g.id)).not.toContain(pastId);
   });
 
   it("rejects a garbage cursor", async () => {
@@ -117,5 +219,17 @@ describe("getDisplayName", () => {
   it("prefers the display name", async () => {
     const id = await createUser("Leyla Name");
     expect(await getDisplayName(id)).toBe("Leyla Name");
+  });
+
+  it("uses display_name when it differs from full_name, else falls back to full_name", async () => {
+    const id = await createUser("Leyla Fullname");
+    await db.update(profiles).set({ displayName: "Lee" }).where(eq(profiles.id, id));
+    expect(await getDisplayName(id)).toBe("Lee");
+
+    await db.update(profiles).set({ displayName: null }).where(eq(profiles.id, id));
+    expect(await getDisplayName(id)).toBe("Leyla Fullname");
+
+    await db.update(profiles).set({ displayName: "   " }).where(eq(profiles.id, id));
+    expect(await getDisplayName(id)).toBe("Leyla Fullname");
   });
 });
