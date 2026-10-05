@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>SQUAD · All Screens</title>
+<link rel="stylesheet" href="tokens.css"/>
+<link rel="stylesheet" href="auth.css"/>
+<link rel="stylesheet" href="welcome.css"/>
+<link rel="stylesheet" href="home.css"/>
+<link rel="stylesheet" href="games.css"/>
+<link rel="stylesheet" href="detail.css"/>
+<link rel="stylesheet" href="venues.css"/>
+<link rel="stylesheet" href="v1.css"/>
+<style>
+  html,body{ margin:0; height:100%; background:#f0eee9; }
+  .dc-sectionhead .dc-editable{ font-family:var(--font-sans)!important; font-weight:800!important;
+    text-transform:uppercase!important; letter-spacing:.01em!important; color:var(--steel-700)!important; }
+  /* On a static overview canvas, never rely on JS-driven entrance reveals
+     (a backgrounded/captured frame would freeze them hidden). Force the
+     visible end-state for all in-app reveals and the auth boot mark. */
+  .hm-reveal{ opacity:1 !important; transform:none !important; }
+  .boot-mark{ animation:none !important; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body data-theme="light">
+<div id="root"></div>
+
+<script src="image-slot.js?v=2"></script>
+<script type="text/babel" src="phone.jsx?v=2"></script>
+<script type="text/babel" src="screens-b.jsx?v=2"></script>
+<script type="text/babel" src="screens-welcome.jsx"></script>
+<script type="text/babel" src="v1-shared.jsx?v=3"></script>
+<script type="text/babel" src="screens-home.jsx?v=3"></script>
+<script type="text/babel" src="screens-games.jsx?v=3"></script>
+<script type="text/babel" src="screens-venues.jsx?v=2"></script>
+<script type="text/babel" src="screens-detail.jsx?v=3"></script>
+<script type="text/babel" src="screens-manage.jsx?v=3"></script>
+<script type="text/babel" src="screens-create.jsx?v=3"></script>
+<script type="text/babel" src="screens-mygames.jsx?v=3"></script>
+<script type="text/babel" src="screens-toasts.jsx?v=3"></script>
+<script type="text/babel" src="design-canvas.jsx"></script>
+
+<script type="text/babel">
+const { DesignCanvas, DCSection, DCArtboard } = window;
+const { B_Boot, B_Onb1, B_Onb2, B_Onb3, B_Intent, B_SignUp, B_SignUpPhone, B_LogIn, B_Phone, B_OTP } = window;
+const { HomeActive, HomeEmpty } = window;
+const { GamesScreen } = window;
+const { VenuesScreen, VenuesList } = window;
+const { GameDetail, ManageRequests, CreateGame, MyGames, ToastBoard } = window;
+
+const WA = 414, HA = 868;        // auth phone
+const W = 440;                   // in-app phone
+const AUTH   = { background:'#f0eee9' };
+const AUTH_D = { background:'#10161c' };
+const FRAME = { background:'transparent', boxShadow:'none' };
+const A = 'auto';                // artboards size to their content
+/* light + dark twin of one screen (returns a Fragment so the canvas sees both artboards) */
+function pair(id, label, node){
+  return (<React.Fragment key={id}>
+    <DCArtboard id={id} label={label} width={W} height={A} style={FRAME}>{node}</DCArtboard>
+    <DCArtboard id={id+'-d'} label={label+' · Dark'} width={W} height={A} style={FRAME}><Dark>{node}</Dark></DCArtboard>
+  </React.Fragment>);
+}
+
+/* scopes a subtree to the dark role tokens (screens inherit, bezel unaffected) */
+function Dark({ children }){ return <div data-theme="dark">{children}</div>; }
+
+function App(){
+  return (
+    <DesignCanvas>
+      <DCSection id="first-run" title="First Run"
+        subtitle="Boot splash, then a three-slide intro that walks through what SQUAD does. Each screen paired light / dark.">
+        <DCArtboard id="b-boot"   label="01 · Boot"                    width={WA} height={HA} style={AUTH}><B_Boot/></DCArtboard>
+        <DCArtboard id="b-boot-d" label="01 · Boot · Dark"             width={WA} height={HA} style={AUTH_D}><Dark><B_Boot/></Dark></DCArtboard>
+        <DCArtboard id="b-onb1"   label="02 · Intro · Discover"        width={WA} height={HA} style={AUTH}><B_Onb1/></DCArtboard>
+        <DCArtboard id="b-onb1-d" label="02 · Intro · Discover · Dark" width={WA} height={HA} style={AUTH_D}><Dark><B_Onb1/></Dark></DCArtboard>
+        <DCArtboard id="b-onb2"   label="03 · Intro · Join"            width={WA} height={HA} style={AUTH}><B_Onb2/></DCArtboard>
+        <DCArtboard id="b-onb2-d" label="03 · Intro · Join · Dark"     width={WA} height={HA} style={AUTH_D}><Dark><B_Onb2/></Dark></DCArtboard>
+        <DCArtboard id="b-onb3"   label="04 · Intro · Organize"        width={WA} height={HA} style={AUTH}><B_Onb3/></DCArtboard>
+        <DCArtboard id="b-onb3-d" label="04 · Intro · Organize · Dark" width={WA} height={HA} style={AUTH_D}><Dark><B_Onb3/></Dark></DCArtboard>
+      </DCSection>
+
+      <DCSection id="signup" title="Sign Up"
+        subtitle="New account: email or phone → verify (phone) → optional personalization → into the app.">
+        <DCArtboard id="b-signup"      label="05 · Sign up · Email"          width={WA} height={HA} style={AUTH}><B_SignUp/></DCArtboard>
+        <DCArtboard id="b-signup-d"    label="05 · Sign up · Email · Dark"   width={WA} height={HA} style={AUTH_D}><Dark><B_SignUp/></Dark></DCArtboard>
+        <DCArtboard id="b-signup-ph"   label="06 · Sign up · Phone"          width={WA} height={HA} style={AUTH}><B_SignUpPhone/></DCArtboard>
+        <DCArtboard id="b-signup-ph-d" label="06 · Sign up · Phone · Dark"   width={WA} height={HA} style={AUTH_D}><Dark><B_SignUpPhone/></Dark></DCArtboard>
+        <DCArtboard id="b-otp"         label="07 · Verify code"              width={WA} height={HA} style={AUTH}><B_OTP/></DCArtboard>
+        <DCArtboard id="b-otp-d"       label="07 · Verify code · Dark"       width={WA} height={HA} style={AUTH_D}><Dark><B_OTP/></Dark></DCArtboard>
+        <DCArtboard id="b-intent"      label="08 · How you'll use SQUAD"     width={WA} height={HA} style={AUTH}><B_Intent/></DCArtboard>
+        <DCArtboard id="b-intent-d"    label="08 · How you'll use SQUAD · Dark" width={WA} height={HA} style={AUTH_D}><Dark><B_Intent/></Dark></DCArtboard>
+      </DCSection>
+
+      <DCSection id="signin" title="Sign In"
+        subtitle="Returning user: email or phone. The phone path reuses the Verify code screen above.">
+        <DCArtboard id="b-login"   label="09 · Sign in · Email"        width={WA} height={HA} style={AUTH}><B_LogIn/></DCArtboard>
+        <DCArtboard id="b-login-d" label="09 · Sign in · Email · Dark" width={WA} height={HA} style={AUTH_D}><Dark><B_LogIn/></Dark></DCArtboard>
+        <DCArtboard id="b-phone"   label="10 · Sign in · Phone"        width={WA} height={HA} style={AUTH}><B_Phone/></DCArtboard>
+        <DCArtboard id="b-phone-d" label="10 · Sign in · Phone · Dark" width={WA} height={HA} style={AUTH_D}><Dark><B_Phone/></Dark></DCArtboard>
+      </DCSection>
+
+      <DCSection id="home" title="Home"
+        subtitle="Greeting + account, sport rail, CREATE GAME, then Hosting, Playing and Open games soon. Account sheet and new-user state. Each light / dark.">
+        {pair('home-active', '11 · Home', <HomeActive/>)}
+        <DCArtboard id="home-acct"   label="11 · Home · Account sheet"        width={W} height={A} style={FRAME}><HomeActive sheet="account" theme="light"/></DCArtboard>
+        <DCArtboard id="home-acct-d" label="11 · Home · Account sheet · Dark" width={W} height={A} style={FRAME}><Dark><HomeActive sheet="account" theme="dark"/></Dark></DCArtboard>
+        {pair('home-empty', '12 · Home · New user', <HomeEmpty/>)}
+      </DCSection>
+
+      <DCSection id="games" title="Games"
+        subtitle="Sport chips (All + 8 sports) over open upcoming games, soonest first. Tap a card to open the game. Loading, empty and error states.">
+        {pair('games-main', '13 · Games · Browse', <GamesScreen/>)}
+        {pair('games-loading', '13 · Games · Loading', <GamesScreen state="loading"/>)}
+        {pair('games-empty', '13 · Games · Empty · Football', <GamesScreen state="empty" sport="football"/>)}
+        {pair('games-error', '13 · Games · Error', <GamesScreen state="error"/>)}
+      </DCSection>
+
+      <DCSection id="venues" title="Venues"
+        subtitle="Venues tab — search, filters, a featured venue, nearby rich cards, a popular rail, and browse-by-sport.">
+        <DCArtboard id="venues-light" label="V1 · Venues"        width={W} height={1664} style={FRAME}><VenuesScreen theme="light"/></DCArtboard>
+        <DCArtboard id="venues-dark"  label="V1 · Venues · Dark" width={W} height={1664} style={FRAME}><VenuesScreen theme="dark"/></DCArtboard>
+      </DCSection>
+
+      <DCSection id="venues-list" title="Venues · Results List"
+        subtitle="The flat venues list reached from 'See all' or picking a sport — filters + venue cards only. Each state paired light / dark.">
+        <DCArtboard id="vlist-all"       label="L1 · All venues"                 width={W} height={2761} style={FRAME}><VenuesList theme="light"/></DCArtboard>
+        <DCArtboard id="vlist-dark"      label="L1 · All venues · Dark"          width={W} height={2761} style={FRAME}><VenuesList theme="dark"/></DCArtboard>
+        <DCArtboard id="vlist-sport"     label="L2 · Filtered · Football"        width={W} height={1579} style={FRAME}><VenuesList theme="light" sport="sports_soccer"/></DCArtboard>
+        <DCArtboard id="vlist-sport-d"   label="L2 · Filtered · Football · Dark" width={W} height={1579} style={FRAME}><VenuesList theme="dark" sport="sports_soccer"/></DCArtboard>
+        <DCArtboard id="vlist-filters"   label="L3 · Filters popup open"         width={W} height={882} style={FRAME}><VenuesList theme="light" filters={true}/></DCArtboard>
+        <DCArtboard id="vlist-filters-d" label="L3 · Filters popup open · Dark"  width={W} height={882} style={FRAME}><VenuesList theme="dark" filters={true}/></DCArtboard>
+      </DCSection>
+
+      <DCSection id="game" title="Single Game · Player view"
+        subtitle="Tuesday Pickup from a player's side. Sport-tinted header, title + level, when and location, Who's going, organizer, notes. One artboard per bottom-bar state.">
+        {pair('d-request', '14 · Game detail · Can request', <GameDetail state="request"/>)}
+        {pair('d-pending', '14 · Game detail · Pending', <GameDetail state="pending"/>)}
+        {pair('d-confirmed', '14 · Game detail · Confirmed', <GameDetail state="confirmed"/>)}
+        {pair('d-declined', '14 · Game detail · Declined', <GameDetail state="declined"/>)}
+        {pair('d-cancelled', '14 · Game detail · Cancelled by you', <GameDetail state="cancelledByYou"/>)}
+        {pair('d-removed', '14 · Game detail · Removed by organizer', <GameDetail state="removed"/>)}
+        {pair('d-full', '14 · Game detail · Full', <GameDetail state="full"/>)}
+        {pair('d-gcancel', '14 · Game detail · Game cancelled', <GameDetail state="gameCancelled"/>)}
+        {pair('d-started', '14 · Game detail · Started', <GameDetail state="started"/>)}
+      </DCSection>
+
+      <DCSection id="request" title="Request a Spot"
+        subtitle="REQUEST SPOT opens a sheet. No level for this sport yet: level picker first, with a clear Skip. Then a confirm sheet with SEND REQUEST. Ends on the Pending detail with a toast.">
+        {pair('rq-level', '20 · Request spot · Set your level', <GameDetail sheet="level" level="Intermediate"/>)}
+        {pair('rq-confirm', '21 · Request spot · Confirm', <GameDetail sheet="confirm" level="Intermediate"/>)}
+        {pair('rq-sent', '22 · Request sent', <GameDetail state="pending" toast="sent"/>)}
+      </DCSection>
+
+      <DCSection id="organizer" title="Single Game · Organizer view"
+        subtitle="Same page from Elvin's side: Hosting badge, no REQUEST SPOT, a Pending requests row that opens Manage requests, the confirmed roster, CANCEL GAME.">
+        {pair('o-pending', '23 · Organizer view · Pending requests', <GameDetail view="organizer" state="orgPending"/>)}
+        {pair('o-none', '24 · Organizer view · No requests yet', <GameDetail view="organizer" state="orgNone"/>)}
+        {pair('o-full', '25 · Organizer view · Full', <GameDetail view="organizer" state="orgFull"/>)}
+        {pair('o-cancelled', '26 · Organizer view · Cancelled', <GameDetail view="organizer" state="orgCancelled"/>)}
+        {pair('o-started', '27 · Organizer view · Started', <GameDetail view="organizer" state="orgStarted"/>)}
+      </DCSection>
+
+      <DCSection id="manage" title="Manage Requests"
+        subtitle="Organizer only. Spots summary, pending list with APPROVE / DECLINE per row, confirmed list with REMOVE. Empty, full, in-progress and read-only states.">
+        {pair('m-pending', '28 · Manage requests · Pending', <ManageRequests state="pending"/>)}
+        {pair('m-none', '29 · Manage requests · No requests yet', <ManageRequests state="none"/>)}
+        {pair('m-full', '30 · Manage requests · Game full', <ManageRequests state="full"/>)}
+        {pair('m-busy', '31 · Manage requests · Approving', <ManageRequests state="busy"/>)}
+        {pair('m-readonly', '32 · Manage requests · Read only', <ManageRequests state="readonly"/>)}
+      </DCSection>
+
+      <DCSection id="create" title="Create Game"
+        subtitle="Sport, title, date, start time and capacity required; end time, location, skill level and notes optional. Date and time fields open the phone's native pickers.">
+        {pair('c-empty', '33 · Create game · Empty', <CreateGame state="empty"/>)}
+        {pair('c-filled', '34 · Create game · Filled', <CreateGame state="filled"/>)}
+        {pair('c-errors', '35 · Create game · Errors', <CreateGame state="errors"/>)}
+        {pair('c-submitting', '36 · Create game · Submitting', <CreateGame state="submitting"/>)}
+        {pair('c-failed', '37 · Create game · Save failed', <CreateGame state="failed"/>)}
+        {pair('c-created', '38 · Game created', <GameDetail view="organizer" state="orgNone" toast="created"/>)}
+      </DCSection>
+
+      <DCSection id="mygames" title="My Games"
+        subtitle="From Home · See all. Hosting / Playing segmented control, each with Upcoming and Past. Hosting cards carry the pending count; Playing cards carry your status.">
+        {pair('mg-h-up', '39 · My games · Hosting · Upcoming', <MyGames seg="hosting" tab="upcoming"/>)}
+        {pair('mg-h-past', '40 · My games · Hosting · Past', <MyGames seg="hosting" tab="past"/>)}
+        {pair('mg-p-up', '41 · My games · Playing · Upcoming', <MyGames seg="playing" tab="upcoming"/>)}
+        {pair('mg-p-past', '42 · My games · Playing · Past', <MyGames seg="playing" tab="past"/>)}
+        {pair('mg-h-empty', '43 · My games · Hosting · Empty', <MyGames seg="hosting" empty/>)}
+        {pair('mg-p-empty', '44 · My games · Playing · Empty', <MyGames seg="playing" empty/>)}
+      </DCSection>
+
+      <DCSection id="sheets" title="Sheets and Toasts"
+        subtitle="Confirm sheets for the four destructive actions (solid Signal Red), and every toast the loop can show.">
+        {pair('s-cancelreq', '45 · Sheet · Cancel request', <GameDetail state="pending" sheet="cancelRequest"/>)}
+        {pair('s-leave', '46 · Sheet · Leave game', <GameDetail state="confirmed" sheet="leave"/>)}
+        {pair('s-remove', '47 · Sheet · Remove player', <GameDetail view="organizer" state="orgPending" sheet="remove"/>)}
+        {pair('s-cancelgame', '48 · Sheet · Cancel game', <GameDetail view="organizer" state="orgPending" sheet="cancelGame"/>)}
+        {pair('t-board', '49 · Toasts', <ToastBoard/>)}
+      </DCSection>
+    </DesignCanvas>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+
+function sqReveal(){ document.querySelectorAll('.hm-reveal').forEach(el=>el.classList.add('is-in')); }
+requestAnimationFrame(()=>requestAnimationFrame(sqReveal));
+setTimeout(sqReveal, 250);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) sqReveal(); });
+</script>
+</body>
+</html>
