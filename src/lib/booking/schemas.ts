@@ -14,9 +14,8 @@ const optionalText = (max: number) =>
 export const createGameSchema = z.object({
   sport: z.enum(SPORT_KEYS),
   title: z.string().trim().min(1).max(80),
-  startsAt: z.string().datetime({ offset: true }),
-  endsAt: z
-    .string()
+  startsAt: z.iso.datetime({ offset: true }),
+  endsAt: z.iso
     .datetime({ offset: true })
     .nullish()
     .transform((v) => v ?? null),
