@@ -25,6 +25,10 @@ export const participationStatus = pgEnum("participation_status", [
   "cancelled",
 ]);
 
+// Who ended a cancelled participation (spec D4/D5): the player (may request again) or
+// the organizer (a removal, final). Null unless status = 'cancelled' (CHECK below).
+export const participationActor = pgEnum("participation_actor", ["player", "organizer"]);
+
 // 'completed' is deferred (spec §3).
 export const gameStatus = pgEnum("game_status", ["open", "cancelled"]);
 
@@ -288,11 +292,16 @@ export const participations = pgTable(
     status: participationStatus("status").notNull().default("requested"),
     requestedAt: timestamp("requested_at", { withTimezone: true }).defaultNow().notNull(),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
+    cancelledBy: participationActor("cancelled_by"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [
     unique("uq_participation").on(t.gameId, t.playerId), // one request per player
+    check(
+      "chk_participations_cancelled_by",
+      sql`(status = 'cancelled') = (cancelled_by is not null)`,
+    ),
     index("participations_game_status_idx").on(t.gameId, t.status),
     index("participations_player_idx").on(t.playerId),
     pgPolicy("part_select", {
