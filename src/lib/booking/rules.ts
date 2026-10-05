@@ -18,7 +18,9 @@ export type ParticipationFacts = {
   cancelledBy: Actor | null;
 };
 
-export function displayStatus(g: Pick<GameFacts, "status" | "capacity" | "confirmedCount">): GameDisplayStatus {
+export function displayStatus(
+  g: Pick<GameFacts, "status" | "capacity" | "confirmedCount">,
+): GameDisplayStatus {
   if (g.status === "cancelled") return "cancelled";
   return g.confirmedCount >= g.capacity ? "full" : "open";
 }
@@ -78,7 +80,8 @@ export function checkAction(
       if (p.status !== "approved") throw new BookingError("INVALID_TRANSITION");
       return { status: "cancelled", cancelledBy: "organizer" };
     case "cancel":
-      if (p.status !== "requested" && p.status !== "approved") throw new BookingError("INVALID_TRANSITION");
+      if (p.status !== "requested" && p.status !== "approved")
+        throw new BookingError("INVALID_TRANSITION");
       return { status: "cancelled", cancelledBy: "player" };
     default:
       throw new BookingError("INVALID_TRANSITION");

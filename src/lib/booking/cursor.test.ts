@@ -9,6 +9,8 @@ describe("cursor", () => {
   it("returns null for garbage", () => {
     expect(decodeCursor("%%%")).toBeNull();
     expect(decodeCursor(Buffer.from("nope").toString("base64url"))).toBeNull();
-    expect(decodeCursor(Buffer.from("2026-06-02T15:30:00.000Z|not-a-uuid").toString("base64url"))).toBeNull();
+    expect(
+      decodeCursor(Buffer.from("2026-06-02T15:30:00.000Z|not-a-uuid").toString("base64url")),
+    ).toBeNull();
   });
 });

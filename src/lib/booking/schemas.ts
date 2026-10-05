@@ -15,10 +15,17 @@ export const createGameSchema = z.object({
   sport: z.enum(SPORT_KEYS),
   title: z.string().trim().min(1).max(80),
   startsAt: z.string().datetime({ offset: true }),
-  endsAt: z.string().datetime({ offset: true }).nullish().transform((v) => v ?? null),
+  endsAt: z
+    .string()
+    .datetime({ offset: true })
+    .nullish()
+    .transform((v) => v ?? null),
   capacity: z.number().int().min(CAPACITY_MIN).max(CAPACITY_MAX),
   locationText: optionalText(120),
-  skillLevel: z.enum(SKILL_LEVELS).nullish().transform((v) => v ?? null),
+  skillLevel: z
+    .enum(SKILL_LEVELS)
+    .nullish()
+    .transform((v) => v ?? null),
   notes: optionalText(1000),
 });
 export type CreateGameInput = z.output<typeof createGameSchema>;

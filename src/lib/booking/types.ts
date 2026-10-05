@@ -2,12 +2,25 @@
 // Core loop vocabulary (spec §5). Pure: safe in server and browser code.
 
 export const SPORT_KEYS = [
-  "football", "basketball", "tennis", "volleyball", "padel", "running", "gym", "swimming",
+  "football",
+  "basketball",
+  "tennis",
+  "volleyball",
+  "padel",
+  "running",
+  "gym",
+  "swimming",
 ] as const;
 export type SportKey = (typeof SPORT_KEYS)[number];
 
 // Ordered low to high, mirroring the skill_level enum (schema.ts).
-export const SKILL_LEVELS = ["beginner", "intermediate", "amateur", "advanced", "professional"] as const;
+export const SKILL_LEVELS = [
+  "beginner",
+  "intermediate",
+  "amateur",
+  "advanced",
+  "professional",
+] as const;
 export type SkillLevel = (typeof SKILL_LEVELS)[number];
 
 export type ParticipationStatus = "requested" | "approved" | "declined" | "cancelled";

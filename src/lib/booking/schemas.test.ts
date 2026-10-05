@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createGameSchema, idSchema, listGamesQuerySchema, participationActionSchema } from "./schemas";
+import {
+  createGameSchema,
+  idSchema,
+  listGamesQuerySchema,
+  participationActionSchema,
+} from "./schemas";
 
 const VALID = {
   sport: "football",
@@ -29,14 +34,18 @@ describe("createGameSchema", () => {
     });
   });
   it("accepts an offset start time", () => {
-    expect(createGameSchema.safeParse({ ...VALID, startsAt: "2026-06-02T19:30:00+04:00" }).success).toBe(true);
+    expect(
+      createGameSchema.safeParse({ ...VALID, startsAt: "2026-06-02T19:30:00+04:00" }).success,
+    ).toBe(true);
   });
   it("rejects bad capacity, sport, title and zoneless times", () => {
     expect(createGameSchema.safeParse({ ...VALID, capacity: 1 }).success).toBe(false);
     expect(createGameSchema.safeParse({ ...VALID, capacity: 101 }).success).toBe(false);
     expect(createGameSchema.safeParse({ ...VALID, sport: "cricket" }).success).toBe(false);
     expect(createGameSchema.safeParse({ ...VALID, title: "   " }).success).toBe(false);
-    expect(createGameSchema.safeParse({ ...VALID, startsAt: "2026-06-02T19:30:00" }).success).toBe(false);
+    expect(createGameSchema.safeParse({ ...VALID, startsAt: "2026-06-02T19:30:00" }).success).toBe(
+      false,
+    );
   });
 });
 

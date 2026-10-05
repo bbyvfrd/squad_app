@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { bakuLocalToIso, bakuToday, formatDayLong, formatTime, formatTimeRange, formatWhen } from "./time";
+import {
+  bakuLocalToIso,
+  bakuToday,
+  formatDayLong,
+  formatTime,
+  formatTimeRange,
+  formatWhen,
+} from "./time";
 
 const START = "2026-06-02T15:30:00.000Z"; // 19:30 in Baku
 const END = "2026-06-02T17:00:00.000Z"; // 21:00 in Baku
