@@ -1,0 +1,49 @@
+// src/lib/booking/time.ts
+// Baku time (spec §8). Azerbaijan is UTC+4 with no DST since 2016, so a fixed offset
+// converts form input exactly; display goes through Intl so it stays correct anyway.
+export const APP_TIME_ZONE = "Asia/Baku";
+const BAKU_OFFSET = "+04:00";
+
+export function bakuLocalToIso(date: string, time: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) {
+    throw new RangeError("Expected YYYY-MM-DD and HH:mm");
+  }
+  const d = new Date(`${date}T${time}:00${BAKU_OFFSET}`);
+  if (Number.isNaN(d.getTime())) throw new RangeError("Invalid date or time");
+  return d.toISOString();
+}
+
+function parts(iso: string, opts: Intl.DateTimeFormatOptions): Record<string, string> {
+  const out: Record<string, string> = {};
+  const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: APP_TIME_ZONE, ...opts });
+  for (const p of fmt.formatToParts(new Date(iso))) out[p.type] = p.value;
+  return out;
+}
+
+export function bakuToday(now: Date = new Date()): string {
+  const p = parts(now.toISOString(), { year: "numeric", month: "2-digit", day: "2-digit" });
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+export function formatDayShort(iso: string): string {
+  const p = parts(iso, { weekday: "short", day: "numeric", month: "short" });
+  return `${p.weekday} ${p.day} ${p.month}`;
+}
+
+export function formatDayLong(iso: string): string {
+  const p = parts(iso, { weekday: "long", day: "numeric", month: "long" });
+  return `${p.weekday}, ${p.day} ${p.month}`;
+}
+
+export function formatTime(iso: string): string {
+  const p = parts(iso, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  return `${p.hour}:${p.minute}`;
+}
+
+export function formatTimeRange(startsAt: string, endsAt: string | null): string {
+  return endsAt ? `${formatTime(startsAt)} to ${formatTime(endsAt)}` : formatTime(startsAt);
+}
+
+export function formatWhen(startsAt: string, endsAt: string | null): string {
+  return `${formatDayShort(startsAt)} · ${formatTimeRange(startsAt, endsAt)}`;
+}
