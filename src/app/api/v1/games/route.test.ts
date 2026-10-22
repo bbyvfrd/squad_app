@@ -70,6 +70,29 @@ describe("POST /api/v1/games", () => {
     expect((await POST(post(BODY))).status).toBe(403);
     expect(createGame).not.toHaveBeenCalled();
   });
+  it("hands the CSRF gate the request and its real context", async () => {
+    vi.mocked(createGame).mockResolvedValue({ id: "g1" });
+    const plain = post(BODY);
+    await POST(plain);
+    expect(assertBrowserMutation).toHaveBeenCalledWith(plain, {
+      bearerVerified: false,
+      hasAuthCookie: false,
+    });
+    const both = new Request("http://localhost/api/v1/games", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer x",
+        cookie: "sb-ref-auth-token=abc",
+      },
+      body: JSON.stringify(BODY),
+    });
+    await POST(both);
+    expect(assertBrowserMutation).toHaveBeenLastCalledWith(both, {
+      bearerVerified: true,
+      hasAuthCookie: true,
+    });
+  });
   it("returns 400 for a bad body and for non JSON", async () => {
     expect((await POST(post({ ...BODY, capacity: 1 }))).status).toBe(400);
     expect((await POST(post("not json"))).status).toBe(400);

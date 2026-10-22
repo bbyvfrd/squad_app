@@ -39,6 +39,19 @@ describe("PATCH /api/v1/participations/:id", () => {
     });
     expect(actOnParticipation).toHaveBeenCalledWith("u1", ID, "approve");
   });
+  it("hands the CSRF gate the request and its real context", async () => {
+    vi.mocked(actOnParticipation).mockResolvedValue({
+      id: ID,
+      status: "approved",
+      cancelledBy: null,
+    });
+    const req = patch({ action: "approve" });
+    await PATCH(req, ctx);
+    expect(assertBrowserMutation).toHaveBeenCalledWith(req, {
+      bearerVerified: false,
+      hasAuthCookie: false,
+    });
+  });
   it("rejects unknown actions, maps GAME_FULL, and runs CSRF first", async () => {
     expect((await PATCH(patch({ action: "join" }), ctx)).status).toBe(400);
     vi.mocked(actOnParticipation).mockRejectedValue(new BookingError("GAME_FULL"));

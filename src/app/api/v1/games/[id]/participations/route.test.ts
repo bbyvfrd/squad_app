@@ -1,5 +1,6 @@
 // src/app/api/v1/games/[id]/participations/route.test.ts
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AuthError } from "@/lib/auth/errors";
 import { BookingError } from "@/lib/booking/errors";
 
 vi.mock("@/lib/auth/session", () => ({ requireUser: vi.fn() }));
@@ -9,6 +10,7 @@ vi.mock("@/lib/booking/participations", () => ({
   listRequestsForOrganizer: vi.fn(),
 }));
 
+import { assertBrowserMutation } from "@/lib/auth/csrf";
 import { requireUser } from "@/lib/auth/session";
 import { listRequestsForOrganizer, requestSpot } from "@/lib/booking/participations";
 import { GET, POST } from "./route";
@@ -39,6 +41,21 @@ describe("/api/v1/games/:id/participations", () => {
     expect(res.status).toBe(201);
     await expect(res.json()).resolves.toEqual({ participation: { id: "p1", status: "requested" } });
     expect(requestSpot).toHaveBeenCalledWith("u1", ID);
+  });
+  it("POST runs the CSRF gate with the request context before writing", async () => {
+    vi.mocked(requestSpot).mockResolvedValue({ id: "p1", status: "requested" });
+    const req = new Request(url, { method: "POST", body: "{}" });
+    await POST(req, ctx(ID));
+    expect(assertBrowserMutation).toHaveBeenCalledWith(req, {
+      bearerVerified: false,
+      hasAuthCookie: false,
+    });
+    vi.mocked(assertBrowserMutation).mockImplementation(() => {
+      throw new AuthError("CSRF", 403);
+    });
+    vi.mocked(requestSpot).mockClear();
+    expect((await POST(new Request(url, { method: "POST" }), ctx(ID))).status).toBe(403);
+    expect(requestSpot).not.toHaveBeenCalled();
   });
   it("POST maps ALREADY_REQUESTED to 409 and a malformed id to 404", async () => {
     vi.mocked(requestSpot).mockRejectedValue(new BookingError("ALREADY_REQUESTED"));

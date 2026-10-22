@@ -42,6 +42,34 @@ describe("mutationContext", () => {
       hasAuthCookie: false,
     });
   });
+  it("reads the bearer and the cookie independently", () => {
+    const ctx = (headers: Record<string, string>) =>
+      mutationContext(new Request("http://localhost/x", { headers }));
+    expect(ctx({ authorization: "Bearer abc" })).toEqual({
+      bearerVerified: true,
+      hasAuthCookie: false,
+    });
+    expect(ctx({ cookie: "sb-ref-auth-token=xyz" })).toEqual({
+      bearerVerified: false,
+      hasAuthCookie: true,
+    });
+  });
+  it("detects a chunked Supabase cookie and ignores unrelated ones", () => {
+    const ctx = (headers: Record<string, string>) =>
+      mutationContext(new Request("http://localhost/x", { headers }));
+    expect(ctx({ cookie: "a=1; sb-ref-auth-token.1=xyz" })).toEqual({
+      bearerVerified: false,
+      hasAuthCookie: true,
+    });
+    expect(ctx({ cookie: "theme=dark; sb-other=1" })).toEqual({
+      bearerVerified: false,
+      hasAuthCookie: false,
+    });
+    expect(ctx({ authorization: "Basic abc" })).toEqual({
+      bearerVerified: false,
+      hasAuthCookie: false,
+    });
+  });
 });
 
 describe("routeId", () => {

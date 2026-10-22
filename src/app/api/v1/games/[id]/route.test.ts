@@ -1,5 +1,6 @@
 // src/app/api/v1/games/[id]/route.test.ts
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AuthError } from "@/lib/auth/errors";
 import { BookingError } from "@/lib/booking/errors";
 
 vi.mock("@/lib/auth/session", () => ({ requireUser: vi.fn() }));
@@ -7,6 +8,7 @@ vi.mock("@/lib/auth/csrf", () => ({ assertBrowserMutation: vi.fn() }));
 vi.mock("@/lib/booking/games", () => ({ cancelGame: vi.fn() }));
 vi.mock("@/lib/booking/reads", () => ({ getGameDetail: vi.fn() }));
 
+import { assertBrowserMutation } from "@/lib/auth/csrf";
 import { requireUser } from "@/lib/auth/session";
 import { cancelGame } from "@/lib/booking/games";
 import { getGameDetail } from "@/lib/booking/reads";
@@ -47,6 +49,20 @@ describe("PATCH /api/v1/games/:id", () => {
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({ game: { id: ID, status: "cancelled" } });
     expect(cancelGame).toHaveBeenCalledWith("u1", ID);
+  });
+  it("runs the CSRF gate with the request context before cancelling", async () => {
+    const req = patch({ action: "cancel" });
+    await PATCH(req, ctx(ID));
+    expect(assertBrowserMutation).toHaveBeenCalledWith(req, {
+      bearerVerified: false,
+      hasAuthCookie: false,
+    });
+    vi.mocked(assertBrowserMutation).mockImplementation(() => {
+      throw new AuthError("CSRF", 403);
+    });
+    vi.mocked(cancelGame).mockClear();
+    expect((await PATCH(patch({ action: "cancel" }), ctx(ID))).status).toBe(403);
+    expect(cancelGame).not.toHaveBeenCalled();
   });
   it("rejects any other action and maps FORBIDDEN", async () => {
     expect((await PATCH(patch({ action: "delete" }), ctx(ID))).status).toBe(400);
