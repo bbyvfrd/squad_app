@@ -1,7 +1,8 @@
 // scripts/check-csrf-guards.mjs
 // Gate: every POST, PUT, PATCH or DELETE route handler under src/app/api/v1 must run the
 // fail-closed CSRF guard (assertBrowserMutation). A cookie-auth mutation without it is an
-// open door (spec §7). Mirrors check-design-rules.mjs: recursive walk, no glob dependency.
+// open door (spec §7). A bare import does not count: the file must call assertBrowserMutation(...).
+// Mirrors check-design-rules.mjs: recursive walk, no glob dependency.
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import path from "node:path";
 
@@ -19,7 +20,7 @@ function walk(dir) {
       walk(p);
     } else if (name === "route.ts") {
       const src = readFileSync(p, "utf8");
-      if (isMutationRoute(src) && !src.includes("assertBrowserMutation")) {
+      if (isMutationRoute(src) && !/assertBrowserMutation\s*\(/.test(src)) {
         offenders.push(p);
       }
     }
