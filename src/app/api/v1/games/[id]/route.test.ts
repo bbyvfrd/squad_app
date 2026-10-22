@@ -1,0 +1,56 @@
+// src/app/api/v1/games/[id]/route.test.ts
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BookingError } from "@/lib/booking/errors";
+
+vi.mock("@/lib/auth/session", () => ({ requireUser: vi.fn() }));
+vi.mock("@/lib/auth/csrf", () => ({ assertBrowserMutation: vi.fn() }));
+vi.mock("@/lib/booking/games", () => ({ cancelGame: vi.fn() }));
+vi.mock("@/lib/booking/reads", () => ({ getGameDetail: vi.fn() }));
+
+import { requireUser } from "@/lib/auth/session";
+import { cancelGame } from "@/lib/booking/games";
+import { getGameDetail } from "@/lib/booking/reads";
+import { GET, PATCH } from "./route";
+
+const ID = "0198f1b2-7c3a-7d4e-8f00-123456789abc";
+const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
+const patch = (body: unknown) =>
+  new Request(`http://localhost/api/v1/games/${ID}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json", "x-squad-csrf": "1" },
+    body: JSON.stringify(body),
+  });
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(requireUser).mockResolvedValue({ id: "u1", email: "u@example.com" });
+});
+
+describe("GET /api/v1/games/:id", () => {
+  it("returns the detail for the viewer", async () => {
+    vi.mocked(getGameDetail).mockResolvedValue({ id: ID } as never);
+    const res = await GET(new Request(`http://localhost/api/v1/games/${ID}`), ctx(ID));
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ game: { id: ID } });
+    expect(getGameDetail).toHaveBeenCalledWith("u1", ID);
+  });
+  it("is 404 for a malformed id without touching the database", async () => {
+    const res = await GET(new Request("http://localhost/api/v1/games/nope"), ctx("nope"));
+    expect(res.status).toBe(404);
+    expect(getGameDetail).not.toHaveBeenCalled();
+  });
+});
+
+describe("PATCH /api/v1/games/:id", () => {
+  it("cancels the game", async () => {
+    const res = await PATCH(patch({ action: "cancel" }), ctx(ID));
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ game: { id: ID, status: "cancelled" } });
+    expect(cancelGame).toHaveBeenCalledWith("u1", ID);
+  });
+  it("rejects any other action and maps FORBIDDEN", async () => {
+    expect((await PATCH(patch({ action: "delete" }), ctx(ID))).status).toBe(400);
+    vi.mocked(cancelGame).mockRejectedValue(new BookingError("FORBIDDEN"));
+    expect((await PATCH(patch({ action: "cancel" }), ctx(ID))).status).toBe(403);
+  });
+});
