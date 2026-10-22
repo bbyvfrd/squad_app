@@ -10,11 +10,11 @@ test("health endpoint reports ok when the database is reachable", async ({ reque
 // The client surface lives at /app (route group app/(client)/app), not /. There is no
 // root page in v1, so we assert against the path the page actually renders at. /app is
 // proxy-guarded, so mint a session first via the shared helper.
-test("client surface renders the proof Home", async ({ page, baseURL }) => {
+test("client surface renders Home", async ({ page, baseURL }) => {
   await authenticate(page, baseURL);
   await page.goto("/app");
-  await expect(page.getByRole("heading", { name: "FIND YOUR GAME" })).toBeVisible();
-  await expect(page.getByText("Open")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: /create game/i }).first()).toBeVisible();
 });
 
 // /venue is a separate surface with venue auth deferred, so the proxy passes it through
