@@ -19,6 +19,10 @@ export const SPORT_UI: Record<SportKey, { className: string; icon: IconName; lab
   swimming: { className: "sq-sport-swimming", icon: "pool", label: "Swimming" },
 };
 
+// The sport's display name for screen text, so screens never reach into SPORT_UI
+// (its classes are consumed only by src/components/ui/).
+export const sportLabel = (sport: SportKey): string => SPORT_UI[sport].label;
+
 // skill_level enum (schema.ts) → .sq-skill tier class.
 export const SKILL_UI: Record<SkillLevel, string> = {
   beginner: "lv-1",

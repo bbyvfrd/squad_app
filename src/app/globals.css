@@ -166,3 +166,27 @@ dialog.sqapp-sheet-host::backdrop {
   background: var(--fg-primary);
   color: var(--bg-page);
 }
+
+/* 10. Plan 09 bridge: sport-tinted surfaces, SportTint (the game detail hero band)
+       and SportGlyph (its tile) in src/components/ui/sport-chip.tsx. The canonical
+       .sq-sport-* identity class on the same element sets --sport-h; these tint off
+       it at the design's tint and avatar lightness and chroma, light and dark
+       (design-handoff/core-loop/tokens.css --tint-* / --av-*). The canonical
+       .sq-sportchip tint is the band's lightness, so a SportChip would vanish on the
+       band. Identity, never status. Upstream to the SQUAD system later, then delete. */
+.sqapp-sport-tint {
+  background: oklch(0.95 0.045 var(--sport-h));
+}
+[data-theme="dark"] .sqapp-sport-tint {
+  background: oklch(0.34 0.055 var(--sport-h));
+}
+.sqapp-sport-glyph {
+  display: grid;
+  place-items: center;
+  background: oklch(0.9 0.07 var(--sport-h));
+  color: oklch(0.4 0.13 var(--sport-h));
+}
+[data-theme="dark"] .sqapp-sport-glyph {
+  background: oklch(0.42 0.075 var(--sport-h));
+  color: oklch(0.9 0.055 var(--sport-h));
+}

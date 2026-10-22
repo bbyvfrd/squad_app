@@ -8,9 +8,10 @@
      selection rings become a --fg-primary ring on --bg-elevated (terracotta is the
      one primary action per screen, never a selected state), and the create form's
      required asterisk and focus ring are not terracotta.
-   - No .sq-* selectors: canonical looks come from src/components/ui/ (Button,
-     Badge, Chip, Stepper, Segmented, SportChip, AvatarStack); bridge rules over
-     the vendored system live in src/app/globals.css.
+   - No selectors over the canonical SQUAD classes: canonical looks come from
+     src/components/ui/ (Button, Badge, Chip, Stepper, Segmented, SportChip,
+     SportTint, AvatarStack); bridge rules over the vendored system live in
+     src/app/globals.css.
    - Not ported: device chrome (hm-frame, hm-screen, hm-status, hm-island,
      hm-home-ind, hm-tabs), the inline oklch sport/avatar tints, .hm-btn*.
    ─────────────────────────────────────────────────────────── */
@@ -381,10 +382,8 @@
 }
 
 /* ===== DETAIL · HERO BAND ==========================================
-   The screen puts the sport's canonical identity class (SPORT_UI className)
-   on .v1-hero; that class sets --sport-h, and the band and glyph tint off it
-   at the design's tint and avatar lightness (light and dark). Identity, never
-   status. */
+   Layout only: the band is a SportTint and the glyph a SportGlyph, whose sport
+   tints are the Plan 09 bridge in globals.css. */
 .v1-hero {
   position: relative;
   padding: 14px 16px 20px;
@@ -393,10 +392,6 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 28px;
-  background: oklch(0.95 0.045 var(--sport-h));
-}
-[data-theme="dark"] .v1-hero {
-  background: oklch(0.34 0.055 var(--sport-h));
 }
 .v1-hero-top {
   display: flex;
@@ -417,12 +412,6 @@
   border-radius: 22px;
   display: grid;
   place-items: center;
-  background: oklch(0.9 0.07 var(--sport-h));
-  color: oklch(0.4 0.13 var(--sport-h));
-}
-[data-theme="dark"] .v1-hero-glyph {
-  background: oklch(0.42 0.075 var(--sport-h));
-  color: oklch(0.9 0.055 var(--sport-h));
 }
 .v1-hero-kicker {
   font-family: var(--font-sans);

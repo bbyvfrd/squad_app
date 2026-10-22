@@ -8,7 +8,7 @@ import { Icon } from "@/components/ui/icon";
 import { IconLink } from "@/components/ui/icon-button";
 import { Sheet } from "@/components/ui/sheet";
 import { SkillTag } from "@/components/ui/skill-tag";
-import { SportChip } from "@/components/ui/sport-chip";
+import { SportChip, SportGlyph, SportTint } from "@/components/ui/sport-chip";
 import { Spots } from "@/components/ui/spots";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { toast } from "@/components/ui/toast";
@@ -17,7 +17,7 @@ import { formatDayLong, formatTimeRange } from "@/lib/booking/time";
 import type { GameDetail, SkillLevel } from "@/lib/booking/types";
 import { detailState } from "@/lib/booking/view";
 import { cn } from "@/lib/ui/cn";
-import { SPORT_UI } from "@/lib/ui/mappings";
+import { sportLabel } from "@/lib/ui/mappings";
 
 const FALLBACK = "Something went wrong. Try again.";
 
@@ -26,14 +26,13 @@ const levelLabel = (l: SkillLevel) => l.charAt(0).toUpperCase() + l.slice(1);
 
 // Port of GameDetail (design-handoff/core-loop/screens-detail.jsx). Task 12 builds
 // the tracer states (request, pending, confirmed, orgActive) on the design's
-// structure; Task 14 completes the rest. The hero band takes the sport hue from
-// the canonical identity class (core-loop.css .v1-hero).
+// structure; Task 14 completes the rest. The hero band and glyph take the sport
+// hue through the ui SportTint and SportGlyph.
 export function DetailView({ game }: { game: GameDetail }) {
   const router = useRouter();
   const [requesting, setRequesting] = useState(false);
   const [sending, setSending] = useState(false);
   const state = detailState(game);
-  const sport = SPORT_UI[game.sport];
   const organizer = game.organizer.name;
 
   async function sendRequest() {
@@ -79,7 +78,7 @@ export function DetailView({ game }: { game: GameDetail }) {
 
   return (
     <div className="v1-scroll is-flush">
-      <div className={cn("v1-hero", sport.className)}>
+      <SportTint sport={game.sport} className="v1-hero">
         <div className="v1-hero-top">
           <IconLink href="/app/games" icon="arrow_back" label="Back" className="v1-back" />
           <div className="v1-badges">
@@ -88,12 +87,10 @@ export function DetailView({ game }: { game: GameDetail }) {
           </div>
         </div>
         <div className="v1-hero-bottom">
-          <span className="v1-hero-glyph">
-            <Icon name={sport.icon} size={48} />
-          </span>
-          <span className="v1-hero-kicker">{sport.label}</span>
+          <SportGlyph sport={game.sport} className="v1-hero-glyph" />
+          <span className="v1-hero-kicker">{sportLabel(game.sport)}</span>
         </div>
-      </div>
+      </SportTint>
 
       <div className="v1-titleblock">
         <h1 className="v1-title">{game.title}</h1>

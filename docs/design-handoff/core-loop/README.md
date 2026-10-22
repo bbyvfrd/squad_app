@@ -43,3 +43,5 @@ Out of scope here: `screens-venues.jsx` / `venues.css` (a later plan), and the a
 - One terracotta accent per screen: on Create game the required asterisks and focus ring are not terracotta.
 - Dropped: the hardcoded "Baku" line under the location, the "See all" link on Who's going, the About section when a game has no notes.
 - Added: a Hosting badge on your own games in the Games list, a "Show more" button for paging.
+- The game detail hero band and its glyph tile take the canonical sport hue through the ui-owned `SportTint` and `SportGlyph` (`src/components/ui/sport-chip.tsx`), in light and dark. This replaces the design's inline oklch math, and `SportChip`, which is invisible on the band (same tint lightness). The tint rules are a bridge in `src/app/globals.css`, to upstream to SQUAD.
+- "Location not set" on game detail uses `--fg-body`, because `--fg-caption` fails AA contrast on the light card.

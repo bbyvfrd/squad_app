@@ -12,7 +12,7 @@ import { BOOKING_ERRORS } from "@/lib/booking/errors";
 import { bakuLocalToIso, bakuToday } from "@/lib/booking/time";
 import { CAPACITY_MAX, CAPACITY_MIN, SPORT_KEYS, type SportKey } from "@/lib/booking/types";
 import { cn } from "@/lib/ui/cn";
-import { SPORT_UI } from "@/lib/ui/mappings";
+import { sportLabel } from "@/lib/ui/mappings";
 
 const FALLBACK = "Something went wrong. Try again.";
 
@@ -80,11 +80,11 @@ export function CreateGameForm() {
                 type="button"
                 className={cn("v1-sporttile", sport === k && "is-sel")}
                 aria-pressed={sport === k}
-                aria-label={SPORT_UI[k].label}
+                aria-label={sportLabel(k)}
                 onClick={() => setSport(k)}
               >
                 <SportChip sport={k} className="v1-sporttile-ic" />
-                <span className="v1-sporttile-nm">{SPORT_UI[k].label}</span>
+                <span className="v1-sporttile-nm">{sportLabel(k)}</span>
               </button>
             ))}
           </div>
