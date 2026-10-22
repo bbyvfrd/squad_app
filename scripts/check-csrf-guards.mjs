@@ -1,15 +1,15 @@
 // scripts/check-csrf-guards.mjs
-// Gate: every POST route handler under src/app/api/v1 must run the fail-closed CSRF
-// guard (assertBrowserMutation). A cookie-auth mutation without it is an open door
-// (spec §7). Mirrors check-design-rules.mjs: recursive walk, no glob dependency.
+// Gate: every POST, PUT, PATCH or DELETE route handler under src/app/api/v1 must run the
+// fail-closed CSRF guard (assertBrowserMutation). A cookie-auth mutation without it is an
+// open door (spec §7). Mirrors check-design-rules.mjs: recursive walk, no glob dependency.
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import path from "node:path";
 
 const ROOT = path.normalize("src/app/api/v1");
 const offenders = [];
 
-function isPostRoute(src) {
-  return /export\s+(?:async\s+function|const)\s+POST\b/.test(src);
+function isMutationRoute(src) {
+  return /export\s+(?:async\s+function|const)\s+(?:POST|PUT|PATCH|DELETE)\b/.test(src);
 }
 
 function walk(dir) {
@@ -19,7 +19,7 @@ function walk(dir) {
       walk(p);
     } else if (name === "route.ts") {
       const src = readFileSync(p, "utf8");
-      if (isPostRoute(src) && !src.includes("assertBrowserMutation")) {
+      if (isMutationRoute(src) && !src.includes("assertBrowserMutation")) {
         offenders.push(p);
       }
     }
@@ -29,7 +29,7 @@ function walk(dir) {
 if (existsSync(ROOT)) walk(ROOT);
 if (offenders.length) {
   console.error(
-    "CSRF-guard violation: POST route handler(s) missing assertBrowserMutation:\n" +
+    "CSRF-guard violation: mutation route handler(s) (POST/PUT/PATCH/DELETE) missing assertBrowserMutation:\n" +
       offenders.map((p) => `  ${p}`).join("\n"),
   );
   process.exit(1);
