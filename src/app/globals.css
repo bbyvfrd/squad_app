@@ -120,3 +120,15 @@ dialog.sqapp-sheet-host::backdrop {
 .sq-tabbar .sq-tab.is-active .sq-icon {
   color: var(--accent-text);
 }
+
+/* 8. Plan 09 bridge: destructive confirm button (solid Signal Red). Upstream to the
+      SQUAD system later, then delete this rule. The error solids and --on-error do
+      not move in dark (4.8:1 label contrast in both themes). :not(:disabled) keeps
+      the canonical .sq-btn:disabled look when a busy confirm hovers. */
+.sq-btn-danger {
+  background: var(--error-500);
+  color: var(--on-error);
+}
+.sq-btn-danger:hover:not(:disabled) {
+  background: var(--error-600);
+}

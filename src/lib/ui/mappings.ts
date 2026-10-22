@@ -1,17 +1,12 @@
 // THE single product↔design reconciliation point. Product code speaks DB keys;
 // design classes are derived here and nowhere else.
+import type { SkillLevel, SportKey } from "@/lib/booking/types";
+import type { ViewerBadgeKey } from "@/lib/booking/view";
 import type { IconName } from "./icon-names";
 
-// DB seed keys — see migrations/0001_signup_trigger_and_sports_seed.sql.
-export type SportKey =
-  | "football"
-  | "basketball"
-  | "tennis"
-  | "volleyball"
-  | "padel"
-  | "running"
-  | "gym"
-  | "swimming";
+// DB seed keys (migrations/0001_signup_trigger_and_sports_seed.sql) and the
+// skill_level enum, owned by the booking vocabulary and re-exported for the UI.
+export type { SkillLevel, SportKey };
 
 export const SPORT_UI: Record<SportKey, { className: string; icon: IconName; label: string }> = {
   football: { className: "sq-sport-soccer", icon: "sports_soccer", label: "Football" }, // DB football ↔ CSS soccer
@@ -25,7 +20,6 @@ export const SPORT_UI: Record<SportKey, { className: string; icon: IconName; lab
 };
 
 // skill_level enum (schema.ts) → .sq-skill tier class.
-export type SkillLevel = "beginner" | "intermediate" | "amateur" | "advanced" | "professional";
 export const SKILL_UI: Record<SkillLevel, string> = {
   beginner: "lv-1",
   intermediate: "lv-2",
@@ -51,4 +45,16 @@ export const GAME_BADGE: Record<GameStatus, BadgeSpec> = {
   open: { className: "is-open", label: "Open" },
   full: { className: "is-full", label: "Full" },
   cancelled: { className: "is-cancelled", label: "Cancelled" },
+};
+
+// The viewer's relationship to a game (detail, cards, rows). Canonical .sq-badge
+// variants only; the design's is-pending/is-confirmed/is-declined are visually
+// equivalent and go upstream later (design-handoff/core-loop/README.md).
+export const VIEWER_BADGE: Record<ViewerBadgeKey, BadgeSpec> = {
+  hosting: { className: "is-host", label: "Hosting" },
+  pending: { className: "is-waiting", label: "Pending" },
+  confirmed: { className: "is-open", label: "Confirmed" },
+  declined: { className: "is-full", label: "Declined" },
+  cancelled: { className: "is-cancelled", label: "Cancelled" },
+  removed: { className: "is-full", label: "Removed" },
 };

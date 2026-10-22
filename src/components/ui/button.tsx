@@ -1,7 +1,7 @@
 import { cn } from "@/lib/ui/cn";
 
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "outline" | "ghost";
+  variant?: "primary" | "secondary" | "outline" | "ghost" | "danger"; // danger: bridge rule in globals.css
   size?: "sm" | "lg";
 };
 
