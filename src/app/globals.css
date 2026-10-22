@@ -132,3 +132,37 @@ dialog.sqapp-sheet-host::backdrop {
 .sq-btn-danger:hover:not(:disabled) {
   background: var(--error-600);
 }
+
+/* 9. Plan 09 bridge: dark mode for the vendored neutral buttons and badges, which
+      use raw --steel-700 / --linen-* and so do not flip under data-theme="dark".
+      Mirrors the design canon (core-loop v1.css .hm-btn-outline, dark
+      .hm-btn-secondary, .hm-btn:disabled, dark .sq-badge.is-full/.is-host) on role
+      tokens. Specificity: the outline rule is (0,1,0), so the vendored
+      .sq-btn:disabled and .sq-btn:focus-visible (0,2,0) still win over it; the dark
+      rules are (0,3,0)+, and :not(:disabled) leaves disabled buttons to the dark
+      disabled rule. Upstream to the SQUAD system later, then delete. */
+.sq-btn-outline {
+  color: var(--fg-primary); /* = --steel-700 in light: a no-op there */
+  box-shadow: inset 0 0 0 2px var(--fg-primary);
+}
+[data-theme="dark"] .sq-btn-outline:hover:not(:disabled) {
+  background: var(--bg-track);
+}
+[data-theme="dark"] .sq-btn-secondary:not(:disabled) {
+  background: var(--fg-primary);
+  color: var(--bg-page);
+}
+[data-theme="dark"] .sq-btn:disabled {
+  background: var(--bg-track);
+  color: var(--fg-caption);
+}
+[data-theme="dark"] .sq-badge.is-full,
+[data-theme="dark"] .sq-badge.is-jet {
+  background: var(--bg-track);
+  color: var(--fg-primary);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline-strong);
+}
+[data-theme="dark"] .sq-badge.is-host {
+  background: var(--fg-primary);
+  color: var(--bg-page);
+}
