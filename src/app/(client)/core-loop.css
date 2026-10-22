@@ -55,6 +55,12 @@
   color: var(--fg-body);
   font-variant-numeric: tabular-nums;
 }
+/* the round back control (IconLink className="v1-back"); (0,2,0) beats the
+   canonical icon button radius whatever the stylesheet order */
+.v1-topbar .v1-back,
+.v1-hero .v1-back {
+  border-radius: 50%;
+}
 
 /* ===== PAGE HEAD (tab roots) ======================================== */
 .v1-head {
@@ -374,7 +380,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ===== DETAIL · HERO BAND (the sport tint comes from the screen) ==== */
+/* ===== DETAIL · HERO BAND ==========================================
+   The screen puts the sport's canonical identity class (SPORT_UI className)
+   on .v1-hero; that class sets --sport-h, and the band and glyph tint off it
+   at the design's tint and avatar lightness (light and dark). Identity, never
+   status. */
 .v1-hero {
   position: relative;
   padding: 14px 16px 20px;
@@ -383,6 +393,10 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 28px;
+  background: oklch(0.95 0.045 var(--sport-h));
+}
+[data-theme="dark"] .v1-hero {
+  background: oklch(0.34 0.055 var(--sport-h));
 }
 .v1-hero-top {
   display: flex;
@@ -403,6 +417,12 @@
   border-radius: 22px;
   display: grid;
   place-items: center;
+  background: oklch(0.9 0.07 var(--sport-h));
+  color: oklch(0.4 0.13 var(--sport-h));
+}
+[data-theme="dark"] .v1-hero-glyph {
+  background: oklch(0.42 0.075 var(--sport-h));
+  color: oklch(0.9 0.055 var(--sport-h));
 }
 .v1-hero-kicker {
   font-family: var(--font-sans);
@@ -473,7 +493,8 @@
   color: var(--fg-primary);
 }
 .v1-info-title.is-unset {
-  color: var(--fg-caption);
+  /* design: --fg-caption, under 4.5:1 on the light card (axe color-contrast) */
+  color: var(--fg-body);
   font-weight: 700;
 }
 .v1-info-sub {
@@ -606,6 +627,7 @@
   color: var(--fg-caption);
 }
 .v1-reqrow {
+  width: auto; /* .v1-row's 100% plus this margin overflows the column */
   margin: 14px 22px 0;
 }
 
@@ -822,6 +844,9 @@
   color: var(--fg-primary);
   font-weight: 700;
 }
+.v1-summary-line .v1-summary-ic {
+  color: var(--fg-caption);
+}
 
 /* ===== ACCOUNT SHEET OPTION ROWS =================================== */
 .v1-opt {
@@ -940,6 +965,10 @@ button.v1-opt:disabled {
   font-family: var(--font-sans);
   font-weight: 800;
   font-size: 13px;
+  /* neutral initials until a per-person identity tint exists */
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  color: var(--fg-body);
 }
 .v1-req-body {
   flex: 1;
@@ -1055,6 +1084,10 @@ button.v1-opt:disabled {
 .v1-input.is-error {
   box-shadow: inset 0 0 0 1.5px var(--error-500);
 }
+.v1-input .v1-input-ic {
+  flex: 0 0 auto;
+  color: var(--fg-muted);
+}
 .v1-input > input,
 .v1-input > textarea {
   flex: 1;
@@ -1108,7 +1141,9 @@ button.v1-opt:disabled {
   background: var(--bg-input);
   box-shadow: inset 0 0 0 1px var(--rule-hairline);
 }
-.v1-sporttile-ic {
+/* the tile's SportChip (className="v1-sporttile-ic"); (0,2,0) resizes it to the
+   design's 36px disc whatever the stylesheet order */
+.v1-sporttile .v1-sporttile-ic {
   width: 36px;
   height: 36px;
   border-radius: 50%;
