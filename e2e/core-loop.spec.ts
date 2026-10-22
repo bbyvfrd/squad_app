@@ -1,0 +1,44 @@
+// e2e/core-loop.spec.ts
+import { expect, test } from "@playwright/test";
+import { expectStatus, signedInPage, tomorrowInBaku } from "./helpers/booking";
+
+test("organizer creates, player requests, organizer approves, player is confirmed", async ({
+  browser,
+  baseURL,
+}) => {
+  const organizer = await signedInPage(browser, baseURL);
+  const player = await signedInPage(browser, baseURL);
+  const title = `Core loop ${Date.now()}`;
+
+  // Organizer creates a game.
+  await organizer.page.goto("/app/games/new");
+  await organizer.page.getByRole("button", { name: "Football" }).click();
+  await organizer.page.getByLabel("Title").fill(title);
+  await organizer.page.getByLabel("Date").fill(tomorrowInBaku());
+  await organizer.page.getByLabel("Start time").fill("19:30");
+  await organizer.page.getByRole("button", { name: /create game/i }).click();
+  await expect(organizer.page).toHaveURL(/\/app\/games\/[0-9a-f-]{36}$/);
+  await expect(organizer.page.getByRole("heading", { name: title })).toBeVisible();
+  const gameUrl = organizer.page.url();
+
+  // Player requests a spot.
+  await player.page.goto(gameUrl);
+  await player.page.getByRole("button", { name: /request spot/i }).click();
+  await player.page.getByRole("button", { name: /send request/i }).click();
+  await expectStatus(player.page, /pending/i);
+
+  // Organizer approves it.
+  await organizer.page.goto(`${gameUrl}/requests`);
+  await organizer.page
+    .getByRole("button", { name: /approve/i })
+    .first()
+    .click();
+  await expect(organizer.page.getByRole("button", { name: /approve/i })).toHaveCount(0);
+
+  // Player sees Confirmed.
+  await player.page.reload();
+  await expectStatus(player.page, /confirmed/i);
+
+  await organizer.context.close();
+  await player.context.close();
+});
