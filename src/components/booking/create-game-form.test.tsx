@@ -195,17 +195,21 @@ describe("CreateGameForm", () => {
     submit();
     expect(await screen.findByRole("alert")).toHaveTextContent("Check your details and try again.");
   });
+  // Without an answer from our server the game may or may not have been saved.
+  const UNCONFIRMED = "We could not confirm it was saved. It is safe to try again.";
+  const REFUSED = "Your game was not saved. Nothing you entered is lost.";
   it.each([
-    ["offline", new TypeError("Failed to fetch")],
-    ["an unmapped server error", new BookingClientError("UNEXPECTED", 500, "boom")],
-  ])("on %s shows the banner, keeps the input and does not refresh", async (_, error) => {
+    ["offline", new TypeError("Failed to fetch"), UNCONFIRMED],
+    ["a 2xx without our body", new Error("Unexpected response"), UNCONFIRMED],
+    ["an unmapped server error", new BookingClientError("UNEXPECTED", 500, "boom"), REFUSED],
+  ])("on %s shows the banner, keeps the input and does not refresh", async (_, error, line) => {
     create().mockRejectedValue(error);
     render(<CreateGameForm />);
     fillValid();
     submit();
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Something went wrong. Try again.");
-    expect(alert).toHaveTextContent("Your game was not saved. Nothing you entered is lost.");
+    expect(alert).toHaveTextContent(line);
     expect(alert).toHaveFocus();
     expect(screen.getByLabelText(/title/i)).toHaveValue("Tuesday Pickup");
     expect(screen.getByRole("button", { name: /create game/i })).not.toHaveAttribute(

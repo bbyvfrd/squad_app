@@ -68,7 +68,7 @@ test("a create whose answer is lost does not create a second game on retry", asy
     { times: 1 },
   );
   await page.getByRole("button", { name: /create game/i }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "not saved" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "could not confirm" })).toBeVisible();
   expect(committed).toBe(201);
 
   await page.getByRole("button", { name: /create game/i }).click();
