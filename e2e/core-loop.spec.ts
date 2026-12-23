@@ -24,6 +24,7 @@ test("organizer creates, player requests, organizer approves, player is confirme
   // Player requests a spot.
   await player.page.goto(gameUrl);
   await player.page.getByRole("button", { name: /request spot/i }).click();
+  await player.page.getByRole("button", { name: /skip for now/i }).click();
   await player.page.getByRole("button", { name: /send request/i }).click();
   await expectStatus(player.page, /pending/i);
 

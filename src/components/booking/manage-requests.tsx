@@ -6,25 +6,16 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { SkillTag } from "@/components/ui/skill-tag";
 import { toast } from "@/components/ui/toast";
-import { BookingClientError, bookingClient } from "@/lib/booking/client";
+import { bookingClient, bookingErrorMessage } from "@/lib/booking/client";
 import { formatDayShort, formatTime } from "@/lib/booking/time";
 import type { GameDetail, RequestRow } from "@/lib/booking/types";
+import { initials } from "@/lib/ui/initials";
 import { PageTopbar } from "./page-topbar";
-
-const FALLBACK = "Something went wrong. Try again.";
 
 const DONE = {
   approve: { message: "Player approved", variant: "success" },
   decline: { message: "Request declined", variant: "warning" },
 } as const;
-
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .map((p) => p[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 
 // Port of ManageRequests (design-handoff/core-loop/screens-manage.jsx). Task 12
 // builds the pending rows with Approve and Decline; Task 15 completes the screen.
@@ -39,10 +30,7 @@ export function ManageRequests({ game, requests }: { game: GameDetail; requests:
       await bookingClient.act(id, action);
       toast(DONE[action]);
     } catch (err) {
-      toast({
-        message: err instanceof BookingClientError ? err.message : FALLBACK,
-        variant: "error",
-      });
+      toast({ message: bookingErrorMessage(err), variant: "error" });
     } finally {
       setBusy(false);
       router.refresh();

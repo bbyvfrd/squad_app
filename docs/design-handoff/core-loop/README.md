@@ -49,3 +49,6 @@ Out of scope here: `screens-venues.jsx` / `venues.css` (a later plan), and the a
 - Spots bars keep the canonical `Spots` copy ("8/14 players"), not "8 of 14 confirmed".
 - The Games list head counts only a complete list ("12 open games"). With more pages, or on a later page, it says "Open games": there is no total to show.
 - Home shows only the sections that have games; a cancelled game's row says Cancelled in place of the pending count or the viewer's status.
+- Game detail: the Organizer role, the "This game is full" note and the "Open" slot labels use `--fg-body`, because `--fg-caption` and `--fg-muted` fail AA contrast there. The dark "Full" spots state takes `--fg-body` too (bridge in `src/app/globals.css`).
+- Roster and organizer avatars show neutral initials until there is a per-person identity tint.
+- The organizer's Pending requests row stays a link with nothing pending while there is a confirmed player, so Remove player stays reachable ("No pending requests."). With only the organizer in, it is static, as designed.

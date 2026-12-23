@@ -223,3 +223,9 @@ dialog.sqapp-sheet-host::backdrop {
   background: var(--bg-track);
   color: var(--fg-primary);
 }
+
+/* 14. Plan 09 bridge: the vendored "Full" spots state is raw --steel-500, under
+       4.5:1 on the dark page. Upstream to the SQUAD system later, then delete. */
+[data-theme="dark"] .sq-spots-state.is-full {
+  color: var(--fg-body);
+}

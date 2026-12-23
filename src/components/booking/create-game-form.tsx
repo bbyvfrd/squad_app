@@ -7,14 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { SportChip } from "@/components/ui/sport-chip";
 import { Stepper } from "@/components/ui/stepper";
-import { BookingClientError, bookingClient } from "@/lib/booking/client";
+import { bookingClient, bookingErrorMessage } from "@/lib/booking/client";
 import { BOOKING_ERRORS } from "@/lib/booking/errors";
 import { bakuLocalToIso, bakuToday } from "@/lib/booking/time";
 import { CAPACITY_MAX, CAPACITY_MIN, SPORT_KEYS, type SportKey } from "@/lib/booking/types";
 import { cn } from "@/lib/ui/cn";
 import { sportLabel } from "@/lib/ui/mappings";
-
-const FALLBACK = "Something went wrong. Try again.";
 
 // Port of CreateGame (design-handoff/core-loop/screens-create.jsx), the tracer
 // fields only: sport, title, date, start time and capacity. The fields use the
@@ -55,7 +53,7 @@ export function CreateGameForm() {
       });
       router.push(`/app/games/${id}`);
     } catch (err) {
-      setError(err instanceof BookingClientError ? err.message : FALLBACK);
+      setError(bookingErrorMessage(err));
       setBusy(false);
     }
   }

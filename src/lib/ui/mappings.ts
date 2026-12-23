@@ -33,6 +33,14 @@ export const SKILL_UI: Record<SkillLevel, string> = {
   professional: "lv-5",
 };
 
+export const SKILL_LABEL: Record<SkillLevel, string> = {
+  beginner: "Beginner",
+  intermediate: "Intermediate",
+  amateur: "Amateur",
+  advanced: "Advanced",
+  professional: "Professional",
+};
+
 type BadgeSpec = { className: string; label: string };
 
 // participation_status → .sq-badge variant. Copy per docs/context/design-system.md:

@@ -24,6 +24,11 @@ export class BookingClientError extends Error {
   }
 }
 
+// The toast or alert copy for a failed write. Anything that is not our envelope (an
+// offline fetch rejects with a TypeError) gets the generic line.
+export const bookingErrorMessage = (err: unknown): string =>
+  err instanceof BookingClientError ? err.message : FALLBACK;
+
 async function send<T>(method: "POST" | "PATCH" | "PUT", path: string, body: unknown): Promise<T> {
   const res = await fetch(path, {
     method,

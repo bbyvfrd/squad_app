@@ -145,7 +145,7 @@ describe("DetailView content", () => {
     expect(screen.queryByText("Player7")).toBeNull();
     expect(screen.getByText("+2")).toBeInTheDocument();
     expect(screen.queryByText("Open", { selector: ".v1-person-nm" })).toBeNull();
-    rerender(<DetailView game={game({ capacity: 4, confirmedCount: 1 })} />);
+    rerender(<DetailView game={game({ capacity: 4, confirmedCount: 1, spotsLeft: 3 })} />);
     expect(screen.getAllByText("Open", { selector: ".v1-person-nm" })).toHaveLength(3);
   });
   it("names who asked, and says when approving has to wait", () => {

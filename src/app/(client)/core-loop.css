@@ -510,6 +510,7 @@
   margin: 12px 22px 0;
 }
 .gd-about p {
+  white-space: pre-line; /* the organizer's line breaks */
   margin: 0;
   font-family: var(--font-body);
   font-size: 14.5px;
@@ -550,6 +551,10 @@
   font-family: var(--font-sans);
   font-weight: 800;
   font-size: 13.5px;
+  /* neutral initials until a per-person identity tint exists */
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline-strong);
+  color: var(--fg-primary);
 }
 .v1-person-av .host-tick {
   position: absolute;
@@ -586,9 +591,11 @@
   border: 1.5px dashed var(--rule-hairline-strong);
   color: var(--fg-muted);
   background: transparent;
+  box-shadow: none;
 }
 .v1-person.is-empty .v1-person-nm {
-  color: var(--fg-muted);
+  /* design: --fg-muted, under 4.5:1 on the linen page (axe color-contrast) */
+  color: var(--fg-body);
 }
 
 /* ===== DETAIL · ORGANIZER ========================================== */
@@ -612,6 +619,9 @@
   font-family: var(--font-sans);
   font-weight: 800;
   font-size: 16px;
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline-strong);
+  color: var(--fg-primary);
 }
 .v1-host-name {
   font-family: var(--font-sans);
@@ -626,7 +636,8 @@
   font-size: 10px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--fg-caption);
+  /* design: --fg-caption, under 4.5:1 on the light card (axe color-contrast) */
+  color: var(--fg-body);
 }
 .v1-reqrow {
   width: auto; /* .v1-row's 100% plus this margin overflows the column */
@@ -662,7 +673,8 @@
   gap: 8px;
   font-family: var(--font-body);
   font-size: 13px;
-  color: var(--fg-caption);
+  /* design: --fg-caption, under 4.5:1 on the linen page (axe color-contrast) */
+  color: var(--fg-body);
 }
 .v1-banner {
   display: grid;
@@ -811,6 +823,52 @@
   inset: 5px;
   border-radius: 50%;
   background: var(--fg-primary);
+}
+/* the radio itself is visually hidden; the option shows its focus */
+.gd-skill-opt {
+  position: relative;
+}
+.gd-skill-opt:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+.v1-sheet-foot.is-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* element selector: the sheet foot stretches buttons, which in a column would
+   collapse their height */
+.v1-sheet-foot.is-col > button {
+  flex: 0 0 auto;
+}
+/* two confirm buttons share the row; long labels may not widen the sheet */
+.v1-sheet-foot.is-row {
+  flex: 1;
+  display: flex;
+  gap: 10px;
+}
+.v1-sheet-foot.is-row > button {
+  flex: 1;
+  min-width: 0;
+  padding: 0 10px;
+}
+.v1-skip {
+  align-self: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 8px 14px;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-body);
+}
+.v1-skip:disabled {
+  cursor: progress;
+  opacity: 0.6;
 }
 .v1-summary {
   display: flex;

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { DetailView } from "@/components/booking/detail-view";
 import { requireUser } from "@/lib/auth/session";
 import { isBookingError } from "@/lib/booking/errors";
+import { listRequestsForOrganizer } from "@/lib/booking/participations";
 import { getGameDetail } from "@/lib/booking/reads";
 import { idSchema } from "@/lib/booking/schemas";
 
@@ -15,5 +16,11 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
     if (isBookingError(e) && e.code === "NOT_FOUND") notFound();
     throw e;
   });
-  return <DetailView game={game} />;
+  // The organizer's row says who asked; GameDetail only carries the count.
+  const pendingNames = game.pendingCount
+    ? (await listRequestsForOrganizer(user.id, id))
+        .filter((r) => r.status === "requested")
+        .map((r) => r.player.name)
+    : undefined;
+  return <DetailView game={game} pendingNames={pendingNames} />;
 }

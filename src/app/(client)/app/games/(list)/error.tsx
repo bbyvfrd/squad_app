@@ -10,6 +10,8 @@ import { Icon } from "@/components/ui/icon";
 export default function GamesError({ retry }: { retry: () => void }) {
   // Next resets an error boundary on a pathname change only, and the sport chips
   // change just the query: retry when it moves off the one that failed.
+  // A retry that fails again mounts a new instance, so failedQuery is always the
+  // latest failure.
   const query = useSearchParams().toString();
   const [failedQuery] = useState(query);
   useEffect(() => {
