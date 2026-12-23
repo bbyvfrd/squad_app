@@ -80,3 +80,41 @@ describe("attemptWrite", () => {
     });
   });
 });
+
+// A captive portal answers 200 with its own page: that is not our server.
+describe("a success status without our JSON body", () => {
+  const writes: [string, () => Promise<unknown>][] = [
+    [
+      "createGame",
+      () =>
+        bookingClient.createGame({
+          sport: "football",
+          title: "T",
+          startsAt: "2026-06-02T15:30:00.000Z",
+          capacity: 4,
+        }),
+    ],
+    ["cancelGame", () => bookingClient.cancelGame("g1")],
+    ["requestSpot", () => bookingClient.requestSpot("g1")],
+    ["act", () => bookingClient.act("p1", "approve")],
+    ["setSportSkill", () => bookingClient.setSportSkill("football", "amateur")],
+  ];
+  const bodies = ["<html>Sign in to Wi-Fi</html>", "{}", "null", '{"ok":true}'];
+
+  it.each(writes)("%s fails as if the server never answered", async (_, write) => {
+    for (const body of bodies) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(body, { status: 200 })));
+      await expect(attemptWrite(write), body).resolves.toEqual({
+        error: "Something went wrong. Try again.",
+        refresh: false,
+      });
+    }
+  });
+  it.each([
+    ["cancelGame", { game: { id: "g1", status: "cancelled" } }, writes[1][1]],
+    ["setSportSkill", { skill: { sport: "football", level: "amateur" } }, writes[4][1]],
+  ])("%s accepts what its route returns", async (_, body, write) => {
+    mockFetch(200, body);
+    await expect(attemptWrite(write)).resolves.toEqual({ error: null, refresh: true });
+  });
+});

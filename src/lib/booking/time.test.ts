@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   bakuLocalToIso,
   bakuToday,
+  formatAsked,
   formatDayLong,
   formatTime,
   formatTimeRange,
@@ -28,5 +29,38 @@ describe("Baku time", () => {
   });
   it("knows today's Baku date across the UTC midnight boundary", () => {
     expect(bakuToday(new Date("2026-06-01T21:00:00.000Z"))).toBe("2026-06-02");
+  });
+});
+
+describe("formatAsked", () => {
+  const now = "2026-06-03T08:00:00.000Z"; // Wed 3 Jun, 12:00 in Baku
+  const ago = (ms: number) => new Date(Date.parse(now) - ms).toISOString();
+  const MIN = 60_000;
+  const HOUR = 60 * MIN;
+  it.each([
+    [0, "Asked just now"],
+    [MIN - 1, "Asked just now"],
+    [-5 * MIN, "Asked just now"], // a clock running ahead of the server's
+    [MIN, "Asked 1 min ago"],
+    [5 * MIN, "Asked 5 min ago"],
+    [HOUR - 1, "Asked 59 min ago"],
+    [HOUR, "Asked 1 h ago"],
+    [2 * HOUR, "Asked 2 h ago"],
+    [23 * HOUR, "Asked 23 h ago"],
+    [24 * HOUR - 1, "Asked 23 h ago"],
+    [24 * HOUR, "Asked yesterday"], // Tue 2 Jun 12:00 in Baku
+    [36 * HOUR, "Asked yesterday"], // Tue 2 Jun 00:00 in Baku
+    [36 * HOUR + 1, "Asked Mon 1 Jun"],
+    [72 * HOUR, "Asked Sun 31 May"],
+  ])("%i ms ago reads %s", (ms, text) => {
+    expect(formatAsked(ago(ms), now)).toBe(text);
+  });
+  it("takes yesterday from the Baku calendar, not the UTC one", () => {
+    // now is Wed 3 Jun 00:30 in Baku, still Tue 2 Jun in UTC
+    const late = "2026-06-02T20:30:00.000Z";
+    // Mon 1 Jun 23:30 in Baku: two days back there, one in UTC
+    expect(formatAsked("2026-06-01T19:30:00.000Z", late)).toBe("Asked Mon 1 Jun");
+    // Tue 2 Jun 00:15 in Baku, though Mon 1 Jun in UTC
+    expect(formatAsked("2026-06-01T20:15:00.000Z", late)).toBe("Asked yesterday");
   });
 });
