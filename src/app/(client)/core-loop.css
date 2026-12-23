@@ -1093,6 +1093,7 @@ button.v1-opt:disabled {
   background: var(--error-50);
 }
 .v1-spin {
+  flex: 0 0 auto; /* a narrow button must not squash it */
   width: 18px;
   height: 18px;
   border-radius: 50%;

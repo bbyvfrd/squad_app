@@ -81,8 +81,9 @@ export function ConfirmSheet({
             {copy.keep}
           </Button>
           <Button variant="danger" disabled={busy} onClick={confirm}>
+            {/* the label stays for the name: beside the spinner it overflows at phone width */}
             {busy && <span className="v1-spin" aria-hidden />}
-            {copy.go}
+            <span className={busy ? "sr-only" : undefined}>{copy.go}</span>
           </Button>
         </div>
       }
