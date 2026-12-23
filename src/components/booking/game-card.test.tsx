@@ -49,4 +49,11 @@ describe("GameCard", () => {
     );
     expect(screen.getByText("Removed")).toBeInTheDocument();
   });
+  it("names one going count, the real one, though only 3 people are listed", () => {
+    const going = ["Elvin", "Aydan", "Nicat"].map((name) => ({ id: name, name }));
+    render(<GameCard game={{ ...base, going }} />);
+    const link = screen.getByRole("link");
+    expect(link).toHaveAccessibleName(/8 going/);
+    expect(link).not.toHaveAccessibleName(/3 going/);
+  });
 });
