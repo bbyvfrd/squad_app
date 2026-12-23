@@ -210,7 +210,8 @@ async function expectAccessible(page: Page, screen: string) {
 test("every core loop screen passes axe in light and dark", async ({ browser, baseURL }) => {
   test.slow(); // twenty four audits
   await withUsers(browser, baseURL, 2, async (organizer, player) => {
-    const asked = await createGame(organizer); // the player's request is pending
+    const soon = new Date(Date.now() + 5 * 60_000).toISOString();
+    const asked = await createGame(organizer, { startsAt: soon }); // the player's request is pending
     const fresh = await createGame(organizer); // still to be requested
     await requestSpot(player, asked.id);
     const listed = (page: Page) => page.getByRole("link", { name: new RegExp(asked.title) });

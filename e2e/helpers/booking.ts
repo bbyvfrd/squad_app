@@ -66,8 +66,8 @@ export async function api<T>(
   return JSON.parse(res.text) as T;
 }
 
-// A game for tomorrow, 19:30 Baku.
-export async function createGame(page: Page, over: { capacity?: number } = {}) {
+// A game for tomorrow, 19:30 Baku, unless told otherwise.
+export async function createGame(page: Page, over: { capacity?: number; startsAt?: string } = {}) {
   const title = `E2E ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
   const { game } = await api<{ game: { id: string } }>(page, "POST", "/api/v1/games", {
     sport: "football",

@@ -544,3 +544,25 @@ describe("ConfirmSheet while running", () => {
     expect(screen.getByRole("button", { name: "Stay in" }).querySelector(".v1-spin")).toBeNull();
   });
 });
+
+describe("action area name", () => {
+  const organizing = viewer({ role: "organizer", status: "approved" });
+  const action = () => document.querySelector<HTMLElement>(".v1-action")!;
+
+  it.each([
+    ["a pending request", game({ viewer: viewer({ status: "requested" }) }), /Waiting for Elvin/],
+    ["a full game", game({ status: "full", spotsLeft: 0 }), /^This game is full$/],
+    ["a cancelled game", game({ status: "cancelled" }), /This game was cancelled/],
+  ])("is the status text of %s, without the buttons", (_, g, name) => {
+    render(<DetailView game={g} />);
+    expect(action()).toHaveAccessibleName(name);
+    expect(action()).not.toHaveAccessibleName(/request spot|cancel request/i);
+  });
+  it.each([
+    ["Your spot", game()],
+    ["This game", game({ viewer: organizing })],
+  ])("is %s when there is no status text", (name, g) => {
+    render(<DetailView game={g} />);
+    expect(action()).toHaveAccessibleName(name);
+  });
+});
