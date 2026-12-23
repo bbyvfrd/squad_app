@@ -1,7 +1,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { SPORT_KEYS } from "@/lib/booking/types";
 
-// The profile's shape: who, the two counts, past games, the levels.
+// The profile's shape, with the words that are the same for everyone already in place.
 export default function Loading() {
   return (
     <div className="v1-scroll">
@@ -18,30 +18,35 @@ export default function Loading() {
         </div>
       </div>
 
-      <SectionHead width={118} />
-      <div className="pf-stats">
-        <Skeleton style={{ height: 82, borderRadius: 14 }} />
-        <Skeleton style={{ height: 82, borderRadius: 14 }} />
+      <div className="hm-sec">
+        <h2 className="hm-sec-title">Your games</h2>
       </div>
-      <Skeleton style={{ display: "block", height: 64, borderRadius: 14 }} />
+      <dl className="pf-stats">
+        {["Played", "Hosted"].map((term) => (
+          <div key={term} className="pf-card pf-stat">
+            <dt>{term}</dt>
+            <dd>
+              <Skeleton style={{ display: "block", width: 40, height: 30 }} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className="v1-opt">
+        <Skeleton style={{ width: 40, height: 40, borderRadius: 12 }} />
+        <Skeleton shape="line" style={{ width: "36%", height: 14 }} />
+      </div>
 
-      <SectionHead width={112} />
+      <div className="hm-sec">
+        <h2 className="hm-sec-title">Your levels</h2>
+      </div>
       <div className="pf-card pf-levels">
         {SPORT_KEYS.map((sport) => (
           <div key={sport} className="pf-level">
-            <Skeleton style={{ width: 36, height: 36, borderRadius: 10 }} />
+            <Skeleton className="pf-sport" />
             <Skeleton shape="line" style={{ width: "38%", height: 14 }} />
           </div>
         ))}
       </div>
-    </div>
-  );
-}
-
-function SectionHead({ width }: { width: number }) {
-  return (
-    <div className="hm-sec">
-      <Skeleton shape="line" style={{ width, height: 23 }} />
     </div>
   );
 }

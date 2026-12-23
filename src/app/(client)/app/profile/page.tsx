@@ -3,10 +3,10 @@ import { redirect } from "next/navigation";
 import { AccountSettings } from "@/components/booking/account-settings";
 import { Icon } from "@/components/ui/icon";
 import { SkillTag } from "@/components/ui/skill-tag";
-import { SportChip } from "@/components/ui/sport-chip";
+import { SportGlyph } from "@/components/ui/sport-chip";
 import { isAuthError } from "@/lib/auth/errors";
 import { requireUser } from "@/lib/auth/session";
-import { SPORT_KEYS, type SportKey } from "@/lib/booking/types";
+import { SPORT_KEYS } from "@/lib/booking/types";
 import { getProfile } from "@/lib/profile/reads";
 import { initials } from "@/lib/ui/initials";
 import { sportLabel } from "@/lib/ui/mappings";
@@ -52,7 +52,7 @@ export default async function ProfilePage() {
             <dt>Most played</dt>
             <dd>
               {sportLabel(stats.mostPlayed)}
-              <Chip sport={stats.mostPlayed} />
+              <SportGlyph sport={stats.mostPlayed} size={24} className="pf-sport" />
             </dd>
           </div>
         )}
@@ -71,7 +71,7 @@ export default async function ProfilePage() {
           const level = levels[sport];
           return (
             <li key={sport} className="pf-level">
-              <Chip sport={sport} />
+              <SportGlyph sport={sport} size={24} className="pf-sport" />
               <span className="pf-level-name">{sportLabel(sport)}</span>
               {level ? <SkillTag level={level} /> : <span className="pf-level-none">Not set</span>}
             </li>
@@ -104,14 +104,5 @@ function SectionHead({ title, id }: { title: string; id?: string }) {
         {title}
       </h2>
     </div>
-  );
-}
-
-// Decorative: the sport is named next to it.
-function Chip({ sport }: { sport: SportKey }) {
-  return (
-    <span aria-hidden>
-      <SportChip sport={sport} />
-    </span>
   );
 }
