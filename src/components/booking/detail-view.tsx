@@ -14,7 +14,7 @@ import { toast } from "@/components/ui/toast";
 import { attemptWrite, bookingClient } from "@/lib/booking/client";
 import { formatDayLong, formatTimeRange } from "@/lib/booking/time";
 import type { GameDetail } from "@/lib/booking/types";
-import { detailState, type DetailState } from "@/lib/booking/view";
+import { detailState, type DetailState, nothingPending } from "@/lib/booking/view";
 import { cn } from "@/lib/ui/cn";
 import { initials } from "@/lib/ui/initials";
 import { sportLabel } from "@/lib/ui/mappings";
@@ -405,13 +405,14 @@ function PendingRow({ game, names }: { game: GameDetail; names?: string[] }) {
   const closed = game.status === "cancelled" || game.started;
   const count = closed ? 0 : (game.pendingCount ?? 0);
   const others = game.confirmedCount > 1;
+  const idle = nothingPending(game);
   let sub: string;
   if (closed) sub = "Requests are closed.";
   else if (count > 0) {
     sub = whoAsked(count, names);
     if (game.status === "full") sub += " · Approve opens when someone leaves.";
-  } else if (others) sub = "No pending requests.";
-  else sub = "No requests yet. Players who request a spot appear here.";
+  } else if (others) sub = idle;
+  else sub = `${idle}. Players who request a spot appear here.`;
 
   const body = (
     <>

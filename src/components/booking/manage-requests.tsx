@@ -15,6 +15,7 @@ import { initials } from "@/lib/ui/initials";
 import { Banner } from "./banner";
 import { ConfirmSheet } from "./confirm-sheet";
 import { EmptyBlock } from "./empty-block";
+import { nothingPending } from "@/lib/booking/view";
 import { PageTopbar } from "./page-topbar";
 import { useFocusAfterWrite } from "./use-focus-after-write";
 
@@ -97,7 +98,7 @@ export function ManageRequests({
       {pending.length === 0 ? (
         <EmptyBlock
           icon="inbox"
-          title="No requests yet"
+          title={nothingPending(game)}
           sub="Players who request a spot appear here."
         />
       ) : (

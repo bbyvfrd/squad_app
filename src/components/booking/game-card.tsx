@@ -8,7 +8,7 @@ import { Spots } from "@/components/ui/spots";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatWhen } from "@/lib/booking/time";
 import type { GameSummary } from "@/lib/booking/types";
-import { viewerBadge } from "@/lib/booking/view";
+import { nothingPending, viewerBadge } from "@/lib/booking/view";
 import { cn } from "@/lib/ui/cn";
 import { PARTICIPATION_BADGE } from "@/lib/ui/mappings";
 
@@ -19,7 +19,7 @@ import { PARTICIPATION_BADGE } from "@/lib/ui/mappings";
 export function GameCard({
   game,
   past,
-  requests, // My games: a hosted game with nothing pending says "No requests"
+  requests, // My games: a hosted game says when nothing is pending
   now,
 }: {
   game: GameSummary;
@@ -73,7 +73,7 @@ export function GameCard({
             <Badge variant={PARTICIPATION_BADGE.requested.className}>{pending} pending</Badge>
           )}
           {requests && actionable && game.viewer.role === "organizer" && pending === 0 && (
-            <span className="v1-going-n">No requests</span>
+            <span className="v1-going-n">{nothingPending(game)}</span>
           )}
         </div>
       </div>

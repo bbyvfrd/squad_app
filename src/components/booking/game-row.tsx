@@ -5,7 +5,7 @@ import { SportChip } from "@/components/ui/sport-chip";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatWhen } from "@/lib/booking/time";
 import type { GameSummary } from "@/lib/booking/types";
-import { viewerBadge } from "@/lib/booking/view";
+import { nothingPending, viewerBadge } from "@/lib/booking/view";
 import { PARTICIPATION_BADGE } from "@/lib/ui/mappings";
 
 // Port of GameRow (design-handoff/core-loop/v1-shared.jsx): Home's Hosting and
@@ -46,7 +46,7 @@ function RowBadges({ game }: { game: GameSummary }) {
         </Badge>
       )}
       {hosting && !cancelled && pending === 0 && (
-        <span className="v1-row-sub">No requests yet</span>
+        <span className="v1-row-sub">{nothingPending(game)}</span>
       )}
     </>
   );

@@ -1,6 +1,6 @@
 // src/lib/booking/view.ts
 // UI derivations shared by every core loop screen (spec §4 viewer states). Pure.
-import type { GameDetail, Viewer } from "./types";
+import type { GameDetail, GameSummary, Viewer } from "./types";
 
 export type DetailState =
   | "request"
@@ -60,4 +60,10 @@ export function viewerBadge(v: Viewer): ViewerBadgeKey | null {
     default:
       return null;
   }
+}
+
+// What a host reads when nothing is waiting. The organizer is one of the confirmed, so
+// past one, someone did ask.
+export function nothingPending(g: Pick<GameSummary, "confirmedCount">): string {
+  return g.confirmedCount > 1 ? "No pending requests." : "No requests yet";
 }
