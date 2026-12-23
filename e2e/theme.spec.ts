@@ -1,6 +1,7 @@
 // e2e/theme.spec.ts
 import { expect, test } from "@playwright/test";
 import { authenticate } from "./helpers/auth";
+import { arrived } from "./helpers/booking";
 
 const LIGHT_BG = "rgb(235, 231, 219)"; // --linen-200 Warm Linen
 const DARK_BG = "rgb(12, 24, 32)"; // --steel-800
@@ -14,6 +15,7 @@ test("light is the default and uses the warm linen page", async ({ page, baseURL
   await page.goto("/app");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page.locator("body")).toHaveCSS("background-color", LIGHT_BG);
+  await arrived(page); // the placeholder's heading goes when the page takes its place
   const font = await page.locator("main h1").evaluate((el) => getComputedStyle(el).fontFamily);
   expect(font).toMatch(/Montserrat/i);
   await page.screenshot({ path: "test-results/proof-light.png", fullPage: true });
