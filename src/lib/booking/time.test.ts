@@ -5,6 +5,7 @@ import {
   bakuToday,
   formatAsked,
   formatDate,
+  formatDayHeading,
   formatDayLong,
   formatDayShort,
   formatTime,
@@ -114,5 +115,17 @@ describe("bakuDays", () => {
       ...["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04"],
       ...["2027-01-05", "2027-01-06"],
     ]);
+  });
+});
+
+describe("formatDayHeading", () => {
+  const now = "2026-12-23T20:30:00.000Z"; // 00:30 on the 24th in Baku
+  it.each([
+    ["2026-12-24", "Today"],
+    ["2026-12-25", "Tomorrow"],
+    ["2026-12-26", "Saturday, 26 December"],
+    ["2027-01-02", "Saturday, 2 January 2027"],
+  ])("calls %s %s", (day, name) => {
+    expect(formatDayHeading(day, now)).toBe(name);
   });
 });

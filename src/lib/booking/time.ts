@@ -64,6 +64,19 @@ export function formatDayLong(iso: string, now: string): string {
   return `${p.weekday}, ${p.day} ${p.month}${yearSuffix(iso, now)}`;
 }
 
+// A Baku date over the games of that day.
+export function formatDayHeading(day: string, now: string): string {
+  const at = bakuDays(new Date(now)).indexOf(day);
+  if (at === 0) return "Today";
+  if (at === 1) return "Tomorrow";
+  return formatDayLong(bakuLocalToIso(day, "00:00"), now);
+}
+
+// "Sat", for a Baku date.
+export function formatWeekday(day: string): string {
+  return parts(bakuLocalToIso(day, "00:00"), { weekday: "short" }).weekday;
+}
+
 // "28 May 2026", for a date that can be long past.
 export function formatDate(iso: string): string {
   const p = parts(iso, { day: "numeric", month: "short", year: "numeric" });

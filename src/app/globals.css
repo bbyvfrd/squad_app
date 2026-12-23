@@ -311,3 +311,13 @@ dialog.sqapp-sheet-host::backdrop {
 [data-theme="dark"] .sqapp-sport-cover {
   color: oklch(0.83 0.085 var(--sport-h));
 }
+
+/* 18. A list whose filter has changed, until the new one arrives (FilteredList). The delay
+       keeps a quick answer from flashing. */
+.sqapp-filtered {
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.sqapp-filtered.is-updating {
+  opacity: 0.5;
+  transition-delay: 120ms;
+}
