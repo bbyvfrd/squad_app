@@ -466,7 +466,9 @@ dialog.sqapp-sheet-host::backdrop {
 .sq-range:focus-visible::-moz-range-thumb {
   box-shadow: 0 0 0 4px var(--rule-hairline-strong);
 }
+/* off, it shows no amount */
 .sq-range:disabled {
+  --fill: 0%;
   opacity: 0.4;
   cursor: default;
 }

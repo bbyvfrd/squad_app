@@ -75,7 +75,7 @@ export function VenuesFilterSheet({ filters }: { filters: VenueFilterValues }) {
             />
             <span className="vv-maxprice-ends" aria-hidden>
               <span>{MAX_PRICE.from} ₼</span>
-              <span>Any price</span>
+              <span>Any</span>
             </span>
           </div>
         </FilterGroup>
