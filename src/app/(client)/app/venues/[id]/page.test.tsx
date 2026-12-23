@@ -41,6 +41,7 @@ const GAME: GameSummary = {
   endsAt: null,
   locationText: "Sahil Park, 12 Shore Street, Sabail",
   venue: null,
+  city: null,
   skillLevel: null,
   capacity: 14,
   confirmedCount: 1,

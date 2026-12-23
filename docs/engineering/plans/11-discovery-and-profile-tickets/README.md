@@ -9,7 +9,7 @@ The work is on `feat/discovery-and-profile`, which starts from `feat/venues`.
 | [01: Games by city and day](01-games-city-day.md) (done) | None |
 | [02: Games filter sheet](02-games-filter-sheet.md) | 01 |
 | [03: Quick taps and placeholders](03-taps-placeholders.md) (done) | None |
-| [04: City for a typed place](04-typed-place-city.md) | 01 |
+| [04: City for a typed place](04-typed-place-city.md) (done) | 01 |
 | [05: Venues filter sheet and order](05-venues-filter-sheet.md) | 02 |
 | [06: Profile tab](06-profile-tab.md) (done) | None |
 | [07: Change my profile](07-change-profile.md) | 06 |

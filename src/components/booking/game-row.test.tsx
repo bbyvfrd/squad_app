@@ -13,6 +13,7 @@ const hosted: GameSummary = {
   endsAt: null,
   locationText: "Port Baku Courts",
   venue: null,
+  city: null,
   skillLevel: null,
   capacity: 4,
   confirmedCount: 2,

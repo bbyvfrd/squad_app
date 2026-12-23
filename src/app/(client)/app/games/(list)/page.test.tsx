@@ -35,6 +35,7 @@ const game = (n: number, startsAt = "2026-12-23T15:30:00.000Z"): GameSummary => 
   endsAt: null,
   locationText: null,
   venue: null,
+  city: null,
   skillLevel: null,
   capacity: 4,
   confirmedCount: 1,

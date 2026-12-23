@@ -50,6 +50,7 @@ const game = (over: Partial<GameDetail> = {}): GameDetail => ({
   endsAt: null,
   locationText: "Sahil Park",
   venue: null,
+  city: null,
   skillLevel: "intermediate",
   capacity: 14,
   confirmedCount: 8,
@@ -164,6 +165,11 @@ describe("DetailView content", () => {
     render(<DetailView now={NOW} game={game({ locationText: "School yard" })} />);
     expect(screen.getByText("School yard")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /School yard/ })).toBeNull();
+  });
+  it("says the city of a typed or saved place", () => {
+    const city = { key: "ganja", name: "Ganja" };
+    render(<DetailView now={NOW} game={game({ locationText: "School yard", city })} />);
+    expect(screen.getByText("Ganja")).toBeInTheDocument();
   });
   it("shows the organizer card to players only", () => {
     const { rerender } = render(<DetailView now={NOW} game={game()} />);

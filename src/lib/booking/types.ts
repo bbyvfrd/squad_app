@@ -57,6 +57,7 @@ export type GameSummary = {
   endsAt: string | null;
   locationText: string | null; // for a live venue, its current name and address
   venue: GameVenue;
+  city: City | null; // a live venue's current one, otherwise the one saved with the game
   skillLevel: SkillLevel | null; // null = all levels
   capacity: number;
   confirmedCount: number; // approved participations, organizer included
