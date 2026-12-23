@@ -194,3 +194,20 @@ export const overflowing = (page: Page) =>
     }
     return found;
   });
+
+// A slow connection: the answers to taps on links wait until the returned function is
+// called. What was prefetched before the tap, placeholders included, is already here.
+export async function holdPages(page: Page) {
+  await page.waitForLoadState("networkidle"); // the prefetches
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route("**/*", async (route) => {
+    const headers = route.request().headers();
+    if (headers.rsc && !headers["next-router-prefetch"]) await held;
+    await route.continue();
+  });
+  return () => release();
+}
+
+// The grey shapes of a placeholder.
+export const shapes = (page: Page) => page.locator("main .sq-skeleton");

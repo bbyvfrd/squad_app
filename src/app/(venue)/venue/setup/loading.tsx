@@ -8,7 +8,7 @@ export default function Loading() {
   return (
     <div className="vv-setup">
       <div className="vv-setup-head">
-        <Skeleton shape="circle" style={{ width: 44, height: 44 }} />
+        <Skeleton style={{ width: 44, height: 44, borderRadius: 13 }} />
         <Pager active={0} count={2} />
       </div>
       <h1>Set up your venue account</h1>

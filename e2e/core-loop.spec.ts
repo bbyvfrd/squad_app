@@ -6,8 +6,10 @@ import {
   createGame,
   expectColors,
   expectStatus,
+  holdPages,
   overflowing,
   requestSpot,
+  shapes,
   tokenColor,
   tomorrowInBaku,
   setTheme,
@@ -210,7 +212,30 @@ test("Back after Create game shows Home with the game under Hosting", async ({
   await withUsers(browser, baseURL, 1, async (page) => {
     const title = `Back home ${Date.now()}`;
     await page.goto("/app");
+    await expect(page.getByRole("heading", { name: "No games yet" })).toBeVisible();
+
+    // On a slow connection a tap shows the shape of the form at once, without motion for
+    // someone who asked for none, and nothing moves when the form takes its place.
+    let release = await holdPages(page);
     await page.getByRole("link", { name: "Create game" }).click();
+    await expect(page.getByRole("heading", { name: "Create game" })).toBeVisible();
+    await expect(shapes(page).first()).toBeVisible();
+    await expect(button(page, "Football")).toHaveCount(0);
+    const sheen = () =>
+      shapes(page)
+        .first()
+        .evaluate((el) => getComputedStyle(el, "::after").animationName);
+    expect(await sheen()).toBe("none");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    expect(await sheen()).not.toBe("none");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const place = () => page.getByText("Skill level").boundingBox();
+    const before = await place();
+    release();
+    await expect(button(page, "Football")).toBeVisible();
+    await expect(shapes(page)).toHaveCount(0);
+    expect((await place())!.y).toBeCloseTo(before!.y, 0);
+
     await page.getByRole("button", { name: "Football" }).click();
     await page.getByLabel("Title").fill(title);
     await page.getByLabel("Date").fill(tomorrowInBaku());
@@ -222,6 +247,17 @@ test("Back after Create game shows Home with the game under Hosting", async ({
     await expect(page).toHaveURL(/\/app$/);
     await expect(page.getByRole("heading", { name: "Hosting" })).toBeVisible();
     await expect(page.getByRole("link", { name: title }).first()).toBeVisible();
+
+    // A filter stays on its screen, so there is no placeholder: the chip itself answers.
+    await page.goto("/app/games");
+    await expect(page.getByRole("heading", { name: /open game/i })).toBeVisible();
+    release = await holdPages(page);
+    const chip = page.getByRole("link", { name: "Football", exact: true });
+    await chip.click();
+    await expect(chip).toHaveCSS("opacity", "0.6");
+    release();
+    await expect(chip).toHaveAttribute("aria-current", "page");
+    await expect(chip).toHaveCSS("opacity", "1");
   });
 });
 

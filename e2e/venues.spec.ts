@@ -1,12 +1,14 @@
 // e2e/venues.spec.ts
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, request, test, type Locator, type Page } from "@playwright/test";
 import {
   api,
   cleanUp,
   cleanUpLater,
   createGame,
+  holdPages,
   overflowing,
   setTheme,
+  shapes,
   tomorrowInBaku,
   withUsers,
 } from "./helpers/booking";
@@ -112,6 +114,33 @@ test("each account stays on its own side", async ({ browser, baseURL }) => {
     await player.goto("/venue");
     await expect(player).toHaveURL(/\/app$/);
 
+    // A placeholder goes out before the account is known, so look at what is sent and not
+    // only at where the browser ends up. The words are ones only the pages have.
+    await expectNothingOf(owner, "/app", ["Hi, ", "No games yet"]);
+    await expectNothingOf(owner, "/app/games/new", ["Name your game"]);
+    await expectNothingOf(player, "/venue", ["No venues yet", "Add venue"]);
+    await expectNothingOf(player, "/venue/listings/new", ["As players know it"]);
+    // Signed out, with the one header that takes a request past the proxy.
+    const anyone = await request.newContext({ baseURL });
+    for (const path of ["/app", "/app/games/new", "/venue", "/venue/listings/new"]) {
+      const res = await anyone.get(path, { headers: { "next-router-prefetch": "1" } });
+      const sent = await res.text();
+      expect(sent, path).toMatch(/\/signin/);
+      expect(sent, path).not.toMatch(/Hi, |No games yet|Name your game|No venues yet|As players/);
+    }
+    await anyone.dispose();
+
+    // The owner's taps answer at once too.
+    const release = await holdPages(owner);
+    await link(owner, "Add venue").click();
+    await expect(heading(owner, "Add venue")).toBeVisible();
+    await expect(shapes(owner).first()).toBeVisible();
+    await expect(owner.getByLabel("Name")).toHaveCount(0);
+    release();
+    await expect(owner.getByLabel("Name")).toBeVisible();
+    await link(owner, "Back").click();
+    await expect(heading(owner, "Your venues")).toBeVisible();
+
     // Signing in again leads each venue account to its own side.
     const { user } = await api<{ user: { email: string } }>(owner, "GET", "/api/v1/me");
     await button(owner, "Account").click();
@@ -125,6 +154,18 @@ test("each account stays on its own side", async ({ browser, baseURL }) => {
     await cleanUpLater(owner.context());
   });
 });
+
+// What the server sends to a full load and to a tap has none of these words.
+async function expectNothingOf(page: Page, path: string, words: string[]) {
+  const sent = await page.evaluate(async (url) => {
+    const load = async (headers: HeadersInit) => (await fetch(url, { headers })).text();
+    return [await load({}), await load({ rsc: "1" })];
+  }, path);
+  for (const body of sent) {
+    expect(body, path).toContain("NEXT_REDIRECT");
+    for (const word of words) expect(body, path).not.toContain(word);
+  }
+}
 
 // The longest a name, address and business name can be, with nowhere to break. Real words
 // at the front, so a search finds the venue.
