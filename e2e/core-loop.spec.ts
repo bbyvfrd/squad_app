@@ -44,3 +44,40 @@ test("organizer creates, player requests, organizer approves, player is confirme
   await organizer.context.close();
   await player.context.close();
 });
+
+test("a create whose answer is lost does not create a second game on retry", async ({
+  browser,
+  baseURL,
+}) => {
+  const { context, page } = await signedInPage(browser, baseURL);
+  const title = `Lost answer ${Date.now()}`;
+  await page.goto("/app/games/new");
+  await page.getByRole("button", { name: "Football" }).click();
+  await page.getByLabel("Title").fill(title);
+  await page.getByLabel("Date").fill(tomorrowInBaku());
+  await page.getByLabel("Start time").fill("19:30");
+
+  // The server commits, then the browser never hears back.
+  let committed = 0;
+  await page.route(
+    "**/api/v1/games",
+    async (route) => {
+      committed = (await route.fetch()).status();
+      await route.abort("connectionreset");
+    },
+    { times: 1 },
+  );
+  await page.getByRole("button", { name: /create game/i }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "not saved" })).toBeVisible();
+  expect(committed).toBe(201);
+
+  await page.getByRole("button", { name: /create game/i }).click();
+  await expect(page).toHaveURL(/\/app\/games\/[0-9a-f-]{36}$/);
+  await expect(page.getByText("This game was already created")).toBeVisible();
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  const res = await page.request.get("/api/v1/me/games?role=hosting&when=upcoming");
+  const { items } = (await res.json()) as { items: { id: string }[] };
+  expect(items.map((g) => g.id)).toEqual([page.url().split("/").pop()]);
+
+  await context.close();
+});

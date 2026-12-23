@@ -1,11 +1,12 @@
 // src/lib/booking/games.integration.test.ts
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 // bootstrap.ts and games.ts start with import "server-only"; stub it for the node env.
 vi.mock("server-only", () => ({}));
 
 import { client, db } from "@/lib/db/client";
+import { newId } from "@/lib/db/id";
 import { clientProfiles, games, participations } from "@/lib/db/schema";
 import { createUser, gameInput, hoursFromNow } from "./booking.fixtures";
 import { BookingError } from "./errors";
@@ -77,5 +78,74 @@ describe("cancelGame", () => {
     const { id } = await createGame(org, gameInput());
     expect(await codeOf(cancelGame(other, id))).toBe("FORBIDDEN");
     expect(await codeOf(cancelGame(org, "0198f1b2-7c3a-7d4e-8f00-123456789abc"))).toBe("NOT_FOUND");
+  });
+});
+
+describe("createGame with an idempotency key", () => {
+  const spotsOf = (gameId: string) =>
+    db.select().from(participations).where(eq(participations.gameId, gameId));
+  const gamesOf = (...organizers: string[]) =>
+    db.select({ id: games.id }).from(games).where(inArray(games.organizerId, organizers));
+
+  it("uses the key as the game's id and replays it on the second call", async () => {
+    const org = await createUser("Organizer K1");
+    const key = newId();
+    expect(await createGame(org, gameInput(), key)).toEqual({ id: key, existing: false });
+    expect(await createGame(org, gameInput({ title: "Edited" }), key)).toEqual({
+      id: key,
+      existing: true,
+    });
+    expect(await gamesOf(org)).toHaveLength(1);
+    expect(await spotsOf(key)).toHaveLength(1);
+    const [g] = await db.select({ title: games.title }).from(games).where(eq(games.id, key));
+    expect(g?.title).toBe("Test Pickup");
+  });
+
+  it("creates one game for two concurrent calls, and both get its id", async () => {
+    const org = await createUser("Organizer K2");
+    const key = newId();
+    const both = await Promise.all([
+      createGame(org, gameInput(), key),
+      createGame(org, gameInput(), key),
+    ]);
+    expect(both.map((r) => r.id)).toEqual([key, key]);
+    expect(both.map((r) => r.existing).sort()).toEqual([false, true]);
+    expect(await gamesOf(org)).toHaveLength(1);
+    expect(await spotsOf(key)).toHaveLength(1);
+  });
+
+  it("refuses another organizer's key without saying anything about that game", async () => {
+    const org = await createUser("Organizer K3");
+    const other = await createUser("Stranger K3");
+    const key = newId();
+    await createGame(org, gameInput(), key);
+    expect(await codeOf(createGame(other, gameInput(), key))).toBe("INVALID_INPUT");
+    expect(await gamesOf(other)).toHaveLength(0);
+    expect(await spotsOf(key)).toHaveLength(1);
+  });
+
+  it("replays after the start time has passed", async () => {
+    const org = await createUser("Organizer K4");
+    const key = newId();
+    const input = gameInput({ startsAt: hoursFromNow(1) });
+    await createGame(org, input, key);
+    const later = new Date(hoursFromNow(2));
+    expect(await createGame(org, input, key, later)).toEqual({ id: key, existing: true });
+  });
+
+  it("treats the key case insensitively, like the database", async () => {
+    const org = await createUser("Organizer K5");
+    const key = newId();
+    await createGame(org, gameInput(), key.toUpperCase());
+    expect(await createGame(org, gameInput(), key)).toEqual({ id: key, existing: true });
+  });
+
+  it("creates a new game each time without a key", async () => {
+    const org = await createUser("Organizer K6");
+    const a = await createGame(org, gameInput());
+    const b = await createGame(org, gameInput());
+    expect(a.id).not.toBe(b.id);
+    expect([a.existing, b.existing]).toEqual([false, false]);
+    expect(await gamesOf(org)).toHaveLength(2);
   });
 });

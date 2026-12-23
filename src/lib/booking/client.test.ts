@@ -1,6 +1,6 @@
 // src/lib/booking/client.test.ts
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { attemptWrite, BookingClientError, bookingClient } from "./client";
+import { attemptWrite, BookingClientError, bookingClient, newIdempotencyKey } from "./client";
 
 function mockFetch(status: number, body: unknown) {
   const fn = vi.fn().mockResolvedValue(
@@ -25,7 +25,7 @@ describe("bookingClient", () => {
         startsAt: "2026-06-02T15:30:00.000Z",
         capacity: 4,
       }),
-    ).resolves.toEqual({ id: "g1" });
+    ).resolves.toEqual({ id: "g1", replayed: false });
     const [url, init] = fetch.mock.calls[0];
     expect(url).toBe("/api/v1/games");
     expect(init).toMatchObject({
@@ -33,6 +33,31 @@ describe("bookingClient", () => {
       credentials: "same-origin",
       headers: { "content-type": "application/json", "x-squad-csrf": "1" },
     });
+  });
+  const NEW_GAME = {
+    sport: "football" as const,
+    title: "T",
+    startsAt: "2026-06-02T15:30:00.000Z",
+    capacity: 4,
+  };
+  it("sends the idempotency key and reports a replay", async () => {
+    const fetch = mockFetch(200, { game: { id: "g1" } });
+    await expect(bookingClient.createGame(NEW_GAME, "key-1")).resolves.toEqual({
+      id: "g1",
+      replayed: true,
+    });
+    expect(fetch.mock.calls[0][1].headers).toMatchObject({ "idempotency-key": "key-1" });
+  });
+  it("sends no idempotency header without a key", async () => {
+    const fetch = mockFetch(201, { game: { id: "g1" } });
+    await bookingClient.createGame(NEW_GAME);
+    expect(fetch.mock.calls[0][1].headers).not.toHaveProperty("idempotency-key");
+  });
+  it("makes UUIDv7 keys without crypto.randomUUID, which plain http lacks", () => {
+    vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
+    const key = newIdempotencyKey();
+    expect(key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(newIdempotencyKey()).not.toBe(key);
   });
   it("uses the right verb and path for each action", async () => {
     const fetch = mockFetch(200, {

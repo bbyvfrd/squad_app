@@ -54,13 +54,14 @@ describe("GET /api/v1/games", () => {
 
 describe("POST /api/v1/games", () => {
   it("creates a game and returns 201 with its id", async () => {
-    vi.mocked(createGame).mockResolvedValue({ id: "g1" });
+    vi.mocked(createGame).mockResolvedValue({ id: "g1", existing: false });
     const res = await POST(post(BODY));
     expect(res.status).toBe(201);
     await expect(res.json()).resolves.toEqual({ game: { id: "g1" } });
     expect(createGame).toHaveBeenCalledWith(
       "u1",
       expect.objectContaining({ title: "Tuesday Pickup", capacity: 14, endsAt: null }),
+      undefined,
     );
   });
   it("runs the CSRF gate before writing", async () => {
@@ -71,7 +72,7 @@ describe("POST /api/v1/games", () => {
     expect(createGame).not.toHaveBeenCalled();
   });
   it("hands the CSRF gate the request and its real context", async () => {
-    vi.mocked(createGame).mockResolvedValue({ id: "g1" });
+    vi.mocked(createGame).mockResolvedValue({ id: "g1", existing: false });
     const plain = post(BODY);
     await POST(plain);
     expect(assertBrowserMutation).toHaveBeenCalledWith(plain, {
@@ -97,6 +98,39 @@ describe("POST /api/v1/games", () => {
     expect((await POST(post({ ...BODY, capacity: 1 }))).status).toBe(400);
     expect((await POST(post("not json"))).status).toBe(400);
     expect(createGame).not.toHaveBeenCalled();
+  });
+  const KEY = "0198f1b2-7c3a-7d4e-8f00-123456789abc";
+  const keyed = (key: string, body: unknown = BODY) => {
+    const req = post(body);
+    req.headers.set("idempotency-key", key);
+    return req;
+  };
+  it("passes the Idempotency-Key on and answers 201 for a new game", async () => {
+    vi.mocked(createGame).mockResolvedValue({ id: KEY, existing: false });
+    const res = await POST(keyed(KEY));
+    expect(res.status).toBe(201);
+    await expect(res.json()).resolves.toEqual({ game: { id: KEY } });
+    expect(createGame).toHaveBeenCalledWith("u1", expect.anything(), KEY);
+  });
+  it("answers 200 with the same shape for a replay", async () => {
+    vi.mocked(createGame).mockResolvedValue({ id: KEY, existing: true });
+    const res = await POST(keyed(KEY));
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ game: { id: KEY } });
+  });
+  it.each(["", "abc", `${KEY}0`])("rejects the key %j with 400 before any write", async (key) => {
+    const res = await POST(keyed(key));
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toMatchObject({ error: { code: "INVALID_INPUT" } });
+    expect(createGame).not.toHaveBeenCalled();
+  });
+  it("checks auth and CSRF before the key", async () => {
+    vi.mocked(assertBrowserMutation).mockImplementation(() => {
+      throw new AuthError("CSRF", 403);
+    });
+    expect((await POST(keyed("abc"))).status).toBe(403);
+    vi.mocked(requireUser).mockRejectedValue(new AuthError("UNAUTHORIZED", 401));
+    expect((await POST(keyed("abc"))).status).toBe(401);
   });
   it("maps domain errors", async () => {
     vi.mocked(createGame).mockRejectedValue(new BookingError("START_IN_PAST"));

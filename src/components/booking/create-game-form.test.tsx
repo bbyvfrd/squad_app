@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "@/components/ui/toast";
 import { BookingClientError, bookingClient } from "@/lib/booking/client";
+import { LOCATION_MAX, NOTES_MAX, TITLE_MAX } from "@/lib/booking/types";
 import { CreateGameForm } from "./create-game-form";
 
 const push = vi.fn();
@@ -54,7 +55,7 @@ describe("CreateGameForm", () => {
     expect(bookingClient.createGame).not.toHaveBeenCalled();
   });
   it("sends Baku time and blank optionals as null, then opens the game", async () => {
-    create().mockResolvedValue({ id: "g1" });
+    create().mockResolvedValue({ id: "g1", replayed: false });
     render(<CreateGameForm />);
     fillValid();
     submit();
@@ -70,11 +71,12 @@ describe("CreateGameForm", () => {
         notes: null,
         capacity: 10,
       }),
+      expect.any(String),
     );
     expect(toast).toHaveBeenCalledWith({ message: "Game created", variant: "success" });
   });
   it("sends the optional fields when they are filled", async () => {
-    create().mockResolvedValue({ id: "g1" });
+    create().mockResolvedValue({ id: "g1", replayed: false });
     render(<CreateGameForm />);
     fillValid();
     change(/end time/i, "21:00");
@@ -105,9 +107,9 @@ describe("CreateGameForm", () => {
   });
   it("meets the server's limits in the form", () => {
     render(<CreateGameForm />);
-    expect(screen.getByLabelText(/title/i)).toHaveAttribute("maxlength", "80");
-    expect(screen.getByLabelText(/location/i)).toHaveAttribute("maxlength", "120");
-    expect(screen.getByLabelText(/notes/i)).toHaveAttribute("maxlength", "1000");
+    expect(screen.getByLabelText(/title/i)).toHaveAttribute("maxlength", String(TITLE_MAX));
+    expect(screen.getByLabelText(/location/i)).toHaveAttribute("maxlength", String(LOCATION_MAX));
+    expect(screen.getByLabelText(/notes/i)).toHaveAttribute("maxlength", String(NOTES_MAX));
     expect(screen.getByRole("group", { name: "Capacity" })).toBeInTheDocument();
   });
   it("counts a whitespace title as missing", () => {
@@ -213,7 +215,7 @@ describe("CreateGameForm", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
   it("sends one game for a double tap and stays held through the navigation", async () => {
-    let resolve!: (v: { id: string }) => void;
+    let resolve!: (v: { id: string; replayed: boolean }) => void;
     create().mockReturnValue(new Promise((r) => (resolve = r)));
     render(<CreateGameForm />);
     fillValid();
@@ -226,11 +228,81 @@ describe("CreateGameForm", () => {
     const busy = screen.getByRole("button", { name: "Creating" });
     expect(busy).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByLabelText(/title/i)).toBeDisabled();
-    await act(async () => resolve({ id: "g1" }));
+    await act(async () => resolve({ id: "g1", replayed: false }));
     fireEvent.click(busy);
     fireEvent.submit(form);
     expect(bookingClient.createGame).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "Creating" })).toBeInTheDocument();
     expect(screen.getByLabelText(/title/i)).toBeDisabled();
+  });
+  const keys = () => create().mock.calls.map((c) => c[1]);
+  it("reuses one key for every retry, and a new form gets its own", async () => {
+    create().mockRejectedValue(new TypeError("Failed to fetch"));
+    const first = render(<CreateGameForm />);
+    fillValid();
+    submit();
+    await screen.findByRole("alert");
+    change(/title/i, "Edited");
+    await act(async () => submit());
+    expect(keys()[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(keys()[1]).toBe(keys()[0]);
+    first.unmount();
+
+    render(<CreateGameForm />);
+    fillValid();
+    await act(async () => submit());
+    expect(keys()[2]).not.toBe(keys()[0]);
+  });
+  it("says a replayed game was already created, and opens it", async () => {
+    create().mockResolvedValue({ id: "g1", replayed: true });
+    render(<CreateGameForm />);
+    fillValid();
+    submit();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/app/games/g1"));
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith({
+      message: "This game was already created",
+      variant: "info",
+    });
+  });
+  it("clears a start error when the date is edited", () => {
+    render(<CreateGameForm />);
+    submit();
+    change(/^date/i, "2099-06-02");
+    expect(screen.queryByText("Pick a start time")).not.toBeInTheDocument();
+    expect(screen.getByText("Name your game")).toBeInTheDocument();
+  });
+  it("clears an end error when the start is edited", () => {
+    render(<CreateGameForm />);
+    fillValid();
+    change(/end time/i, "18:00");
+    submit();
+    change(/start time/i, "17:00");
+    expect(screen.queryByText("End time must be after the start")).not.toBeInTheDocument();
+  });
+  it("clears the half typed end error once the field is left empty and whole", () => {
+    render(<CreateGameForm />);
+    fillValid();
+    const end = screen.getByLabelText(/end time/i);
+    const validity = { badInput: true };
+    Object.defineProperty(end, "validity", { value: validity });
+    submit();
+    fireEvent.blur(end); // still half typed
+    expect(screen.getByText("Finish the end time or clear it")).toBeInTheDocument();
+    validity.badInput = false; // cleared: React sees no change, the value stayed empty
+    fireEvent.blur(end);
+    expect(screen.queryByText("Finish the end time or clear it")).not.toBeInTheDocument();
+  });
+  it("keeps other end errors on blur", () => {
+    render(<CreateGameForm />);
+    fillValid();
+    change(/end time/i, "18:00");
+    submit();
+    fireEvent.blur(screen.getByLabelText(/end time/i));
+    expect(screen.getByText("End time must be after the start")).toBeInTheDocument();
+  });
+  it("tells assistive tech that a sport is required", () => {
+    render(<CreateGameForm />);
+    expect(screen.getByRole("group", { name: /^Sport\s*required$/ })).toBeInTheDocument();
   });
 });
