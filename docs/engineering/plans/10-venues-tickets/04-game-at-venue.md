@@ -4,14 +4,14 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Detail:** [10-venues.md](../10-venues.md). Task 6: `venuesClient.list`. Task 7, whole. Task 11: the venue on a game, the games section and Create game here. Task 12, whole.
 
-- [ ] A game keeps its place after the venue is removed
-- [ ] Picking a venue that was removed meanwhile says so and keeps the rest of the form
-- [ ] When the venue list doesn't load, typing a place still works
-- [ ] Enter in the search box doesn't submit the game
-- [ ] With no live venue, the form has today's plain text field
-- [ ] Works in light and dark, next to boards 53, 54 and 55
-- [ ] Every test the plan lists for these parts passes, and so do its gates
+- [x] A game keeps its place after the venue is removed
+- [x] Picking a venue that was removed meanwhile says so and keeps the rest of the form
+- [x] When the venue list doesn't load, typing a place still works
+- [x] Enter in the search box doesn't submit the game
+- [x] With no live venue, the form has today's plain text field
+- [x] Works in light and dark, next to boards 53, 54 and 55
+- [x] Every test the plan lists for these parts passes, and so do its gates

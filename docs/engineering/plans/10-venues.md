@@ -466,7 +466,7 @@ export function LocationField(p: { value: Place; onChange(p: Place): void; sport
   - a typed place of 81 to 120 characters can be used and is not sent as a search
   - `VENUE_GONE` on submit clears the venue, shows the message on the field, moves the focus there and keeps everything else in the form
   - `?venue=` fills the venue in and Back goes to that venue; a removed venue shows the same message; a malformed id is ignored
-- [ ] **Step 2: Run (FAIL), implement, run again (PASS).** Render the sheet outside the `<form>`. Load when the sheet opens: one request for the sport, one for all, then drop from the second what the first has. The search input allows 120 characters. When either list has a next page, show `Search to see more venues.`
+- [ ] **Step 2: Run (FAIL), implement, run again (PASS).** Render the sheet outside the `<form>`. Load when the sheet opens: one request for the sport, one for all, then drop from the second every venue that plays the sport. The search input allows 120 characters. When either list has a next page, show `Search to see more venues.`
 - [ ] **Step 3: Look at it** next to boards 53 and 54. **Step 4: Gates, then commit** `feat(venues): pick a venue in Create game`
 
 ### Task 13: Venue setup

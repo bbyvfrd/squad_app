@@ -21,3 +21,5 @@ Listed in Plan 10, "Differences from the boards". Add to this section when the b
 - The clear button in a field is 44px, not 36px, to meet the 44px target.
 - Sport tags and small header glyphs use the app's icon sizes (16 and 24px), and list sports in the app's order.
 - Placeholders use `--fg-body` in every form of the app, as these boards draw them. The core loop's `--fg-muted` is under 4.5:1.
+- 54 while loading and when the list fails (not drawn): the tab's card skeletons, and its `Venues didn't load` block with `Try again`. A typed place can still be used in both.
+- A sheet taller than the screen stops 24px under the top and scrolls.
