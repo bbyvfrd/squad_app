@@ -8,7 +8,7 @@ import { Spots } from "@/components/ui/spots";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatWhen } from "@/lib/booking/time";
 import type { GameSummary } from "@/lib/booking/types";
-import { nothingPending, viewerBadge } from "@/lib/booking/view";
+import { nothingPending, placeLine, viewerBadge } from "@/lib/booking/view";
 import { cn } from "@/lib/ui/cn";
 import { PARTICIPATION_BADGE } from "@/lib/ui/mappings";
 
@@ -47,7 +47,7 @@ export function GameCard({
       <div className="v1-card-meta">
         <span className={cn("v1-meta", !game.locationText && "is-unset")}>
           <Icon name="location_on" size={16} className="v1-meta-ic" />
-          {game.locationText || "Location not set"}
+          {placeLine(game) || "Location not set"}
         </span>
         <SkillTag level={game.skillLevel} />
       </div>

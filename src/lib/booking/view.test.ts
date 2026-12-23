@@ -1,7 +1,7 @@
 // src/lib/booking/view.test.ts
 import { describe, expect, it } from "vitest";
 import type { GameDetail, Viewer } from "./types";
-import { detailState, viewerBadge } from "./view";
+import { detailState, placeLine, viewerBadge } from "./view";
 
 const player = (over: Partial<Viewer> = {}): Viewer => ({
   role: "player",
@@ -59,5 +59,25 @@ describe("viewerBadge", () => {
     expect(viewerBadge(player())).toBeNull();
     expect(viewerBadge(player({ status: "requested" }))).toBe("pending");
     expect(viewerBadge(player({ status: "cancelled", cancelledBy: "organizer" }))).toBe("removed");
+  });
+});
+
+describe("placeLine", () => {
+  const BAKU = { key: "baku", name: "Baku" };
+  const at = (locationText: string | null, city: typeof BAKU | null = BAKU) =>
+    placeLine({ locationText, venue: null, city });
+  it("adds the city to a typed or saved place", () => {
+    expect(at("School yard")).toBe("School yard, Baku");
+    expect(at("School yard", null)).toBe("School yard");
+    expect(at(null, null)).toBeNull();
+  });
+  it("does not say a city the organizer typed twice", () => {
+    expect(at("School yard, baku")).toBe("School yard, baku");
+    expect(at("Baku Street 5")).toBe("Baku Street 5, Baku");
+  });
+  it("leaves a listed venue's address as it is", () => {
+    const venue = { id: "v1", name: "Sahil Park", address: "12 Shore Street", city: BAKU };
+    const locationText = "Sahil Park, 12 Shore Street";
+    expect(placeLine({ locationText, venue, city: BAKU })).toBe(locationText);
   });
 });

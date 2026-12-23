@@ -372,6 +372,7 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `GET /me/games` · `GET /me/participations`           | Dashboards                                               | self               | `/me/games` shipped; `/me/participations` not |
 | `GET /me/profile`                                    | Own name, email, city, levels and stats                  | self, not a venue  | shipped                                       |
 | `PATCH /me/profile`                                  | Change own name, city or both; an empty city clears it   | self, not a venue  | shipped                                       |
+| `GET /me/starting-city` | City a typed place starts with: the profile's, or the last created game's | self | shipped |
 | `PUT /me/sport-skills/:sport`                        | Save own level for a sport                               | self               | shipped                                       |
 | `GET /venues?sport=&city=&q=&cursor=`                | Browse and search live venues                            | any auth           | shipped; 20 per page                          |
 | `GET /venues/:id`                                    | One live venue                                           | any auth           | shipped                                       |
@@ -381,6 +382,8 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `GET /games/by-token/:shareToken`                    | Resolve invite link                                      | seam               | not built                                     |
 
 The auth endpoints under `/api/v1/auth` are also live; this table does not list them.
+
+**`city` on `POST /games`** is a city key, for a typed place (`locationText`) only. With a `venueId`, without a place, or unknown, it is `INVALID_INPUT`. A returned game has `city`: the listed venue's current one, or the one saved with the game.
 
 **`GET /me/games`** takes `role=hosting|playing` and `when=upcoming|past`. It returns at most 50 games and has no cursor. `playing` leaves out the viewer's own games.
 

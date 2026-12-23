@@ -1,5 +1,6 @@
 // src/lib/booking/view.ts
 // UI derivations shared by every core loop screen (spec §4 viewer states). Pure.
+import { foldSearch } from "@/lib/venues/search";
 import type { GameDetail, GameSummary, Viewer } from "./types";
 
 export type DetailState =
@@ -66,4 +67,12 @@ export function viewerBadge(v: Viewer): ViewerBadgeKey | null {
 // past one, someone did ask.
 export function nothingPending(g: Pick<GameSummary, "confirmedCount">): string {
   return g.confirmedCount > 1 ? "No pending requests." : "No requests yet";
+}
+
+// A game's place on one line. A listed venue's address says enough; a typed or saved place
+// gets its city, unless the organizer typed that too.
+export function placeLine(g: Pick<GameSummary, "locationText" | "venue" | "city">): string | null {
+  if (!g.locationText || g.venue || !g.city) return g.locationText;
+  const typedToo = foldSearch(g.locationText).endsWith(foldSearch(g.city.name));
+  return typedToo ? g.locationText : `${g.locationText}, ${g.city.name}`;
 }

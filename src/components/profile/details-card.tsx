@@ -4,9 +4,9 @@ import { useState } from "react";
 import { V1Box, V1Field } from "@/components/booking/v1-field";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
+import { CityField } from "@/components/venues/city-field";
 import { profileClient } from "@/lib/profile/client";
 import { profileChangeSchema } from "@/lib/profile/schemas";
-import { cn } from "@/lib/ui/cn";
 import { initials } from "@/lib/ui/initials";
 import type { City } from "@/lib/venues/types";
 import { EditSheet, useEdit } from "./edit-sheet";
@@ -87,27 +87,11 @@ export function DetailsCard({
             </V1Box>
           )}
         </V1Field>
-        <V1Field name="city" label="City">
-          {(aria) => (
-            <V1Box icon="location_city">
-              <select
-                {...aria}
-                name="city"
-                className={cn(!draft.city && "is-unset")}
-                value={draft.city}
-                onChange={(e) => setDraft({ ...draft, city: e.target.value })}
-              >
-                <option value="">Not set</option>
-                {cities.map((c) => (
-                  <option key={c.key} value={c.key}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-              <Icon name="expand_more" size={20} className="v1-input-ic" />
-            </V1Box>
-          )}
-        </V1Field>
+        <CityField
+          cities={cities}
+          value={draft.city}
+          onChange={(key) => setDraft({ ...draft, city: key })}
+        />
       </EditSheet>
     </>
   );
