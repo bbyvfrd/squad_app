@@ -1,7 +1,7 @@
 // src/components/venues/venue-view-skeleton.tsx
+import { BackToList } from "@/components/booking/list-return";
 import { SkeletonCard } from "@/components/booking/skeleton-card";
 import { Icon } from "@/components/ui/icon";
-import { IconLink } from "@/components/ui/icon-button";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 
 // The shape of VenueView, for a player or as the owner's preview.
@@ -18,7 +18,7 @@ export function VenueViewSkeleton({ backHref, preview }: { backHref: string; pre
       )}
       <div className="v1-hero bg-input">
         <div className="v1-hero-top">
-          <IconLink href={backHref} icon="arrow_back" label="Back" className="v1-back" />
+          <BackToList fallback={backHref} />
         </div>
         <div className="vv-hero-glyphs">
           <Skeleton className="v1-hero-glyph" style={{ borderRadius: 22 }} />

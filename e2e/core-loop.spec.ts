@@ -123,6 +123,21 @@ test("organizer creates, player requests, organizer approves, player is confirme
 
     await player.getByRole("link", { name: "Past games" }).click();
     await expect(player.getByRole("link", { name: played.title })).toContainText("Confirmed");
+
+    // Back leads to where My games was opened from: Profile here, and then Home.
+    const back = player.getByRole("link", { name: "Back" });
+    await player.getByRole("link", { name: "Hosting" }).click();
+    await expect(player).toHaveURL(/role=hosting/);
+    await back.click();
+    await expect(player).toHaveURL(/\/app\/profile$/);
+    await player.getByRole("link", { name: "Past games" }).click();
+    await player.getByRole("link", { name: played.title }).click();
+    await expect(player.getByRole("heading", { name: played.title })).toBeVisible();
+    await player.goto("/app");
+    await player.getByRole("link", { name: "See all: Playing" }).click();
+    await expect(player.getByRole("heading", { name: "My games" })).toBeVisible();
+    await back.click();
+    await expect(player).toHaveURL(/\/app$/);
   });
 });
 

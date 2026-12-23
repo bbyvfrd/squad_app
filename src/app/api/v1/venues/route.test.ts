@@ -31,7 +31,7 @@ describe("GET /api/v1/venues", () => {
   });
   it("passes the filters, the search and the cursor on, and returns the page", async () => {
     vi.mocked(listVenues).mockResolvedValue({ items: [], nextCursor: "next" });
-    const res = await get("?sport=padel&city=baku&q=%20sahil%20&cursor=abc");
+    const res = await get("?sport=padel&city=baku&q=%20sahil%20&cursor=abc&limit=5");
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({ items: [], nextCursor: "next" });
     expect(listVenues).toHaveBeenCalledWith({
@@ -39,9 +39,17 @@ describe("GET /api/v1/venues", () => {
       city: "baku",
       q: "sahil",
       cursor: "abc",
+      limit: 5,
     });
   });
-  it.each(["?sport=cricket", `?q=${"a".repeat(81)}`, "?q=%00"])("is 400 for %s", async (query) => {
+  it.each([
+    "?sport=cricket",
+    `?q=${"a".repeat(81)}`,
+    "?q=%00",
+    "?limit=0",
+    "?limit=21",
+    "?limit=1e1",
+  ])("is 400 for %s", async (query) => {
     const res = await get(query);
     expect(res.status).toBe(400);
     await expect(res.json()).resolves.toEqual(INVALID);

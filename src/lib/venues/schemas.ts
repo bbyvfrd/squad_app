@@ -1,8 +1,9 @@
 // src/lib/venues/schemas.ts
 // Venue validation at the /api/v1 boundary (venues spec §4). Pure: the owner forms reuse it.
 import { z } from "zod";
-import { noNul } from "@/lib/booking/schemas";
+import { limitSchema, noNul } from "@/lib/booking/schemas";
 import { SPORT_KEYS } from "@/lib/booking/types";
+import { searchSchema } from "@/lib/search/text";
 import {
   ADDRESS_MAX,
   BUSINESS_MAX,
@@ -10,7 +11,6 @@ import {
   NAME_MAX,
   PRICE_MAX,
   PRICE_UNITS,
-  SEARCH_MAX,
 } from "./types";
 
 // NFC: a letter typed as a base and a mark is stored, counted and searched as one.
@@ -54,8 +54,7 @@ export type VenueProfileInput = z.output<typeof venueProfileSchema>;
 export const listVenuesQuerySchema = z.object({
   sport: z.enum(SPORT_KEYS).optional(),
   city: text(40).optional(),
-  q: text(SEARCH_MAX)
-    .optional()
-    .transform((v) => v || undefined),
+  q: searchSchema,
+  limit: limitSchema.optional(),
   cursor: z.string().min(1).max(500).optional(),
 });

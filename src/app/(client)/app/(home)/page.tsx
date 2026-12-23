@@ -3,7 +3,9 @@ import { EmptyBlock } from "@/components/booking/empty-block";
 import { GameCard } from "@/components/booking/game-card";
 import { GameRow } from "@/components/booking/game-row";
 import { HomeHeader } from "@/components/booking/home-header";
+import { ReturnHere } from "@/components/booking/list-return";
 import { SportRail } from "@/components/booking/sport-rail";
+import { SearchLink } from "@/components/search/search-parts";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { requirePlayer } from "@/lib/auth/guards";
@@ -33,6 +35,8 @@ export default async function Home() {
   return (
     <div className="v1-scroll">
       <HomeHeader name={name} today={formatDayLong(now, now)} />
+
+      <SearchLink />
 
       <SportRail />
 
@@ -95,10 +99,13 @@ function SectionHead({ title, href }: { title: string; href?: string }) {
     <div className="hm-sec">
       <h2 className="hm-sec-title">{title}</h2>
       {href && (
-        <Link href={href} className="v1-sec-link" aria-label={`See all: ${title}`}>
-          See all
-          <Icon name="chevron_right" size={16} />
-        </Link>
+        // My games leads back to where it was opened from
+        <ReturnHere className="flex">
+          <Link href={href} className="v1-sec-link" aria-label={`See all: ${title}`}>
+            See all
+            <Icon name="chevron_right" size={16} />
+          </Link>
+        </ReturnHere>
       )}
     </div>
   );

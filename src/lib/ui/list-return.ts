@@ -1,10 +1,10 @@
 // src/lib/ui/list-return.ts
-// Which list an item was opened from, so that Back can return to it with its filters. It is
+// Which screen an item was opened from, so that Back can return to it with its filters. It is
 // kept in this tab, not in the item's address: it lasts through a reload, and a shared link
 // doesn't carry it. Browser only.
 
-// The lists Back may lead to. A new one is added here.
-const LISTS = ["/app/games", "/app/venues"];
+// The screens Back may lead to. A new one is added here.
+const LISTS = ["/app", "/app/games", "/app/venues", "/app/search", "/app/profile"];
 const KEY = "squad:return";
 
 // `item` is the item's path, `list` the list's path and query.

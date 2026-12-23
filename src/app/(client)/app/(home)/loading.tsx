@@ -1,5 +1,6 @@
 import { SkeletonCard, SkeletonRow } from "@/components/booking/skeleton-card";
 import { SportRail } from "@/components/booking/sport-rail";
+import { SearchLink } from "@/components/search/search-parts";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 
 // The shape of Home for someone with games: they come back most. Keep it in step with the
@@ -18,6 +19,7 @@ export default function Loading() {
           </div>
         </div>
       </div>
+      <SearchLink />
       <SportRail />
       <Skeleton className="mt-s3 block" style={{ height: 52, borderRadius: 14 }} />
       <SectionHead />

@@ -71,7 +71,7 @@ test("an owner lists a venue, a player creates a game there, and it keeps its pl
   await withUsers(browser, baseURL, 1, async (player) => {
     // The player finds it and creates a game there.
     await player.goto("/app");
-    await link(player, "Venues").click();
+    await player.getByRole("link", { name: "Venues", exact: true }).click();
     await player.getByLabel("Search venues").fill(name);
     await expect(player).toHaveURL(/[?&]q=/);
     await link(player, name).click();
@@ -89,6 +89,7 @@ test("an owner lists a venue, a player creates a game there, and it keeps its pl
 
     const gameUrl = player.url();
     await findByFilters(player, venuePath.split("/").pop()!);
+    await findBySearch(player, { id: venuePath.split("/").pop()!, name });
 
     // The owner removes it.
     await link(owner, `Edit ${name}`).click();
@@ -202,6 +203,66 @@ async function findByFilters(player: Page, venueId: string) {
   await player.goto(game.url);
   await link(player, "Back").click();
   await expect(player).toHaveURL("/app/games");
+}
+
+// Finds the venue and its games from Home, opens both and comes back to the same results.
+async function findBySearch(player: Page, venue: { id: string; name: string }) {
+  for (let i = 0; i < 5; i++) {
+    const startsAt = `${dayInBaku(12)}T1${i}:00:00+04:00`;
+    await createGame(player, { venueId: venue.id, startsAt });
+  }
+  const box = player.getByRole("textbox", { name: "Search games, venues and sports" });
+  const games = player.getByRole("region", { name: "Games" }).locator('a[href^="/app/games/"]');
+  const found = `/app/search?${new URLSearchParams({ q: venue.name.toUpperCase() })}`;
+
+  await player.goto("/app");
+  await link(player, "Search games, venues and sports").click();
+  await expect(box).toBeFocused();
+  await expect(link(player, "Swimming")).toBeVisible();
+
+  // On a slow connection the first answer comes last, and changes nothing.
+  let late = 0;
+  await player.route("**/app/search?q=nothing-has*", async (route) => {
+    await new Promise((done) => setTimeout(done, 2000));
+    await route.continue().catch(() => {});
+    late++;
+  });
+  await box.pressSequentially("nothing-has-this-name");
+  await player.waitForRequest(/app\/search\?q=nothing-has/);
+  await box.fill(venue.name.toUpperCase());
+  await expect(games).toHaveCount(5);
+  await expect.poll(() => late).toBeGreaterThan(0);
+  await player.waitForTimeout(500);
+  await expect(games).toHaveCount(5);
+  await expect(box).toHaveValue(venue.name.toUpperCase());
+  await expect(player).toHaveURL(found);
+  await player.unrouteAll({ behavior: "ignoreErrors" });
+
+  await link(player, "Show more games").click();
+  await expect(games).toHaveCount(7);
+  await expect(link(player, "Show more games")).toHaveCount(0);
+  const titles = await games.evaluateAll((all) => all.map((a) => a.textContent));
+  expect(new Set(titles).size).toBe(7);
+
+  // Back from a game and from the venue: the same results, the added ones included.
+  await games.last().click();
+  await expect(player).toHaveURL(/\/app\/games\//);
+  await player.reload();
+  await link(player, "Back").click();
+  await expect(player).toHaveURL(`${found}&games=10`);
+  await expect(box).toHaveValue(venue.name.toUpperCase());
+  await expect(games).toHaveCount(7);
+  await player.getByRole("region", { name: "Venues" }).getByRole("link").click();
+  await expect(heading(player, venue.name)).toBeVisible();
+  await link(player, "Back").click();
+  await expect(games).toHaveCount(7);
+
+  await box.fill("nothing-has-this-name");
+  await expect(heading(player, "Nothing found")).toBeVisible();
+  await expect(link(player, "Create game")).toBeVisible();
+  await box.fill("swim");
+  await link(player, "Swimming games").click();
+  await expect(player).toHaveURL("/app/games?sport=swimming");
 }
 
 // "Back from setup leaves the account undecided" is in auth-backend.spec.ts.
@@ -373,6 +434,15 @@ test("every player venue screen passes axe in light and dark, and fits 390px wit
       await check(player, "city sheet", dialog(player).getByRole("link", { name: "All cities" }));
       await player.goto("/app/venues?q=nothing-has-this-name");
       await check(player, "no match", heading(player, /no venues/i));
+
+      await player.goto("/app/search");
+      await check(player, "search", link(player, "Gym / Fitness"));
+      await player.goto(`/app/search?q=${encodeURIComponent(name)}`);
+      await check(player, "search results", link(player, game.title));
+      await player.goto("/app/search?q=padel");
+      await check(player, "search, a sport", link(player, "Padel games"));
+      await player.goto(`/app/search?q=${"nothing-has-this-name".repeat(3)}`);
+      await check(player, "search, nothing found", heading(player, "Nothing found"));
 
       await player.goto(venue.url);
       await check(player, "venue page", link(player, game.title));

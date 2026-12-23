@@ -6,6 +6,7 @@ import Loading from "./loading";
 
 let query = "role=playing&when=past";
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/app/my-games",
   useSearchParams: () => new URLSearchParams(query),
 }));
 

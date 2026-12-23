@@ -7,7 +7,8 @@ type ButtonLook = {
 };
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & ButtonLook;
 
-const buttonClass = ({ variant = "primary", size }: ButtonLook, className?: string) =>
+// For a link with behavior of its own.
+export const buttonClass = ({ variant = "primary", size }: ButtonLook, className?: string) =>
   cn("sq-btn", `sq-btn-${variant}`, size && `sq-btn-${size}`, className);
 
 export function Button({ variant, size, className, type = "button", ...rest }: ButtonProps) {
