@@ -47,7 +47,7 @@ Identity is implemented as **split profiles** (`profiles` + optional `client_pro
 
 | Object              | Key fields                                                                                                                                                                                                                                                       |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **User (identity)** | account = `profiles` (id, `full_name`, optional `display_name`, optional `city_id`); client surface = `client_profiles` (marker — any client can organize and play); venue surface = `venue_owner_profiles` (business_name, contact); phone in `auth.users` only |
+| **User (identity)** | account = `profiles` (id, `full_name`, optional `display_name`, optional `city_id`, `account_type`: player or venue, empty until chosen); client surface = `client_profiles` (marker — any client can organize and play); venue surface = `venue_owner_profiles` (business_name, contact_phone); a person's own phone in `auth.users` only |
 | **Skill**           | `client_sport_skills` — per-user per-sport `skill_level` (5-tier: beginner/intermediate/amateur/advanced/professional); advisory — never gates joining, drives organizer indicator only                                                                          |
 | **City**            | `cities` lookup (key, name); used on `profiles.city_id` (home city) and `games.city_id` (discovery dimension)                                                                                                                                                    |
 | **Venue**           | id, owner_id, name, supported_sports[] (via `venue_sports`), city_id, address, phone, optional description, optional price (whole manat, per hour or per visit)                                                                                                                                                            |
@@ -56,6 +56,7 @@ Identity is implemented as **split profiles** (`profiles` + optional `client_pro
 
 ## States
 
+- **Account type:** player or venue, never both. Only the founder can switch it.
 - **Client roles:** organizer + player are per-game roles; every client user can do both.
 - **Participation:** requested / approved / declined / cancelled.
 - **Screen states:** loading / loaded / empty / validation error / save failure / load failure / success.

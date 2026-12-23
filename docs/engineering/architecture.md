@@ -58,6 +58,8 @@ src/
     config/           # typed env — the ONLY place env vars are read
     db/               # Drizzle schema + client (only module that knows it's Supabase)
     auth/             # AuthProvider interface + supabase adapter
+    booking/          # games and participations, the core loop
+    venues/           # venue listings, search and the owner's side
     storage/          # Storage interface + adapter (wired only when uploads are needed)
 migrations/           # SQL migrations = source of truth for schema
 infra/terraform/

@@ -1,6 +1,6 @@
 # Venues Design (Plan 10)
 
-**Status:** Approved by the founder on 2026-12-23, screens included. Not built yet. Build plan: [10-venues.md](../plans/10-venues.md)
+**Status:** Approved by the founder on 2026-12-23, screens included. Built the same day on `feat/venues`, not released yet. Build plan: [10-venues.md](../plans/10-venues.md)
 **Implements:** the venue decisions in [decisions.md](../../product/decisions.md), "Locked: venues"
 **Design source:** the "Venues v1" page in the "Mobile screens SQUAD" project (brief in section 9)
 **Schema:** [db-schema-and-backend-design.md](../db-schema-and-backend-design.md). This spec changes `profiles`, `venues` and `venue_owner_profiles`.

@@ -20,7 +20,7 @@ The rules for creating, requesting, removing and cancelling are D1 to D16 in the
 
 ## Locked: venues
 
-Decided by the founder on 2026-12-23, not built yet. The details are in the [venues spec](../engineering/specs/2026-12-23-venues-design.md).
+Decided by the founder on 2026-12-23. Built the same day, not released yet. The details are in the [venues spec](../engineering/specs/2026-12-23-venues-design.md).
 
 - The player side and the owner side go public in the same release. The player side is built first.
 - The "Own or run a venue?" button on the "How will you use SQUAD?" screen is how someone becomes a venue owner. Continue and Skip lead to a player account. There is no separate choice screen. The account becomes a venue account when the business name and phone are saved, so a mistaken tap can be undone with Back.

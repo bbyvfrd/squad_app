@@ -14,4 +14,4 @@ All tickets land on one branch, `feat/venues`, and reach `main` together in one 
 | [06: Dashboard and publishing](06-publish-listing.md) (done) | 03, 05 |
 | [07: Preview, edit and remove a listing](07-manage-listing.md) (done) | 06 |
 | [08: Founder scripts](08-founder-scripts.md) (done) | 02 |
-| [09: Full check and docs](09-release-check.md) | 04, 07, 08 |
+| [09: Full check and docs](09-release-check.md) (done) | 04, 07, 08 |
