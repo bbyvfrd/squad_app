@@ -49,6 +49,20 @@ describe("createGameSchema", () => {
   });
 });
 
+describe("createGameSchema, values the database cannot take", () => {
+  it.each(["title", "locationText", "notes"])("rejects a NUL character in %s", (field) => {
+    expect(createGameSchema.safeParse({ ...VALID, [field]: "Pitch\u0000two" }).success).toBe(false);
+  });
+  it.each(["startsAt", "endsAt"])("takes %s from 2000 up to the end of 2099, in UTC", (field) => {
+    const ok = (at: string) => createGameSchema.safeParse({ ...VALID, [field]: at }).success;
+    expect(ok("2000-01-01T00:00:00Z")).toBe(true);
+    expect(ok("2099-12-31T23:59:59Z")).toBe(true);
+    expect(ok("1999-12-31T23:59:59Z")).toBe(false);
+    expect(ok("2100-01-01T00:00:00Z")).toBe(false);
+    expect(ok("9999-12-31T23:59:59-12:00")).toBe(false); // the year 10000 in UTC
+  });
+});
+
 describe("small schemas", () => {
   it("validates actions, sport filters and ids", () => {
     expect(participationActionSchema.safeParse({ action: "approve" }).success).toBe(true);

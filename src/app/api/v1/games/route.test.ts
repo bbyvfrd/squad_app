@@ -97,6 +97,12 @@ describe("POST /api/v1/games", () => {
   it("returns 400 for a bad body and for non JSON", async () => {
     expect((await POST(post({ ...BODY, capacity: 1 }))).status).toBe(400);
     expect((await POST(post("not json"))).status).toBe(400);
+    // values Postgres would refuse with a 500
+    for (const bad of [{ title: "a\u0000b" }, { startsAt: "9999-12-31T23:59:59-12:00" }]) {
+      const res = await POST(post({ ...BODY, ...bad }));
+      expect(res.status).toBe(400);
+      await expect(res.json()).resolves.toMatchObject({ error: { code: "INVALID_INPUT" } });
+    }
     expect(createGame).not.toHaveBeenCalled();
   });
   const KEY = "0198f1b2-7c3a-7d4e-8f00-123456789abc";
