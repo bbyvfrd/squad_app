@@ -1,10 +1,11 @@
 // src/lib/booking/games.ts
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { ensureClientProfile } from "@/lib/auth/bootstrap";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
-import { games, participations, sports } from "@/lib/db/schema";
+import { games, participations, sports, venues } from "@/lib/db/schema";
+import { savedPlace } from "@/lib/venues/format";
 import { BookingError } from "./errors";
 import { lockGameFacts, type Tx } from "./facts";
 import { checkCancelGame, checkSchedule } from "./rules";
@@ -25,6 +26,17 @@ async function replayOf(
   if (!game) return null;
   if (game.organizerId !== organizerId) throw new BookingError("INVALID_INPUT");
   return { id, existing: true };
+}
+
+// The listed venue a new game is at. FOR SHARE: removing it waits until the game is in.
+async function liveVenue(tx: Tx, id: string) {
+  const [venue] = await tx
+    .select({ name: venues.name, address: venues.address, cityId: venues.cityId })
+    .from(venues)
+    .where(and(eq(venues.id, id), isNull(venues.deletedAt)))
+    .for("share");
+  if (!venue) throw new BookingError("VENUE_GONE");
+  return venue;
 }
 
 // `idempotencyKey` (a UUID the caller keeps across retries) becomes the game's primary
@@ -52,6 +64,7 @@ export async function createGame(
   if (!sport) throw new BookingError("INVALID_INPUT");
 
   return db.transaction(async (tx) => {
+    const venue = input.venueId ? await liveVenue(tx, input.venueId) : null;
     const inserted = await tx
       .insert(games)
       .values({
@@ -62,7 +75,9 @@ export async function createGame(
         startsAt,
         endsAt,
         capacity: input.capacity,
-        locationText: input.locationText,
+        venueId: input.venueId,
+        cityId: venue?.cityId,
+        locationText: venue ? savedPlace(venue) : input.locationText,
         skillLevel: input.skillLevel,
         notes: input.notes,
       })

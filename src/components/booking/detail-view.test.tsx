@@ -49,6 +49,7 @@ const game = (over: Partial<GameDetail> = {}): GameDetail => ({
   startsAt: "2026-06-02T15:30:00.000Z",
   endsAt: null,
   locationText: "Sahil Park",
+  venue: null,
   skillLevel: "intermediate",
   capacity: 14,
   confirmedCount: 8,

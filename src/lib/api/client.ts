@@ -78,6 +78,14 @@ export async function send<T>(
   return { result: result as T, status: res.status };
 }
 
+// A read, with no CSRF header as it changes nothing. The caller checks the shape.
+export async function get(
+  path: string,
+  signal?: AbortSignal,
+): Promise<Record<string, unknown> | null> {
+  return readBody(await fetch(path, { credentials: "same-origin", signal }));
+}
+
 // A delete answers 204 with no body. Any other 2xx did not come from our server.
 export async function sendDelete(path: string): Promise<void> {
   const res = await fetch(path, {

@@ -23,9 +23,23 @@ describe("createGameSchema", () => {
       endsAt: null,
       capacity: 14,
       locationText: null,
+      venueId: null,
       skillLevel: null,
       notes: null,
     });
+  });
+  it("takes a listed venue or a typed place, never both", () => {
+    const venueId = "0198f1b2-7c3a-7d4e-8f00-123456789abc";
+    expect(createGameSchema.parse({ ...VALID, venueId })).toMatchObject({
+      venueId,
+      locationText: null,
+    });
+    expect(createGameSchema.parse({ ...VALID, venueId, locationText: "  " }).venueId).toBe(venueId);
+    expect(createGameSchema.parse({ ...VALID, locationText: "Sahil Park" }).venueId).toBeNull();
+    expect(
+      createGameSchema.safeParse({ ...VALID, venueId, locationText: "Sahil Park" }).success,
+    ).toBe(false);
+    expect(createGameSchema.safeParse({ ...VALID, venueId: "nope" }).success).toBe(false);
   });
   it("turns empty optional text into null", () => {
     expect(createGameSchema.parse({ ...VALID, locationText: "   ", notes: "" })).toMatchObject({
