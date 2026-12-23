@@ -98,7 +98,8 @@ test("looking at venue setup changes nothing, and a player stays on the player s
   await page.goto("/venue");
   await expect(page).toHaveURL(/\/venue\/setup$/);
 
-  await page.goto("/intent");
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page).toHaveURL(/\/intent$/);
   await page.getByRole("button", { name: /continue/i }).click();
   await expect(page).toHaveURL(/\/app$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

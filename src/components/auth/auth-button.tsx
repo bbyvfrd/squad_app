@@ -9,6 +9,8 @@ type AuButtonProps = {
   trailingArrow?: boolean;
   /** disable the CTA (e.g. gate Verify until the code is complete) */
   disabled?: boolean;
+  /** saving: keeps the look and the focus, unlike `disabled`; the caller ignores taps */
+  busy?: boolean;
   className?: string;
 };
 
@@ -19,6 +21,7 @@ export function AuButton({
   type = "button",
   trailingArrow = false,
   disabled = false,
+  busy = false,
   className,
 }: AuButtonProps) {
   return (
@@ -26,6 +29,7 @@ export function AuButton({
       type={type}
       onClick={onClick}
       disabled={disabled}
+      aria-disabled={busy || undefined}
       className={cn("au-btn", "au-btn-primary", "is-clay", className)}
     >
       {children}

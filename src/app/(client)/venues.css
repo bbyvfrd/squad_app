@@ -392,13 +392,38 @@ button.vv-pick {
   color: var(--fg-body);
 }
 
+.vv-setup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 26px;
+}
+.vv-setup .v1-form {
+  padding: 0;
+  gap: 18px;
+}
+.vv-setup .vv-note {
+  margin-bottom: 18px;
+}
+/* auth.css is light only: the same look in role tokens, so it follows the theme */
+.vv-setup .au-icon-btn-light {
+  color: var(--fg-primary);
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+.vv-setup .au-pager-light i:not(.on) {
+  background: var(--rule-hairline-strong);
+}
+
 /* keyboard focus on the parts that have no canonical ring */
 a.vv-card:focus-visible,
 a.v1-infocard:focus-visible,
 .vv-city:focus-visible,
 .vv-clear:focus-visible,
 .vv-pick:focus-visible,
-.vv-cityopt:focus-visible {
+.vv-cityopt:focus-visible,
+.vv-setup .au-icon-btn:focus-visible,
+.vv-setup .au-btn:focus-visible {
   outline: 2px solid var(--fg-primary);
   outline-offset: 2px;
 }

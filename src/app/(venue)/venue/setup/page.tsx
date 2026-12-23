@@ -1,4 +1,5 @@
-// Placeholder until ticket 05 builds the form.
+import { VenueSetupForm } from "@/components/venues/venue-setup-form";
+
 export default function VenueSetupPage() {
-  return <h1>Set up your venue account</h1>;
+  return <VenueSetupForm />;
 }

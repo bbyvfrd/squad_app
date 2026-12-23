@@ -156,6 +156,10 @@
 .au-btn:disabled:active {
   transform: none;
 }
+/* saving */
+.au-btn[aria-disabled="true"] {
+  cursor: progress;
+}
 .au-btn-primary {
   background: var(--terra-500);
   color: var(--steel-800);
