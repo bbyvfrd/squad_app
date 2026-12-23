@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "./link";
 import { cn } from "@/lib/ui/cn";
 
 type Option<T extends string> = { value: T; label: string };

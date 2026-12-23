@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { SegmentLinks } from "@/components/ui/segmented";
 import { myGamesQuerySchema } from "@/lib/booking/schemas";
 

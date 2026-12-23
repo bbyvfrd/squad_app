@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { EmptyBlock } from "@/components/booking/empty-block";
 import { GameCard } from "@/components/booking/game-card";
 import { SportChips } from "@/components/booking/sport-chips";

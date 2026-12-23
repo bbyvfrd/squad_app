@@ -1412,28 +1412,6 @@ button.v1-opt:disabled {
   width: 100%;
 }
 
-/* ===== SKELETON CARD =============================================== */
-.v1-skel {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 15px 16px;
-  border-radius: 16px;
-  background: var(--bg-card);
-  box-shadow: inset 0 0 0 1px var(--rule-hairline);
-}
-.v1-skel-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.v1-skel-col {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 /* ===== FLOATING CREATE GAME (Games) ================================
    Fixed to the viewport, inside the centered max-w-md (28rem) column, above
    the tab bar. Same terracotta CTA as the primary button, via role tokens. */

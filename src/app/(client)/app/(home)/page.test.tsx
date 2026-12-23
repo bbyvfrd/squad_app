@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listMyGames, listOpenGames } from "@/lib/booking/reads";
 import type { GameSummary } from "@/lib/booking/types";
@@ -79,5 +79,18 @@ describe("Home, Playing", () => {
     render(await Home());
     expect(newUser()).toBeInTheDocument();
     expect(seeAll()).toBeNull();
+  });
+});
+
+describe("Home, sports", () => {
+  it("says Gym, which fits its tile on one line", async () => {
+    playing([]);
+    render(await Home());
+    const sports = within(screen.getByRole("navigation", { name: "Browse by sport" }));
+    expect(sports.getByText("Gym")).toBeInTheDocument();
+    expect(sports.getByRole("link", { name: "Gym" })).toHaveAttribute(
+      "href",
+      "/app/games?sport=gym",
+    );
   });
 });

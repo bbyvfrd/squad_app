@@ -1,15 +1,27 @@
 // src/components/venues/venue-skeleton.tsx
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 
-// Port of VenueSkeleton (design/screens/venues): the shape of a loading VenueCard.
+// The shape of a loading VenueCard with a price, in VenueCard's own boxes so that both are
+// equally tall.
 export function VenueSkeleton() {
   return (
     <div className="vv-card">
-      <Skeleton style={{ width: 76, height: 76, borderRadius: 12, flex: "0 0 auto" }} />
-      <div className="vv-body is-skel">
-        <Skeleton shape="line" style={{ width: "58%", height: 15 }} />
-        <Skeleton shape="line" style={{ width: "82%" }} />
-        <Skeleton shape="line" style={{ width: "40%" }} />
+      <Skeleton className="vv-cover" />
+      <div className="vv-body">
+        <span className="vv-name">
+          <SkeletonText width="58%" />
+        </span>
+        <span className="vv-addr">
+          <SkeletonText width="82%" />
+        </span>
+        <span className="vv-sports">
+          <SkeletonText width="40%" />
+        </span>
+        <span className="vv-price">
+          <b>
+            <SkeletonText width="48%" />
+          </b>
+        </span>
       </div>
     </div>
   );

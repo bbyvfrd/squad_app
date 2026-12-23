@@ -311,3 +311,17 @@ dialog.sqapp-sheet-host::backdrop {
 [data-theme="dark"] .sqapp-sport-cover {
   color: oklch(0.83 0.085 var(--sport-h));
 }
+
+/* 18. Plan 11: whatever is tapped shows it at once, and a link keeps the look until its
+       screen or placeholder arrives (src/components/ui/link.tsx). No movement, so it also
+       suits reduced motion. It takes the place of the browser's own grey flash. */
+a,
+button,
+label {
+  -webkit-tap-highlight-color: transparent;
+}
+:where(a, button, label:has(input)):active:not(:disabled),
+a:has(> [data-pending]) {
+  opacity: 0.6;
+  transition: none;
+}

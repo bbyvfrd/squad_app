@@ -1,7 +1,7 @@
 // src/components/venues/city-filter.tsx
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { Sheet } from "@/components/ui/sheet";

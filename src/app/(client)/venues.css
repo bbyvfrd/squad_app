@@ -163,10 +163,6 @@ a.vv-card:hover {
   gap: 4px;
   padding: 2px 4px 2px 0;
 }
-.vv-body.is-skel {
-  gap: 10px;
-  justify-content: center;
-}
 .vv-name {
   font-family: var(--font-sans);
   font-weight: 800;

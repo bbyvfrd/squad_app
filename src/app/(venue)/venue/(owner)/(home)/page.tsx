@@ -13,10 +13,7 @@ export const dynamic = "force-dynamic";
 // Port of Dashboard (design/screens/venues/screens-venues-v1.jsx, board 62).
 export default async function OwnerHome() {
   const user = await requireOwner();
-  const [venues, profile] = await Promise.all([
-    listMyVenues(user.id),
-    getVenueProfile(user.id),
-  ]);
+  const [venues, profile] = await Promise.all([listMyVenues(user.id), getVenueProfile(user.id)]);
   return (
     <div className="v1-scroll">
       <OwnerHeader businessName={profile?.businessName ?? ""} email={user.email} />

@@ -35,6 +35,12 @@ beforeEach(() => {
 // by themselves, new ones included.
 type Page = (props: object) => Promise<unknown>;
 const allPages = Object.entries(import.meta.glob<{ default: Page }>("./**/page.tsx"));
+
+it("every page has its own placeholder beside it", () => {
+  const beside = Object.keys(import.meta.glob("./**/loading.tsx"));
+  expect(beside).toEqual(allPages.map(([path]) => path.replace("page.tsx", "loading.tsx")));
+});
+
 const setupPages = allPages.filter(([path]) => path.startsWith("./setup/"));
 const ownerPages = allPages.filter(([path]) => !path.startsWith("./setup/"));
 
@@ -69,7 +75,9 @@ describe.each([
     );
   async function thrown() {
     const messages: string[] = [];
-    await (await answer((e) => messages.push((e as Error).message))).allReady;
+    await (
+      await answer((e) => messages.push((e as Error).message))
+    ).allReady;
     return messages;
   }
 

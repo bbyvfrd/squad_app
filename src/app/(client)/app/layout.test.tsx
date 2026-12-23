@@ -77,7 +77,9 @@ describe("the /app layout", () => {
     );
   async function thrown() {
     const messages: string[] = [];
-    await (await answer((e) => messages.push((e as Error).message))).allReady;
+    await (
+      await answer((e) => messages.push((e as Error).message))
+    ).allReady;
     return messages;
   }
 
@@ -104,6 +106,11 @@ describe("the /app layout", () => {
 // under /app by itself, new ones included.
 type Page = (props: object) => Promise<unknown>;
 const pages = Object.entries(import.meta.glob<{ default: Page }>("./**/page.tsx"));
+
+it("every page has its own placeholder beside it", () => {
+  const beside = Object.keys(import.meta.glob("./**/loading.tsx"));
+  expect(beside).toEqual(pages.map(([path]) => path.replace("page.tsx", "loading.tsx")));
+});
 
 describe.each(pages)("%s", (_, load) => {
   const open = async () => {

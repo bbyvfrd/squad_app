@@ -1,4 +1,5 @@
 import { cn } from "@/lib/ui/cn";
+import { Skeleton, SkeletonText } from "./skeleton";
 
 export function Spots({
   taken,
@@ -41,6 +42,20 @@ export function Spots({
       <div className="sq-spots-track" role="img" aria-label={`${taken} of ${capacity} spots taken`}>
         <div className={cn("sq-spots-fill", state)} style={{ width: `${pct}%` }} />
       </div>
+    </div>
+  );
+}
+
+// The shape of loading Spots.
+export function SkeletonSpots() {
+  return (
+    <div className="sq-spots">
+      <div className="sq-spots-row">
+        <span className="sq-spots-label">
+          <SkeletonText width={76} />
+        </span>
+      </div>
+      <Skeleton style={{ height: 6, borderRadius: 99 }} />
     </div>
   );
 }

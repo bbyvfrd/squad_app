@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "./link";
 import { cn } from "@/lib/ui/cn";
 
 const chipClass = (active?: boolean, className?: string) =>
