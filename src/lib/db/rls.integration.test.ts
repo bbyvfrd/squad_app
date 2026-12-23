@@ -17,6 +17,25 @@ async function asUser<T>(userId: string, fn: (tx: typeof client) => Promise<T>):
   }) as unknown as Promise<T>;
 }
 
+// Migration 0007 revokes every direct write from the Data API roles, so a write policy
+// is only reachable if someone grants writes again. To prove the policies still hold in
+// that case, grant them inside this transaction and take them back before it commits:
+// no other connection, and no later test, ever sees the grant.
+async function asUserGrantedWrites<T>(
+  userId: string,
+  fn: (tx: typeof client) => Promise<T>,
+): Promise<T> {
+  return client.begin(async (tx) => {
+    await tx`grant insert, update, delete on games, participations, client_sport_skills to authenticated`;
+    await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: userId, role: "authenticated" })}, true)`;
+    await tx`select set_config('role', 'authenticated', true)`;
+    const result = await fn(tx as unknown as typeof client);
+    await tx`reset role`;
+    await tx`revoke insert, update, delete on games, participations, client_sport_skills from authenticated`;
+    return result;
+  }) as unknown as Promise<T>;
+}
+
 async function createAuthUser(displayName: string): Promise<string> {
   const id = newId();
   const email = `rls-${id}@example.com`;
@@ -34,14 +53,12 @@ async function footballId(): Promise<number> {
 }
 
 beforeAll(async () => {
-  // The app reaches Postgres as `postgres` via Drizzle, so RLS is defense-in-depth
-  // and the app never needs these grants. This functional test, however, runs AS
-  // `authenticated`, which needs table privileges before RLS is even evaluated.
-  // Supabase auto-grants those on table creation only until 2026-05-30 (see
-  // supabase/config.toml `auto_expose_new_tables`); grant explicitly so the test
-  // is correct regardless of that date. Idempotent, local-only.
+  // The app reaches Postgres as `postgres` via Drizzle and never needs these grants.
+  // The read tests run AS `authenticated`, which needs SELECT before RLS is even
+  // evaluated, and Supabase stopped granting it on new tables (2026-05-30 for new
+  // projects). Reads only: granting writes here would undo migration 0007.
   await client`grant usage on schema public to authenticated`;
-  await client`grant select, insert, update, delete on all tables in schema public to authenticated`;
+  await client`grant select on all tables in schema public to authenticated`;
 });
 
 afterAll(async () => {
@@ -57,6 +74,76 @@ describe("RLS is enabled on every public base table", () => {
       where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity
     `;
     expect(rows.map((r) => r.relname)).toEqual([]);
+  });
+});
+
+describe("Data API roles cannot write directly (migration 0007)", () => {
+  // The booking rules (who may approve, capacity) live only in lib/booking, so any direct
+  // write would skip them. The part_update policy alone lets a player edit their own row.
+  it("stops a player approving their own request", async () => {
+    const organizer = await createAuthUser("Org");
+    await db.insert(clientProfiles).values({ profileId: organizer });
+    const player = await createAuthUser("Player");
+    await db.insert(clientProfiles).values({ profileId: player });
+    const gameId = newId();
+    await db.insert(games).values({
+      id: gameId,
+      organizerId: organizer,
+      sportId: await footballId(),
+      title: "No self approval",
+      startsAt: new Date(Date.now() + 86_400_000),
+      capacity: 10,
+    });
+    const participationId = newId();
+    await db.insert(participations).values({ id: participationId, gameId, playerId: player });
+
+    await expect(
+      asUser(
+        player,
+        (tx) => tx`update participations set status = 'approved' where id = ${participationId}`,
+      ),
+    ).rejects.toThrow(/permission denied for table participations/i);
+
+    const [row] = await db
+      .select({ status: participations.status })
+      .from(participations)
+      .where(eq(participations.id, participationId));
+    expect(row.status).toBe("requested");
+  });
+
+  it("leaves no write privilege on any public table", async () => {
+    const rows = await client<{ held: string }[]>`
+      select r.role || ' ' || p.privilege || ' ' || c.relname as held
+      from pg_class c
+      cross join (values ('anon'), ('authenticated')) as r(role)
+      cross join (values ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE')) as p(privilege)
+      where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v')
+        and has_table_privilege(r.role, c.oid, p.privilege)
+      order by 1
+    `;
+    expect(rows.map((r) => r.held)).toEqual([]);
+  });
+
+  it("gives a table created by a later migration no write privilege", async () => {
+    const rollback = new Error("rollback");
+    let held: string[] | undefined;
+    await client
+      .begin(async (tx) => {
+        await tx`create table public.zz_future_table (id int)`;
+        const rows = await tx<{ held: string }[]>`
+          select r.role || ' ' || p.privilege as held
+          from (values ('anon'), ('authenticated')) as r(role)
+          cross join (values ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE')) as p(privilege)
+          where has_table_privilege(r.role, 'public.zz_future_table', p.privilege)
+          order by 1
+        `;
+        held = rows.map((r) => r.held);
+        throw rollback;
+      })
+      .catch((e) => {
+        if (e !== rollback) throw e;
+      });
+    expect(held).toEqual([]);
   });
 });
 
@@ -100,7 +187,7 @@ describe("client-role RLS: any client user can create and join games", () => {
     const host = await createAuthUser("Host");
     await db.insert(clientProfiles).values({ profileId: host });
 
-    const created = await asUser(
+    const created = await asUserGrantedWrites(
       host,
       (tx) => tx`
       insert into games (id, organizer_id, sport_id, title, starts_at, capacity)
@@ -127,7 +214,7 @@ describe("client-role RLS: any client user can create and join games", () => {
 
     const joiner = await createAuthUser("Joiner");
     await db.insert(clientProfiles).values({ profileId: joiner });
-    const joined = await asUser(
+    const joined = await asUserGrantedWrites(
       joiner,
       (tx) => tx`
       insert into participations (id, game_id, player_id)
@@ -142,7 +229,7 @@ describe("client-role RLS: any client user can create and join games", () => {
     const fid = await footballId();
     const outsider = await createAuthUser("Outsider");
     await expect(
-      asUser(
+      asUserGrantedWrites(
         outsider,
         (tx) => tx`
         insert into games (id, organizer_id, sport_id, title, starts_at, capacity)
@@ -162,7 +249,7 @@ describe("client_sport_skills RLS: self-write, broad read", () => {
     await db.insert(clientProfiles).values({ profileId: b });
 
     // A can insert their own skill.
-    await asUser(
+    await asUserGrantedWrites(
       a,
       (tx) => tx`
       insert into client_sport_skills (profile_id, sport_id, skill_level)
@@ -172,7 +259,7 @@ describe("client_sport_skills RLS: self-write, broad read", () => {
 
     // A cannot insert a skill row for B.
     await expect(
-      asUser(
+      asUserGrantedWrites(
         a,
         (tx) => tx`
         insert into client_sport_skills (profile_id, sport_id, skill_level)
