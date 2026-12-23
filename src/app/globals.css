@@ -99,6 +99,12 @@ dialog.sqapp-sheet-host {
   max-height: 100dvh;
   width: 100vw;
   height: 100dvh;
+  overflow-wrap: anywhere; /* long names in a sheet's title, subtitle and body */
+}
+/* the sheet's grids take the sheet's width, not their longest nowrap line's */
+.sqapp-sheet-host .sq-sheet,
+.sqapp-sheet-host .sq-sheet-body {
+  grid-template-columns: minmax(0, 1fr);
 }
 dialog.sqapp-sheet-host::backdrop {
   background: transparent; /* .sq-scrim carries the scrim look */

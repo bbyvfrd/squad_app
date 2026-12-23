@@ -18,6 +18,7 @@
 
 /* ===== PAGE SCROLL (tab roots padded, pushed screens flush) ======== */
 .v1-scroll {
+  overflow-wrap: anywhere; /* links and long words must not widen the phone */
   padding: 4px 22px 26px;
 }
 .v1-scroll.is-flush {
@@ -26,6 +27,14 @@
 /* room for the floating Create game link under the last card */
 .v1-scroll.has-fab {
   padding-bottom: 96px;
+}
+/* flex and grid text columns may shrink below their longest word */
+.v1-host > div,
+.v1-opt-title,
+.v1-titleblock > *,
+.v1-summary,
+.v1-summary-line > * {
+  min-width: 0;
 }
 .v1-scroll.is-flush .hm-sec {
   margin-left: 22px;
@@ -692,7 +701,7 @@
 }
 .v1-banner {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 12px;
   align-items: center;
   padding: 14px 16px;
@@ -919,6 +928,7 @@
   font-weight: 700;
 }
 .v1-summary-line .v1-summary-ic {
+  flex: 0 0 auto; /* a long line must not squash it */
   color: var(--fg-caption);
 }
 
