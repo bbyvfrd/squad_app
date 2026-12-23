@@ -1,93 +1,266 @@
 // e2e/core-loop.spec.ts
-import { expect, test } from "@playwright/test";
-import { expectStatus, signedInPage, tomorrowInBaku } from "./helpers/booking";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import {
+  actOn,
+  createGame,
+  expectColors,
+  expectStatus,
+  requestSpot,
+  tokenColor,
+  tomorrowInBaku,
+  setTheme,
+  withUsers,
+} from "./helpers/booking";
+
+// The action area on game detail is a group named by what it says.
+const status = (page: Page, text: RegExp) => page.getByRole("group", { name: text });
+const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name });
+const inDialog = (page: Page, name: string) =>
+  page.getByRole("dialog").getByRole("button", { name });
 
 test("organizer creates, player requests, organizer approves, player is confirmed", async ({
   browser,
   baseURL,
 }) => {
-  const organizer = await signedInPage(browser, baseURL);
-  const player = await signedInPage(browser, baseURL);
-  const title = `Core loop ${Date.now()}`;
+  await withUsers(browser, baseURL, 2, async (organizer, player) => {
+    const title = `Core loop ${Date.now()}`;
 
-  // Organizer creates a game.
-  await organizer.page.goto("/app/games/new");
-  await organizer.page.getByRole("button", { name: "Football" }).click();
-  await organizer.page.getByLabel("Title").fill(title);
-  await organizer.page.getByLabel("Date").fill(tomorrowInBaku());
-  await organizer.page.getByLabel("Start time").fill("19:30");
-  await organizer.page.getByRole("button", { name: /create game/i }).click();
-  await expect(organizer.page).toHaveURL(/\/app\/games\/[0-9a-f-]{36}$/);
-  await expect(organizer.page.getByRole("heading", { name: title })).toBeVisible();
-  const gameUrl = organizer.page.url();
+    // Organizer creates a game.
+    await organizer.goto("/app/games/new");
+    await organizer.getByRole("button", { name: "Football" }).click();
+    await organizer.getByLabel("Title").fill(title);
+    await organizer.getByLabel("Date").fill(tomorrowInBaku());
+    await organizer.getByLabel("Start time").fill("19:30");
+    await organizer.getByRole("button", { name: /create game/i }).click();
+    await expect(organizer).toHaveURL(/\/app\/games\/[0-9a-f-]{36}$/);
+    await expect(organizer.getByRole("heading", { name: title })).toBeVisible();
+    const gameUrl = organizer.url();
 
-  // Player requests a spot.
-  await player.page.goto(gameUrl);
-  await player.page.getByRole("button", { name: /request spot/i }).click();
-  await player.page.getByRole("button", { name: /skip for now/i }).click();
-  await player.page.getByRole("button", { name: /send request/i }).click();
-  await expectStatus(player.page, /pending/i);
+    // Player requests a spot.
+    await player.goto(gameUrl);
+    await player.getByRole("button", { name: /request spot/i }).click();
+    await player.getByRole("button", { name: /skip for now/i }).click();
+    await player.getByRole("button", { name: /send request/i }).click();
+    await expectStatus(player, /pending/i);
 
-  // Organizer approves it.
-  await organizer.page.goto(`${gameUrl}/requests`);
-  await organizer.page
-    .getByRole("button", { name: /approve/i })
-    .first()
-    .click();
-  // /approv/ also matches the in flight "Approving", so this waits for the row to go
-  await expect(organizer.page.getByRole("button", { name: /approv/i })).toHaveCount(0);
+    // Organizer approves it.
+    await organizer.goto(`${gameUrl}/requests`);
+    await organizer
+      .getByRole("button", { name: /approve/i })
+      .first()
+      .click();
+    // /approv/ also matches the in flight "Approving", so this waits for the row to go
+    await expect(organizer.getByRole("button", { name: /approv/i })).toHaveCount(0);
 
-  // Player sees Confirmed.
-  await player.page.reload();
-  await expectStatus(player.page, /confirmed/i);
+    // Player sees Confirmed.
+    await player.reload();
+    await expectStatus(player, /confirmed/i);
 
-  // Both find it again under My games.
-  const listed = { name: new RegExp(title) };
-  await player.page.goto("/app/my-games?role=playing");
-  await expect(player.page.getByRole("link", listed)).toContainText("Confirmed");
-  await organizer.page.goto("/app/my-games?role=hosting");
-  await expect(organizer.page.getByRole("link", listed)).toContainText("Hosting");
-
-  await organizer.context.close();
-  await player.context.close();
+    // Both find it again under My games.
+    const listed = { name: new RegExp(title) };
+    await player.goto("/app/my-games?role=playing");
+    await expect(player.getByRole("link", listed)).toContainText("Confirmed");
+    await organizer.goto("/app/my-games?role=hosting");
+    await expect(organizer.getByRole("link", listed)).toContainText("Hosting");
+  });
 });
 
 test("a create whose answer is lost does not create a second game on retry", async ({
   browser,
   baseURL,
 }) => {
-  const { context, page } = await signedInPage(browser, baseURL);
-  const title = `Lost answer ${Date.now()}`;
-  await page.goto("/app/games/new");
-  await page.getByRole("button", { name: "Football" }).click();
-  await page.getByLabel("Title").fill(title);
-  await page.getByLabel("Date").fill(tomorrowInBaku());
-  await page.getByLabel("Start time").fill("19:30");
+  await withUsers(browser, baseURL, 1, async (page) => {
+    const title = `Lost answer ${Date.now()}`;
+    await page.goto("/app/games/new");
+    await page.getByRole("button", { name: "Football" }).click();
+    await page.getByLabel("Title").fill(title);
+    await page.getByLabel("Date").fill(tomorrowInBaku());
+    await page.getByLabel("Start time").fill("19:30");
 
-  // The server commits, then the browser never hears back.
-  let committed = 0;
-  await page.route(
-    "**/api/v1/games",
-    async (route) => {
-      committed = (await route.fetch()).status();
-      await route.abort("connectionreset");
-    },
-    { times: 1 },
-  );
-  await page.getByRole("button", { name: /create game/i }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "could not confirm" })).toBeVisible();
-  expect(committed).toBe(201);
+    // The server commits, then the browser never hears back.
+    let committed = 0;
+    await page.route(
+      "**/api/v1/games",
+      async (route) => {
+        committed = (await route.fetch()).status();
+        await route.abort("connectionreset");
+      },
+      { times: 1 },
+    );
+    await page.getByRole("button", { name: /create game/i }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "could not confirm" })).toBeVisible();
+    expect(committed).toBe(201);
 
-  await page.getByRole("button", { name: /create game/i }).click();
-  await expect(page).toHaveURL(/\/app\/games\/[0-9a-f-]{36}$/);
-  await expect(page.getByText("This game was already created")).toBeVisible();
-  await expect(page.getByRole("heading", { name: title })).toBeVisible();
-  // fetch in the page: page.request does not send the Secure session cookie over http
-  const { items } = await page.evaluate(async () => {
-    const res = await fetch("/api/v1/me/games?role=hosting&when=upcoming");
-    return (await res.json()) as { items: { id: string }[] };
+    await page.getByRole("button", { name: /create game/i }).click();
+    await expect(page).toHaveURL(/\/app\/games\/[0-9a-f-]{36}$/);
+    await expect(page.getByText("This game was already created")).toBeVisible();
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    // fetch in the page: page.request does not send the Secure session cookie over http
+    const { items } = await page.evaluate(async () => {
+      const res = await fetch("/api/v1/me/games?role=hosting&when=upcoming");
+      return (await res.json()) as { items: { id: string }[] };
+    });
+    expect(items.map((g) => g.id)).toEqual([page.url().split("/").pop()]);
   });
-  expect(items.map((g) => g.id)).toEqual([page.url().split("/").pop()]);
+});
 
-  await context.close();
+test("a declined player is told, and cannot ask again", async ({ browser, baseURL }) => {
+  await withUsers(browser, baseURL, 2, async (organizer, player) => {
+    const game = await createGame(organizer);
+    await requestSpot(player, game.id);
+
+    await organizer.goto(`${game.url}/requests`);
+    await button(organizer, /^Decline /).click();
+    await expect(organizer.getByRole("heading", { name: "Pending requests (0)" })).toBeFocused();
+
+    await player.goto(game.url);
+    await expect(status(player, /declined your request/)).toBeVisible();
+    await expect(button(player, "Request spot")).toHaveCount(0);
+  });
+});
+
+test("a player can cancel a request and ask again", async ({ browser, baseURL }) => {
+  await withUsers(browser, baseURL, 2, async (organizer, player) => {
+    const game = await createGame(organizer);
+    await requestSpot(player, game.id);
+
+    await player.goto(game.url);
+    await button(player, "Cancel request").click();
+    await inDialog(player, "Cancel request").click();
+    await expect(status(player, /You cancelled your request\./)).toBeFocused();
+
+    await button(player, "Request spot").click();
+    await button(player, "Skip for now").click();
+    await button(player, "Send request").click();
+    await expect(status(player, /Waiting for/)).toBeFocused();
+    await expect(status(player, /Pending/)).toBeVisible();
+  });
+});
+
+test("a removed player is told, and cannot ask again", async ({ browser, baseURL }) => {
+  await withUsers(browser, baseURL, 2, async (organizer, player) => {
+    const game = await createGame(organizer);
+    await actOn(organizer, await requestSpot(player, game.id), "approve");
+
+    await organizer.goto(`${game.url}/requests`);
+    await button(organizer, /^Remove /).click();
+    await inDialog(organizer, "Remove player").click();
+    await expect(organizer.getByRole("heading", { name: "Confirmed (1)" })).toBeFocused();
+
+    await player.goto(game.url);
+    await expect(status(player, /removed you from this game/)).toBeVisible();
+    await expect(button(player, "Request spot")).toHaveCount(0);
+  });
+});
+
+test("a full game takes no more requests", async ({ browser, baseURL }) => {
+  await withUsers(browser, baseURL, 3, async (organizer, player, third) => {
+    const game = await createGame(organizer, { capacity: 2 });
+    await actOn(organizer, await requestSpot(player, game.id), "approve");
+
+    await third.goto(game.url);
+    await expect(button(third, "Request spot")).toBeDisabled();
+    await expect(status(third, /This game is full/)).toBeVisible();
+
+    // The dark bridge rules in globals.css that axe cannot see: it skips disabled
+    // controls, and the unbridged badges stay readable while looking wrong.
+    await setTheme(third, "dark");
+    await third.reload();
+    await expectColors(button(third, "Request spot"), "--bg-track", "--fg-caption");
+    await expectColors(
+      third.getByText("Full", { exact: true }).first(),
+      "--bg-track",
+      "--fg-primary",
+    );
+    await setTheme(organizer, "dark");
+    await organizer.goto(game.url);
+    await expectColors(
+      organizer.getByText("Hosting", { exact: true }),
+      "--fg-primary",
+      "--bg-page",
+    );
+  });
+});
+
+test("a cancelled game says so to its players", async ({ browser, baseURL }) => {
+  await withUsers(browser, baseURL, 2, async (organizer, player) => {
+    const game = await createGame(organizer);
+    await requestSpot(player, game.id);
+
+    await organizer.goto(game.url);
+    await button(organizer, "Cancel game").click();
+    await inDialog(organizer, "Cancel game").click();
+    await expect(status(organizer, /You cancelled this game/)).toBeFocused();
+
+    await player.goto(game.url);
+    await expect(status(player, /This game was cancelled/)).toBeVisible();
+    await expect(button(player, "Request spot")).toHaveCount(0);
+  });
+});
+
+async function expectAccessible(page: Page, screen: string) {
+  const results = await new AxeBuilder({ page }).analyze();
+  const serious = results.violations.filter(
+    (v) => v.impact === "serious" || v.impact === "critical",
+  );
+  expect.soft(serious, `${screen}: ${JSON.stringify(serious, null, 2)}`).toEqual([]);
+}
+
+test("every core loop screen passes axe in light and dark", async ({ browser, baseURL }) => {
+  test.slow(); // twenty four audits
+  await withUsers(browser, baseURL, 2, async (organizer, player) => {
+    const asked = await createGame(organizer); // the player's request is pending
+    const fresh = await createGame(organizer); // still to be requested
+    await requestSpot(player, asked.id);
+    const listed = (page: Page) => page.getByRole("link", { name: new RegExp(asked.title) });
+    const heading = (page: Page, name: string | RegExp) => page.getByRole("heading", { name });
+
+    for (const page of [organizer, player]) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+    }
+
+    for (const theme of ["light", "dark"] as const) {
+      await setTheme(organizer, theme);
+      await setTheme(player, theme);
+      // goto, wait for something only the loaded screen has, audit
+      const audit = async (page: Page, path: string, ready: Locator, name = path) => {
+        await page.goto(path);
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+        await expect(ready).toBeVisible();
+        await expectAccessible(page, `${theme} ${name}`);
+      };
+
+      await audit(organizer, "/app", listed(organizer));
+      await audit(organizer, "/app/games", heading(organizer, /open game/i));
+      await audit(organizer, "/app/games/new", button(organizer, "Create game"));
+      await audit(organizer, asked.url, heading(organizer, asked.title), "organizer detail");
+      await audit(organizer, "/app/my-games?role=hosting", listed(organizer));
+      await audit(player, "/app/my-games?role=playing", listed(player));
+
+      await audit(organizer, `${asked.url}/requests`, button(organizer, /^Approve /));
+      if (theme === "dark") {
+        await expectColors(button(organizer, /^Approve /), "--fg-primary", "--bg-page");
+      }
+
+      await audit(player, asked.url, button(player, "Cancel request"), "player detail");
+      if (theme === "dark") {
+        const ink = await tokenColor(player, "--fg-primary");
+        await expect(button(player, "Cancel request")).toHaveCSS("color", ink);
+      }
+      await button(player, "Cancel request").click();
+      await expect(inDialog(player, "Keep request")).toBeVisible();
+      await expectAccessible(player, `${theme} confirm sheet`);
+
+      // skipping saves no level, so both steps show again in the next theme
+      await audit(player, fresh.url, button(player, "Request spot"), "player detail, no request");
+      await button(player, "Request spot").click();
+      await expect(button(player, "Skip for now")).toBeVisible();
+      await expectAccessible(player, `${theme} level sheet`);
+      await button(player, "Skip for now").click();
+      await expect(button(player, "Send request")).toBeVisible();
+      await expectAccessible(player, `${theme} request sheet`);
+    }
+  });
 });
