@@ -13,7 +13,6 @@ vi.mock("@/lib/booking/reads", () => ({
   listMyGames: vi.fn(),
   listOpenGames: vi.fn(),
 }));
-vi.mock("@/components/booking/home-header", () => ({ HomeHeader: () => null }));
 
 const mine = vi.mocked(listMyGames);
 
@@ -49,6 +48,15 @@ const newUser = () => screen.queryByRole("heading", { name: "No games yet" });
 beforeEach(() => {
   mine.mockReset();
   vi.mocked(listOpenGames).mockResolvedValue({ items: [], nextCursor: null });
+});
+
+describe("Home, head", () => {
+  it("greets the player and leaves the account to Profile", async () => {
+    playing([]);
+    render(await Home());
+    expect(screen.getByRole("heading", { level: 1, name: "Hi, Farid" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Account" })).toBeNull();
+  });
 });
 
 describe("Home, Playing", () => {

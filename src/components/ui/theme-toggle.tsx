@@ -7,7 +7,7 @@ import { Segmented } from "./segmented";
 
 // false during SSR + hydration, true once mounted on the client — without a
 // setState-in-effect (next-themes' resolvedTheme is undefined until hydrated).
-function useHydrated() {
+export function useHydrated() {
   return useSyncExternalStore(
     () => () => {},
     () => true,
@@ -36,7 +36,7 @@ const THEME_OPTIONS: { value: ThemeName; label: string }[] = [
   { value: "dark", label: "Dark" },
 ];
 
-// The explicit Light / Dark choice (Account sheet). Until hydrated resolvedTheme is
+// The explicit Light / Dark choice (Profile, and the owner's Account sheet). Until hydrated resolvedTheme is
 // undefined, so the same control renders inside a disabled fieldset: Segmented has
 // no disabled prop, and a disabled fieldset disables every radio in it natively.
 export function ThemeChoice() {

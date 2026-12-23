@@ -38,10 +38,14 @@ test("signup with email/password lands in /app, then signout returns to /welcome
   // set yet, so getByText would match twice once it fills (~100ms on staging).
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
-  // In-app sign-out (Home's Account sheet) clears the session and replaces to /welcome.
-  await page.getByRole("button", { name: "Account" }).click();
+  // In-app sign-out (on Profile) clears the session and replaces to /welcome.
+  await page.getByRole("link", { name: "Profile" }).click();
   await page.getByRole("button", { name: /sign out/i }).click();
   await expect(page).toHaveURL(/\/welcome$/);
+
+  // Back does not bring a signed-in screen up again.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/signin/);
 
   // The /app guard now redirects an anon visit back to signin.
   await page.goto("/app");
@@ -60,7 +64,7 @@ test("an existing account can sign in to /app", async ({ page }) => {
   await expect(page).toHaveURL(/\/intent$/);
   await page.getByRole("button", { name: /continue/i }).click();
   await expect(page).toHaveURL(/\/app$/);
-  await page.getByRole("button", { name: "Account" }).click();
+  await page.getByRole("link", { name: "Profile" }).click();
   await page.getByRole("button", { name: /sign out/i }).click();
   await expect(page).toHaveURL(/\/welcome$/);
 

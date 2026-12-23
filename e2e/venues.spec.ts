@@ -107,6 +107,10 @@ test("each account stays on its own side", async ({ browser, baseURL }) => {
     await expect(owner).toHaveURL(/\/venue$/);
     await expect(heading(owner, "Your venues")).toBeVisible();
 
+    await owner.goto("/app/profile"); // a profile is a player's
+    await expect(owner).toHaveURL(/\/venue$/);
+    await expect(heading(owner, "Your venues")).toBeVisible();
+
     await player.goto("/app");
     await expect(heading(player, "No games yet")).toBeVisible();
     await player.goto("/venue");

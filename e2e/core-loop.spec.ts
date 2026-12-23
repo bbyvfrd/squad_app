@@ -20,6 +20,12 @@ test.afterEach(cleanUp);
 // The action area on game detail is a group named by what it says.
 const status = (page: Page, text: RegExp) => page.getByRole("group", { name: text });
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name });
+// A number on Profile, by the word it stands under.
+const stat = (page: Page, term: string) =>
+  page
+    .locator("dl > div")
+    .filter({ has: page.getByText(term, { exact: true }) })
+    .locator("dd");
 const inDialog = (page: Page, name: string) =>
   page.getByRole("dialog").getByRole("button", { name });
 
@@ -67,6 +73,28 @@ test("organizer creates, player requests, organizer approves, player is confirme
     await expect(player.getByRole("link", listed)).toContainText("Confirmed");
     await organizer.goto("/app/my-games?role=hosting");
     await expect(organizer.getByRole("link", listed)).toContainText("Hosting");
+
+    // Once a game has started, Profile counts it and leads to it.
+    const played = await createGame(organizer, {
+      title: `Played ${title}`,
+      startsAt: new Date(Date.now() + 8_000).toISOString(), // time to request and approve
+    });
+    await actOn(organizer, await requestSpot(player, played.id), "approve");
+    await player.goto("/app");
+    await player.getByRole("link", { name: "Profile" }).click();
+    await expect(player.getByRole("heading", { name: "Profile" })).toBeVisible();
+    await expect(async () => {
+      await player.reload();
+      await expect(stat(player, "Played")).toHaveText("1", { timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+    await expect(stat(player, "Hosted")).toHaveText("0");
+    await expect(stat(player, "Most played")).toContainText("Football");
+    await organizer.goto("/app/profile");
+    await expect(stat(organizer, "Played")).toHaveText("1"); // not tomorrow's game
+    await expect(stat(organizer, "Hosted")).toHaveText("1");
+
+    await player.getByRole("link", { name: "Past games" }).click();
+    await expect(player.getByRole("link", { name: played.title })).toContainText("Confirmed");
   });
 });
 
@@ -270,9 +298,7 @@ test("no core loop screen scrolls sideways at 390px with long words", async ({
       await fits(player, asked.url, button(player, "Cancel request"));
 
       await fits(player, "/app", listed(player));
-      await player.getByRole("button", { name: "Account" }).click();
-      await expect(button(player, "Sign out")).toBeVisible();
-      expect.soft(await overflowing(player), "account sheet").toEqual([]);
+      await fits(player, "/app/profile", button(player, "Sign out"));
 
       await fits(player, fresh.url, button(player, "Request spot"));
       await button(player, "Request spot").click();
@@ -287,7 +313,7 @@ test("no core loop screen scrolls sideways at 390px with long words", async ({
 });
 
 test("every core loop screen passes axe in light and dark", async ({ browser, baseURL }) => {
-  test.slow(); // twenty six audits
+  test.slow(); // twenty eight audits
   // a deployment is slower. Either way it ends well before the game below starts, and
   // the cleanup cancels that game, so a retry never meets it
   if (process.env.PLAYWRIGHT_BASE_URL) test.setTimeout(240_000);
@@ -303,6 +329,12 @@ test("every core loop screen passes axe in light and dark", async ({ browser, ba
       await expect(player.locator("html")).toHaveAttribute("data-theme", theme);
       await expect(player.getByRole("heading", { name: "No games yet" })).toBeVisible();
       await expectAccessible(player, `${theme} empty /app`);
+
+      await player.goto("/app/profile");
+      await expect(player.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(player.getByRole("heading", { name: "Your levels" })).toBeVisible();
+      await expect(button(player, "Sign out")).toBeVisible();
+      await expectAccessible(player, `${theme} /app/profile`);
     }
 
     // the player's request is pending. It starts in minutes, so it is among the two
