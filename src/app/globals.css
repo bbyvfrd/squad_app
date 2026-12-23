@@ -106,6 +106,12 @@ dialog.sqapp-sheet-host {
 .sqapp-sheet-host .sq-sheet-body {
   grid-template-columns: minmax(0, 1fr);
 }
+/* a long list (the venue picker) scrolls inside the sheet instead of leaving the screen */
+.sqapp-sheet-host .sq-sheet {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 dialog.sqapp-sheet-host::backdrop {
   background: transparent; /* .sq-scrim carries the scrim look */
 }
@@ -114,9 +120,9 @@ dialog.sqapp-sheet-host::backdrop {
       .sq-tab label colors fall under WCAG-AA 4.5:1 at the 10px label size on the
       --bg-surface tabbar: inactive --fg-caption (#6B7480) = 4.22:1, active
       --accent-text (#EE4721) = 3.37:1. Promote the label TEXT to role tokens that
-      pass (--fg-body 8.7:1, --fg-primary 14.5:1) and keep the terracotta spike on
-      the active ICON (aria-hidden; meets the 3:1 non-text bar). Remove once the
-      SQUAD source meets AA upstream. */
+      pass (--fg-body 8.7:1, --fg-primary 14.5:1). The active icon follows its label:
+      terracotta is the one primary action per screen, never a selected state (Plan 10).
+      Remove once the SQUAD source meets AA upstream. */
 .sq-tabbar .sq-tab {
   color: var(--fg-body);
 }
@@ -124,7 +130,7 @@ dialog.sqapp-sheet-host::backdrop {
   color: var(--fg-primary);
 }
 .sq-tabbar .sq-tab.is-active .sq-icon {
-  color: var(--accent-text);
+  color: var(--fg-primary);
 }
 
 /* 8. Plan 09 bridge: destructive confirm button (solid Signal Red). Upstream to the
@@ -272,4 +278,36 @@ dialog.sqapp-sheet-host::backdrop {
 .sq-segment.is-links a.is-active {
   background: var(--fg-primary);
   color: var(--bg-surface);
+}
+
+/* 17. Plan 10 bridge: a sport's name on its own tint (SportTag, the venue page) and a
+       venue's cover (SportCover, the venue card). The same hue and lightness steps as
+       section 10; the tag's text stays --fg-primary. Identity, never status. Upstream to the SQUAD system later, then delete. */
+.sqapp-sport-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px 0 9px;
+  border-radius: var(--r-pill);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--fg-primary);
+}
+.sqapp-sport-tag,
+.sqapp-sport-cover {
+  background: oklch(0.95 0.045 var(--sport-h));
+}
+.sqapp-sport-tag .sq-icon,
+.sqapp-sport-cover {
+  color: oklch(0.56 0.13 var(--sport-h));
+}
+[data-theme="dark"] .sqapp-sport-tag,
+[data-theme="dark"] .sqapp-sport-cover {
+  background: oklch(0.34 0.055 var(--sport-h));
+}
+[data-theme="dark"] .sqapp-sport-tag .sq-icon,
+[data-theme="dark"] .sqapp-sport-cover {
+  color: oklch(0.83 0.085 var(--sport-h));
 }

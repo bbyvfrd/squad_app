@@ -2,7 +2,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   actOn,
-  cancelLeftoverGames,
+  cleanUp,
   createGame,
   expectColors,
   expectStatus,
@@ -15,7 +15,7 @@ import {
 } from "./helpers/booking";
 import { expectAccessible } from "./helpers/axe";
 
-test.afterEach(cancelLeftoverGames);
+test.afterEach(cleanUp);
 
 // The action area on game detail is a group named by what it says.
 const status = (page: Page, text: RegExp) => page.getByRole("group", { name: text });

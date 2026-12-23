@@ -42,7 +42,9 @@ describe("authClient", () => {
   });
 
   it("POSTs signin with the remember flag and returns the user", async () => {
-    fetchMock.mockResolvedValueOnce(ok({ user: { id: "u2", email: "c@d.co" } }));
+    fetchMock.mockResolvedValueOnce(
+      ok({ user: { id: "u2", email: "c@d.co", accountType: "venue" } }),
+    );
 
     const user = await authClient.signIn({
       email: "c@d.co",
@@ -50,7 +52,7 @@ describe("authClient", () => {
       remember: false,
     });
 
-    expect(user).toEqual({ id: "u2", email: "c@d.co" });
+    expect(user).toEqual({ id: "u2", email: "c@d.co", accountType: "venue" });
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("/api/v1/auth/signin");
     expect(JSON.parse(init.body)).toEqual({
@@ -68,9 +70,9 @@ describe("authClient", () => {
   });
 
   it("GETs the session (no CSRF header on the read) and returns user|null", async () => {
-    fetchMock.mockResolvedValueOnce(ok({ user: { id: "u3", email: "e@f.co" } }));
+    fetchMock.mockResolvedValueOnce(ok({ user: { id: "u3", email: "e@f.co", accountType: null } }));
     const a = await authClient.session();
-    expect(a).toEqual({ id: "u3", email: "e@f.co" });
+    expect(a).toEqual({ id: "u3", email: "e@f.co", accountType: null });
 
     fetchMock.mockResolvedValueOnce(ok({ user: null }));
     const b = await authClient.session();

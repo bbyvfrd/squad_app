@@ -41,6 +41,18 @@ describe("GET /api/v1/games", () => {
     await expect(res.json()).resolves.toEqual({ items: [], nextCursor: null });
     expect(listOpenGames).toHaveBeenCalledWith("u1", { sport: "padel" });
   });
+  it("lists one venue's games", async () => {
+    vi.mocked(listOpenGames).mockResolvedValue({ items: [], nextCursor: null });
+    const venue = "0198f1b2-7c3a-7d4e-8f00-123456789abc";
+    const res = await GET(new Request(`http://localhost/api/v1/games?venue=${venue}`));
+    expect(res.status).toBe(200);
+    expect(listOpenGames).toHaveBeenCalledWith("u1", { venue });
+  });
+  it("rejects a malformed venue with 400", async () => {
+    const res = await GET(new Request("http://localhost/api/v1/games?venue=not-an-id"));
+    expect(res.status).toBe(400);
+    expect(listOpenGames).not.toHaveBeenCalled();
+  });
   it("rejects an unknown sport with 400", async () => {
     const res = await GET(new Request("http://localhost/api/v1/games?sport=cricket"));
     expect(res.status).toBe(400);
@@ -63,6 +75,17 @@ describe("POST /api/v1/games", () => {
       expect.objectContaining({ title: "Tuesday Pickup", capacity: 14, endsAt: null }),
       undefined,
     );
+  });
+  it("says when the picked venue was removed", async () => {
+    vi.mocked(createGame).mockRejectedValue(new BookingError("VENUE_GONE"));
+    const res = await POST(post({ ...BODY, venueId: "0198f1b2-7c3a-7d4e-8f00-123456789abc" }));
+    expect(res.status).toBe(409);
+    await expect(res.json()).resolves.toEqual({
+      error: {
+        code: "VENUE_GONE",
+        message: "That venue was removed. Pick another or type a place.",
+      },
+    });
   });
   it("runs the CSRF gate before writing", async () => {
     vi.mocked(assertBrowserMutation).mockImplementation(() => {

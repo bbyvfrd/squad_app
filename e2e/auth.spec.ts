@@ -41,6 +41,11 @@ test.describe("auth screens render", () => {
     await page.goto("/intent");
     // The title splits "SQUAD?" into a terracotta <span>, so match the lead text.
     await expect(page.getByRole("heading", { name: /How will you use SQUAD\?/ })).toBeVisible();
+    // the only way to become a venue owner
+    await expect(page.getByRole("link", { name: /own or run a venue/i })).toHaveAttribute(
+      "href",
+      "/venue/setup",
+    );
   });
 });
 

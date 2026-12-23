@@ -16,6 +16,7 @@ vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("@/lib/auth/session", () => ({ getCurrentUser }));
 vi.mock("@/lib/auth/bootstrap", () => ({ ensureClientProfile }));
 
+import { AuthError } from "@/lib/auth/errors";
 import AppGuardLayout from "./layout";
 
 const children = "child" as unknown as React.ReactNode;
@@ -38,6 +39,19 @@ describe("AppGuardLayout (/app guard)", () => {
 
     expect(redirect).toHaveBeenCalledWith("/signin");
     expect(ensureClientProfile).not.toHaveBeenCalled();
+  });
+
+  it("sends a venue account to its own side", async () => {
+    getCurrentUser.mockResolvedValue({ id: "u_venue", email: "v@example.com" });
+    ensureClientProfile.mockRejectedValueOnce(new AuthError("WRONG_ACCOUNT_TYPE", 403));
+    await expect(AppGuardLayout({ children })).rejects.toThrow("NEXT_REDIRECT:/venue");
+  });
+
+  it("lets any other failure reach the error screen", async () => {
+    getCurrentUser.mockResolvedValue({ id: "u_web", email: "w@example.com" });
+    ensureClientProfile.mockRejectedValueOnce(new Error("database is down"));
+    await expect(AppGuardLayout({ children })).rejects.toThrow("database is down");
+    expect(redirect).not.toHaveBeenCalled();
   });
 
   it("bootstraps the client-surface marker for an authed user, then renders children", async () => {

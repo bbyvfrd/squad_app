@@ -10,25 +10,31 @@ import {
 } from "@playwright/test";
 import { authenticate } from "./auth";
 
-// The users whose games are not cancelled yet: the Cookie header of each. A worker runs
-// one test at a time, so these are the current test's.
+// The users not cleaned up after yet: the Cookie header of each. A worker runs one test at
+// a time, so these are the current test's.
 const sessions = new Set<string>();
 
-// For test.afterEach. A test that times out abandons withUsers before its cleanup is done,
-// and a hook is still awaited then.
-export async function cancelLeftoverGames() {
+// Call it for a user who signed up outside withUsers.
+export async function cleanUpLater(context: BrowserContext) {
+  sessions.add((await context.cookies()).map((c) => `${c.name}=${c.value}`).join("; "));
+}
+
+// Cancels the games and removes the venues these users still have. For test.afterEach: a
+// test that times out abandons withUsers before its cleanup is done, and a hook is still
+// awaited then.
+export async function cleanUp() {
   const baseURL = test.info().project.use.baseURL;
   await Promise.all(
     [...sessions].map(async (cookie) => {
-      await cancelHostedGames(cookie, baseURL);
+      await cleanUpUser(cookie, baseURL);
       sessions.delete(cookie);
     }),
   );
 }
 
 // Runs `body` with `count` new users, each on a page in its own context. Whatever
-// happens, the games they still host are cancelled (a deployed list is shared between
-// runs) and the contexts are closed.
+// happens, their games and venues are taken down (a deployed list is shared between runs)
+// and the contexts are closed.
 export async function withUsers(
   browser: Browser,
   baseURL: string | undefined,
@@ -46,12 +52,12 @@ export async function withUsers(
       context.setDefaultTimeout(20_000);
       const page = await context.newPage();
       await authenticate(page, baseURL, names[pages.length]);
-      sessions.add((await context.cookies()).map((c) => `${c.name}=${c.value}`).join("; "));
+      await cleanUpLater(context);
       pages.push(page);
     }
     await body(...pages);
   } finally {
-    await cancelLeftoverGames();
+    await cleanUp();
     // closing what a timeout already closed must not replace the test's error
     await Promise.all(contexts.map((c) => c.close().catch(() => {})));
   }
@@ -59,7 +65,7 @@ export async function withUsers(
 
 // Best effort: it must neither fail a test that passed nor replace the error of one that
 // failed.
-async function cancelHostedGames(cookie: string, baseURL: string | undefined) {
+async function cleanUpUser(cookie: string, baseURL: string | undefined) {
   const origin = new URL(baseURL ?? "http://127.0.0.1:3000").origin;
   try {
     const api = await request.newContext({
@@ -75,11 +81,18 @@ async function cancelHostedGames(cookie: string, baseURL: string | undefined) {
         const done = await api.patch(`/api/v1/games/${game.id}`, { data: { action: "cancel" } });
         if (!done.ok()) console.warn(`e2e cleanup: ${game.id} not cancelled, ${done.status()}`);
       }
+      const listed = await api.get("/api/v1/me/venues");
+      if (!listed.ok()) return; // not a venue account
+      const { items: venues } = (await listed.json()) as { items: { id: string }[] };
+      for (const venue of venues) {
+        const done = await api.delete(`/api/v1/venues/${venue.id}`);
+        if (!done.ok()) console.warn(`e2e cleanup: ${venue.id} not removed, ${done.status()}`);
+      }
     } finally {
       await api.dispose();
     }
   } catch (error) {
-    console.warn(`e2e cleanup: games not cancelled (${String(error).split("\n")[0]})`);
+    console.warn(`e2e cleanup failed (${String(error).split("\n")[0]})`);
   }
 }
 
@@ -125,6 +138,7 @@ export async function createGame(
     startsAt?: string;
     title?: string;
     locationText?: string;
+    venueId?: string;
     notes?: string;
   } = {},
 ) {

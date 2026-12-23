@@ -13,6 +13,10 @@ export const BOOKING_ERRORS = {
   ALREADY_REQUESTED: { status: 409, message: "You already requested a spot." },
   REQUEST_CLOSED: { status: 409, message: "You can't request this game again." },
   INVALID_TRANSITION: { status: 409, message: "That request was already handled." },
+  VENUE_GONE: {
+    status: 409,
+    message: "That venue was removed. Pick another or type a place.",
+  },
   START_IN_PAST: { status: 422, message: "Start time is in the past." },
   END_BEFORE_START: { status: 422, message: "End time must be after the start." },
 } as const;

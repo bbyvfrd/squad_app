@@ -13,6 +13,7 @@ const base: GameSummary = {
   startsAt: "2026-06-02T15:30:00.000Z",
   endsAt: "2026-06-02T17:00:00.000Z",
   locationText: null,
+  venue: null,
   skillLevel: null,
   capacity: 14,
   confirmedCount: 8,

@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { AuthError } from "@/lib/auth/errors";
 import { BookingError } from "@/lib/booking/errors";
+import { VenueError } from "@/lib/venues/errors";
 import { mutationContext, routeId, toApiErrorResponse } from "./http";
 
 describe("toApiErrorResponse", () => {
@@ -12,11 +13,25 @@ describe("toApiErrorResponse", () => {
       error: { code: "GAME_FULL", message: "This game is full." },
     });
   });
+  it("maps venue errors", async () => {
+    const res = toApiErrorResponse(new VenueError("VENUE_LIMIT"));
+    expect(res.status).toBe(409);
+    await expect(res.json()).resolves.toEqual({
+      error: { code: "VENUE_LIMIT", message: "You can list up to 10 venues." },
+    });
+  });
   it("maps auth errors", async () => {
     const res = toApiErrorResponse(new AuthError("UNAUTHORIZED", 401));
     expect(res.status).toBe(401);
     await expect(res.json()).resolves.toEqual({
       error: { code: "UNAUTHORIZED", message: "Sign in to continue." },
+    });
+  });
+  it("says when an account is the wrong type", async () => {
+    const res = toApiErrorResponse(new AuthError("WRONG_ACCOUNT_TYPE", 403));
+    expect(res.status).toBe(403);
+    await expect(res.json()).resolves.toEqual({
+      error: { code: "WRONG_ACCOUNT_TYPE", message: "This account can't do that." },
     });
   });
   it("hides anything else behind UNEXPECTED and logs only the code", async () => {
@@ -79,5 +94,11 @@ describe("routeId", () => {
     await expect(routeId(Promise.resolve({ id: "not-a-uuid" }))).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
+  });
+  it("can throw another module's NOT_FOUND", async () => {
+    const venueGone = () => new VenueError("NOT_FOUND");
+    await expect(routeId(Promise.resolve({ id: "nope" }), venueGone)).rejects.toBeInstanceOf(
+      VenueError,
+    );
   });
 });

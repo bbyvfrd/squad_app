@@ -26,7 +26,7 @@
 | D8 | Required create fields | Required: sport, title, start date and time, capacity. Optional: end time, location, skill level, notes. Resolves CLAUDE.md open question #3 for this repo; the vault must be synced | Founder, 2026-10-02 |
 | D9 | Organizer and capacity | The organizer takes a spot: creating a game also creates the organizer's approved participation; capacity counts the organizer | Founder, 2026-10-05 |
 | D10 | Level prompt | If the player has no level for the game's sport, the request flow asks for one with a visible Skip; a chosen level is saved to `client_sport_skills`. Never blocks the request. No note field | Founder, 2026-10-05 (design brief) |
-| D11 | Navigation | Two tabs: Home and Games. Account sheet (theme, sign out) from the Home header replaces the global top bar. Pushed screens show a back top bar and no tabs | Founder, 2026-10-05 (design brief) |
+| D11 | Navigation | Two tabs: Home and Games. Account sheet (theme, sign out) from the Home header replaces the global top bar. Pushed screens show a back top bar and no tabs | Founder, 2026-10-05 (design brief). The [venues spec](2026-12-23-venues-design.md) adds a third tab, Venues |
 | D12 | Roster visibility | Any signed in user sees the confirmed players' names on a game | Founder, 2026-10-05 (design brief) |
 | D13 | Date and time | Native date and time inputs. Times are entered and shown in Baku time (`Asia/Baku`, UTC+4, no DST), 24 hour, "19:30 to 21:00". No overnight games: the end time must be after the start on the same date | Founder, 2026-10-05 (design brief) |
 | D14 | Manage requests | Its own screen, opened from the organizer's game detail and from Home | Founder, 2026-10-05 (design brief) |

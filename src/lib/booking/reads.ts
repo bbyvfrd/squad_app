@@ -17,7 +17,16 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { clientSportSkills, games, participations, profiles, sports } from "@/lib/db/schema";
+import {
+  cities,
+  clientSportSkills,
+  games,
+  participations,
+  profiles,
+  sports,
+  venues,
+} from "@/lib/db/schema";
+import { savedPlace } from "@/lib/venues/format";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { BookingError } from "./errors";
 import { displayStatus, hasStarted, spotsLeft } from "./rules";
@@ -49,15 +58,22 @@ const gameColumns = {
   notes: games.notes,
   organizerFullName: profiles.fullName,
   organizerDisplayName: profiles.displayName,
+  venue: { id: venues.id, name: venues.name, address: venues.address },
+  venueCity: { key: cities.key, name: cities.name },
 };
 
 function selectGames(where: SQL | undefined) {
-  return db
-    .select(gameColumns)
-    .from(games)
-    .innerJoin(sports, eq(sports.id, games.sportId))
-    .innerJoin(profiles, eq(profiles.id, games.organizerId))
-    .where(where);
+  return (
+    db
+      .select(gameColumns)
+      .from(games)
+      .innerJoin(sports, eq(sports.id, games.sportId))
+      .innerJoin(profiles, eq(profiles.id, games.organizerId))
+      // live venues only: a removed listing leaves the game its saved place text
+      .leftJoin(venues, and(eq(venues.id, games.venueId), isNull(venues.deletedAt)))
+      .leftJoin(cities, eq(cities.id, venues.cityId))
+      .where(where)
+  );
 }
 type GameRow = Awaited<ReturnType<typeof selectGames>>[number];
 
@@ -123,13 +139,15 @@ async function buildSummaries(
       status: own?.status ?? null,
       cancelledBy: own?.cancelledBy ?? null,
     };
+    const venue = r.venue && r.venueCity ? { ...r.venue, city: r.venueCity } : null;
     return {
       id: r.id,
       sport: r.sport as SportKey,
       title: r.title,
       startsAt: r.startsAt.toISOString(),
       endsAt: r.endsAt?.toISOString() ?? null,
-      locationText: r.locationText,
+      locationText: venue ? savedPlace(venue) : r.locationText,
+      venue,
       skillLevel: r.skillLevel,
       capacity: r.capacity,
       confirmedCount,
@@ -172,12 +190,13 @@ export async function getGameDetail(
 
 export async function listOpenGames(
   viewerId: string,
-  q: { sport?: SportKey; cursor?: string; limit?: number },
+  q: { sport?: SportKey; cursor?: string; limit?: number; venue?: string },
   now: Date = new Date(),
 ): Promise<Page<GameSummary>> {
   const limit = q.limit ?? PAGE_SIZE;
   const conds: SQL[] = [eq(games.status, "open"), isNull(games.deletedAt), gt(games.startsAt, now)];
   if (q.sport) conds.push(eq(sports.key, q.sport));
+  if (q.venue) conds.push(eq(games.venueId, q.venue));
   if (q.cursor) {
     const c = decodeCursor(q.cursor);
     if (!c) throw new BookingError("INVALID_INPUT");

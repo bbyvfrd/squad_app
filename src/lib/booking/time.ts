@@ -48,6 +48,12 @@ export function formatDayLong(iso: string, now: string): string {
   return `${p.weekday}, ${p.day} ${p.month}${yearSuffix(iso, now)}`;
 }
 
+// "28 May 2026", for a date that can be long past.
+export function formatDate(iso: string): string {
+  const p = parts(iso, { day: "numeric", month: "short", year: "numeric" });
+  return `${p.day} ${p.month} ${p.year}`;
+}
+
 export function formatTime(iso: string): string {
   const p = parts(iso, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   return `${p.hour}:${p.minute}`;

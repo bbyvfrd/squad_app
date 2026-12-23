@@ -57,6 +57,20 @@
       "when": 1798030204675,
       "tag": "0007_revoke_data_api_writes",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798040058725,
+      "tag": "0008_drop_venue_contact_info",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798040062189,
+      "tag": "0009_venues",
+      "breakpoints": true
     }
   ]
 }

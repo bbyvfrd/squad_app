@@ -23,7 +23,7 @@ paths:
 - `getCurrentUser(req?)` is the one resolver. It reads the httpOnly cookie (web) or `Authorization: Bearer` (native) and verifies locally.
 - Tokens never appear in a response body, and there is no `/refresh` endpoint. Native clients will get their own Supabase session.
 - `@supabase/ssr` is imported only in `server-client.ts`, `update-session.ts` and `session.ts` under `src/lib/auth/`, each marked `server-only`. The browser never imports `@supabase/*`; screens call `src/lib/auth/client.ts`.
-- Route guarding is in `src/proxy.ts` (Next 16 renamed middleware to proxy). Public endpoints are listed there one by one, so a new one must be added by name. `/venue` is not guarded yet.
+- Route guarding is in `src/proxy.ts` (Next 16 renamed middleware to proxy). Public endpoints are listed there one by one, so a new one must be added by name. The proxy only knows whether someone is signed in. An account is a player or a venue, never both (`src/lib/auth/account.ts`), and the `/app` and `/venue` layouts send each to its own side.
 
 ## Current state
 

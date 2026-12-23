@@ -70,9 +70,11 @@
   font-variant-numeric: tabular-nums;
 }
 /* the round back control (IconLink className="v1-back"); (0,2,0) beats the
-   canonical icon button radius whatever the stylesheet order */
+   canonical icon button's 40px and radius whatever the stylesheet order */
 .v1-topbar .v1-back,
 .v1-hero .v1-back {
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
 }
 
@@ -1219,13 +1221,15 @@ button.v1-opt:disabled {
 }
 .v1-input > input::placeholder,
 .v1-input > textarea::placeholder {
-  color: var(--fg-muted);
+  /* design: --fg-muted, under 4.5:1; the venues boards use this one */
+  color: var(--fg-body);
 }
 .v1-hint {
   font-family: var(--font-body);
   font-size: 12.5px;
   line-height: 1.45;
-  color: var(--fg-caption);
+  /* design: --fg-caption, under 4.5:1 on the linen page (axe color-contrast) */
+  color: var(--fg-body);
 }
 .v1-hint.is-error {
   color: var(--error-600);
@@ -1247,6 +1251,7 @@ button.v1-opt:disabled {
   gap: 8px;
 }
 .v1-sporttile {
+  position: relative; /* holds the tick (venues.css .vv-tick) */
   display: flex;
   flex-direction: column;
   align-items: center;

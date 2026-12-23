@@ -27,10 +27,14 @@ describe("BootPage", () => {
     expect(screen.getByText("Warming up the pitch")).toBeInTheDocument();
   });
 
-  it("replaces to /app when a session is present", async () => {
-    session.mockResolvedValueOnce({ id: "u1", email: "a@b.co" });
+  it.each([
+    ["player", "/app"],
+    ["venue", "/venue"],
+    [null, "/intent"],
+  ])("replaces a signed-in %s account to %s", async (accountType, home) => {
+    session.mockResolvedValueOnce({ id: "u1", email: "a@b.co", accountType });
     render(<BootPage />);
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/app"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(home));
   });
 
   it("replaces to /welcome when there is no session", async () => {

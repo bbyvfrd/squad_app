@@ -37,7 +37,7 @@ These were settled before this design and are cited, not re-decided:
 
 ## 2. Entity model
 
-Ten tables. Identity uses the shared-account + split-profile model; `sports` and `cities` are lookup tables (not enums) so their sets can grow without a migration; spots-remaining is **derived** (count of `approved` participations), never stored. Phone lives in `auth.users` only — it is never mirrored onto `profiles` (privacy; see §3).
+Ten tables. Identity uses the shared-account + split-profile model; `sports` and `cities` are lookup tables (not enums) so their sets can grow without a migration; spots-remaining is **derived** (count of `approved` participations), never stored. A person's phone lives in `auth.users` only — it is never mirrored onto `profiles` (privacy; see §3). A venue's phone is in `venues`: the owner publishes it for players to call.
 
 **Live diagram (Miro):** https://miro.com/app/board/uXjVHMLmYbQ=/ — the interactive ERD/board version of this schema.
 
@@ -58,6 +58,7 @@ erDiagram
   SPORTS     ||--o{ VENUE_SPORTS : ""
   CITIES     ||--o{ PROFILES : "home city"
   CITIES     ||--o{ GAMES : ""
+  CITIES     ||--o{ VENUES : ""
 ```
 
 **Deferred-with-seams (intentionally absent in v1):** teams/groups, a real `bookings`/slots table, ratings/reviews, recurring-game model, chat. Each has a documented seam in the foundation plan; none is modeled now.
@@ -89,6 +90,7 @@ CREATE TABLE profiles (
   display_name  text,                         -- optional public handle; falls back to full_name
   avatar_url    text,
   city_id       smallint REFERENCES cities(id) ON DELETE SET NULL,
+  account_type  account_type,                 -- 'player' | 'venue'; null until chosen (see below)
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now()
 );
@@ -117,8 +119,8 @@ CREATE INDEX client_sport_skills_sport_idx ON client_sport_skills (sport_id);
 
 CREATE TABLE venue_owner_profiles (
   profile_id     uuid PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE,
-  business_name  text,
-  contact_phone  text,
+  business_name  text NOT NULL,
+  contact_phone  text NOT NULL,
   contact_email  text,
   created_at     timestamptz NOT NULL DEFAULT now(),
   updated_at     timestamptz NOT NULL DEFAULT now()
@@ -135,15 +137,20 @@ CREATE TABLE sports (
 
 -- Venues (defined before games: games.venue_id references it)
 CREATE TABLE venues (
-  id            uuid PRIMARY KEY,   -- UUIDv7, generated app-side in lib/booking (see note)
+  id            uuid PRIMARY KEY,   -- UUIDv7, generated app-side in lib/venues (see note)
   owner_id      uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
   name          text NOT NULL,
-  address       text,
-  contact_info  text,
+  city_id       smallint NOT NULL REFERENCES cities(id) ON DELETE RESTRICT,
+  address       text NOT NULL,
+  phone         text NOT NULL,      -- public: players call it
   description   text,
+  price_amount  integer,            -- whole manat, 1 to 10000
+  price_unit    price_unit,         -- 'hour' | 'visit'; set only together with the amount
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now(),
-  deleted_at    timestamptz
+  deleted_at    timestamptz,        -- a removed listing keeps its row: games still point to it
+  CONSTRAINT venues_price_check CHECK ((price_amount IS NULL) = (price_unit IS NULL)
+    AND (price_amount IS NULL OR price_amount BETWEEN 1 AND 10000))
 );
 
 -- Core coordination loop
@@ -190,7 +197,11 @@ CREATE TABLE venue_sports (
 );
 ```
 
-**Confirmed decisions:** `games.organizer_id` is `ON DELETE CASCADE` (account deletion removes its games + cascades to participations; soft-delete is the normal path anyway); `location_text` is nullable for v1. **UUID PKs are UUIDv7 generated in `lib/booking`** (time-ordered — avoids the random-v4 B-tree index fragmentation flagged in Database Schema Design), so PK columns carry **no** `gen_random_uuid()` default and the app always supplies the id. One exception: a game created with an `Idempotency-Key` header takes that UUID as its id (§6).
+**Confirmed decisions:** `games.organizer_id` is `ON DELETE CASCADE` (account deletion removes its games + cascades to participations; soft-delete is the normal path anyway); `location_text` is nullable for v1. **UUID PKs are UUIDv7 generated in `lib/booking`** (time-ordered — avoids the random-v4 B-tree index fragmentation flagged in Database Schema Design), so PK columns carry **no** `gen_random_uuid()` default and the app always supplies the id. One exception: a game or venue created with an `Idempotency-Key` header takes that UUID as its id (§6).
+
+**Account type.** An account is a player or a venue, never both, and `profiles.account_type` is the one source of truth. `claimAccountType` in `src/lib/auth/account.ts` is the only app code that sets it, with an update that applies only while it is null. The first `/app` visit or core-loop write makes a player; saving venue setup makes a venue. Only the founder can switch it, with `scripts/set-account-type.mjs`. Details: [venues spec](specs/2026-12-23-venues-design.md), section 3.
+
+**A venue on a game.** `location_text` always holds the venue's name and address from when the game was created. Reads show the venue's current details while it is listed, and the saved text once it is removed.
 
 ## 4. Indexing strategy
 
@@ -208,6 +219,8 @@ Driven by the real query patterns, not speculative:
 | `UNIQUE(game_id, player_id)`                                            | Idempotent join + game-prefix scans                         |
 | `UNIQUE(games.share_token) WHERE share_token IS NOT NULL` (partial)     | Invite-link resolution                                      |
 | `venues(owner_id) WHERE deleted_at IS NULL` (partial)                   | Venue-owner dashboard                                       |
+| `venues(name COLLATE "az-x-icu", id) WHERE deleted_at IS NULL` (partial) | The venue list, A to Z in Azerbaijani order                 |
+| `venues(city_id) WHERE deleted_at IS NULL` (partial)                    | Venues in a city                                            |
 | `venue_sports(sport_id)`                                                | "Venues supporting sport X"                                 |
 | `client_sport_skills(sport_id)`                                         | "All players with a level for sport X"                      |
 
@@ -345,35 +358,38 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 
 | Method + path                                        | Purpose                                                  | Guard              | Status                                        |
 | ---------------------------------------------------- | -------------------------------------------------------- | ------------------ | --------------------------------------------- |
-| `GET/PATCH /me`                                      | Profile + capabilities                                   | self               | not built                                     |
-| `POST /me/client-profile` · `POST /me/venue-profile` | Enable a surface                                         | self               | not built                                     |
+| `GET /me`                                            | User, account type and venue details                     | self               | shipped; `PATCH /me` not built                |
+| `POST /me/venue-profile`                             | Venue setup: the account becomes a venue                 | undecided or venue | shipped                                       |
+| `GET /cities`                                        | Reference list                                           | any auth           | shipped                                       |
 | `GET /sports`                                        | Reference list                                           | any                | not built                                     |
-| `GET /games?sport=&from=&cursor=`                    | Browse open upcoming games                               | client             | shipped, without `from`; 20 per page          |
+| `GET /games?sport=&venue=&from=&cursor=`             | Browse open upcoming games                               | any auth           | shipped, without `from`; 20 per page          |
 | `POST /games`                                        | Create game                                              | organizer          | shipped                                       |
-| `GET /games/:id`                                     | Detail + venue context + spots-remaining + viewer status | client             | shipped, without venue context                |
+| `GET /games/:id`                                     | Detail + venue context + spots-remaining + viewer status | client             | shipped                                       |
 | `PATCH /games/:id`                                   | Edit / cancel                                            | owning organizer   | shipped: `{action: cancel}` only, no edit     |
 | `GET /games/:id/participations`                      | Requests for a game                                      | owning organizer   | shipped                                       |
 | `POST /games/:id/participations`                     | Request a spot (idempotent → 409 on dup)                 | player             | shipped                                       |
 | `PATCH /participations/:id`                          | `{action: approve\|decline\|remove\|cancel}`             | organizer / player | shipped                                       |
 | `GET /me/games` · `GET /me/participations`           | Dashboards                                               | self               | `/me/games` shipped; `/me/participations` not |
 | `PUT /me/sport-skills/:sport`                        | Save own level for a sport                               | self               | shipped                                       |
-| `GET /venues?sport=&cursor=` · `GET /venues/:id`     | Browse / read venue context                              | any auth           | not built                                     |
-| `POST /venues` · `PATCH /venues/:id`                 | Create / edit listing (`supported_sports[]` inline)      | venue owner        | not built                                     |
-| `GET /me/venues`                                     | Venue-owner dashboard                                    | self               | not built                                     |
+| `GET /venues?sport=&city=&q=&cursor=`                | Browse and search live venues                            | any auth           | shipped; 20 per page                          |
+| `GET /venues/:id`                                    | One live venue                                           | any auth           | shipped                                       |
+| `POST /venues`                                       | Publish a listing, at most 10 per owner                  | venue              | shipped                                       |
+| `PUT /venues/:id` · `DELETE /venues/:id`             | Replace or remove a listing                              | its owner          | shipped                                       |
+| `GET /me/venues`                                     | Venue-owner dashboard                                    | venue              | shipped                                       |
 | `GET /games/by-token/:shareToken`                    | Resolve invite link                                      | seam               | not built                                     |
 
 The auth endpoints under `/api/v1/auth` are also live; this table does not list them.
 
 **`GET /me/games`** takes `role=hosting|playing` and `when=upcoming|past`. It returns at most 50 games and has no cursor. `playing` leaves out the viewer's own games.
 
-**`Idempotency-Key` on `POST /games`** (shipped):
+**`Idempotency-Key` on `POST /games` and `POST /venues`** (shipped). `POST /venues` follows the same rules, for the owner's own venues:
 
 - Optional header. It must be a UUID, and it becomes the game's id.
 - A new game answers 201. A replay of the organizer's own key answers 200 with the same id; the body of the replay is not applied.
 - A malformed key, or a key that is another organizer's game id, answers 400 `INVALID_INPUT`.
 - Clients must send a fresh UUID (v7 preferred) per game and reuse it only to retry that game.
 
-**Conventions:** action-based participation PATCH (state machine stays server-side) · error envelope `{error:{code,message,details?}}` with standard HTTP codes (`409` duplicate request, `422` semantic) · cursor/keyset pagination on `(starts_at, id)` · Zod validation at every boundary · optional `Idempotency-Key` header on creates (shipped for `POST /games`) · rate-limiting documented as a deferred seam.
+**Conventions:** action-based participation PATCH (state machine stays server-side) · error envelope `{error:{code,message,details?}}` with standard HTTP codes (`409` duplicate request, `422` semantic) · cursor/keyset pagination on `(starts_at, id)` · Zod validation at every boundary · optional `Idempotency-Key` header on creates (shipped) · rate-limiting documented as a deferred seam.
 
 ## 7. Security — defense in depth
 
@@ -394,9 +410,9 @@ Outside-in; infra layers reuse the foundation plan, data layers come from this d
 
 **Open / deferred (with seams):**
 
-- Mandatory-vs-optional field rules for venue listings (PRD open question) — validation, not structure. For games the founder answered on 2026-10-02: sport, title, start and capacity are required, the rest optional.
+- Mandatory-vs-optional field rules: for venue listings the founder answered on 2026-12-23, see the [venues spec](specs/2026-12-23-venues-design.md). For games the founder answered on 2026-10-02: sport, title, start and capacity are required, the rest optional.
 - The invite/share **artifact** (token mechanism reserved via `games.share_token`; the artifact itself undefined).
-- Cross-surface account behavior (one identity holding both a client and venue profile) — structurally supported, UX deferred.
+- Cross-surface account behavior: since 2026-12-23 an account is either a player or a venue, never both. Linking the two is left for later.
 - Capacity counter optimization (maintained count vs. live `count(*)`) — only if profiling demands it.
 - Rate limiting, file/avatar storage, real venue→game booking, payments, ratings, teams — deferred-with-seams per the foundation plan.
 

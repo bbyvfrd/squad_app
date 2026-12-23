@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getAccountType } from "@/lib/auth/account";
 import { toErrorResponse } from "@/lib/auth/http";
 import { getCurrentUser } from "@/lib/auth/session";
 
@@ -10,7 +11,9 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   try {
     const user = await getCurrentUser(req);
-    return NextResponse.json({ user }, { status: 200 });
+    if (!user) return NextResponse.json({ user: null }, { status: 200 });
+    const accountType = await getAccountType(user.id);
+    return NextResponse.json({ user: { ...user, accountType } }, { status: 200 });
   } catch (err) {
     // Logs only { code, requestId } via toErrorResponse → logAuthError (§3); the
     // raw error/req/body is never logged.

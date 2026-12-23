@@ -5,15 +5,16 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Icon } from "@/components/ui/icon";
-import { SportChip } from "@/components/ui/sport-chip";
 import { Stepper } from "@/components/ui/stepper";
 import { toast } from "@/components/ui/toast";
+import { LocationField, type Place } from "@/components/venues/location-field";
 import {
   BookingClientError,
   bookingClient,
   bookingErrorMessage,
   newIdempotencyKey,
 } from "@/lib/booking/client";
+import { BOOKING_ERRORS } from "@/lib/booking/errors";
 import { bakuLocalToIso, bakuToday } from "@/lib/booking/time";
 import {
   CAPACITY_MAX,
@@ -21,18 +22,19 @@ import {
   LOCATION_MAX,
   NOTES_MAX,
   SKILL_LEVELS,
-  SPORT_KEYS,
   TITLE_MAX,
   type SkillLevel,
   type SportKey,
 } from "@/lib/booking/types";
 import { cn } from "@/lib/ui/cn";
-import type { IconName } from "@/lib/ui/icon-names";
-import { SKILL_LABEL, sportLabel } from "@/lib/ui/mappings";
+import { SKILL_LABEL } from "@/lib/ui/mappings";
+import type { VenueSummary } from "@/lib/venues/types";
 import { Banner } from "./banner";
+import { SportGrid, V1Box, V1Field } from "./v1-field";
 
 // The fields that can be invalid, in screen order: the first one takes the focus.
-const CHECKED = ["sport", "title", "date", "start", "end"] as const;
+// (location: only the server can refuse it, when the picked venue was removed)
+const CHECKED = ["sport", "title", "date", "start", "end", "location"] as const;
 type Errors = Partial<Record<(typeof CHECKED)[number], string>>;
 
 const HALF_TYPED_END = "Finish the end time or clear it";
@@ -82,7 +84,15 @@ function check(v: {
 // Port of CreateGame (design/screens/core-loop/screens-create.jsx). The fields use the
 // ported v1 form look (core-loop.css .v1-field/.v1-label/.v1-input), not Field + Input,
 // whose focus ring is terracotta: the submit is the one spike on this screen.
-export function CreateGameForm() {
+export function CreateGameForm({
+  venues,
+  initialVenue,
+  venueGone,
+}: {
+  venues: boolean; // false while no venue is listed: the location is plain text
+  initialVenue?: VenueSummary; // from "Create game here" on a venue page
+  venueGone?: boolean; // that venue was removed since
+}) {
   const router = useRouter();
   const [sport, setSport] = useState<SportKey | null>(null);
   const [title, setTitle] = useState("");
@@ -90,10 +100,14 @@ export function CreateGameForm() {
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [capacity, setCapacity] = useState(10);
-  const [location, setLocation] = useState("");
+  const [place, setPlace] = useState<Place>(
+    initialVenue ? { kind: "venue", venue: initialVenue } : null,
+  );
   const [level, setLevel] = useState<SkillLevel | null>(null);
   const [notes, setNotes] = useState("");
-  const [errors, setErrors] = useState<Errors>({});
+  const [errors, setErrors] = useState<Errors>(
+    venueGone ? { location: BOOKING_ERRORS.VENUE_GONE.message } : {},
+  );
   const [banner, setBanner] = useState<{ title: string; msg: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [focus, setFocus] = useState<{ id: string } | null>(null);
@@ -143,7 +157,8 @@ export function CreateGameForm() {
           startsAt: bakuLocalToIso(date, start),
           endsAt: end ? bakuLocalToIso(date, end) : null,
           capacity,
-          locationText: location.trim() || null,
+          locationText: place?.kind === "typed" ? place.text.trim() || null : null,
+          venueId: place?.kind === "venue" ? place.venue.id : null,
           skillLevel: level,
           notes: notes.trim() || null,
         },
@@ -166,6 +181,10 @@ export function CreateGameForm() {
       const code = answered ? err.code : null;
       if (code === "START_IN_PAST") return showErrors({ start: bookingErrorMessage(err) });
       if (code === "END_BEFORE_START") return showErrors({ end: bookingErrorMessage(err) });
+      if (code === "VENUE_GONE") {
+        setPlace(null);
+        return showErrors({ location: bookingErrorMessage(err) });
+      }
       uncertain.current ||= !answered || err.status >= 500;
       const base = uncertain.current ? UNCONFIRMED : NOT_SAVED;
       setBanner(code === "INVALID_INPUT" ? { ...base, title: bookingErrorMessage(err) } : base);
@@ -183,25 +202,15 @@ export function CreateGameForm() {
       <fieldset disabled={busy} className={cn("v1-form min-w-0", busy && "is-disabled")}>
         <V1Field name="sport" label="Sport" required group error={errors.sport}>
           {({ "aria-describedby": describedBy, ...control }) => (
-            <div className="v1-sportgrid" role="group" {...control}>
-              {SPORT_KEYS.map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  className={cn("v1-sporttile", sport === k && "is-sel")}
-                  aria-pressed={sport === k}
-                  aria-label={sportLabel(k)}
-                  aria-describedby={describedBy}
-                  onClick={() => {
-                    setSport(k);
-                    clear("sport");
-                  }}
-                >
-                  <SportChip sport={k} className="v1-sporttile-ic" />
-                  <span className="v1-sporttile-nm">{sportLabel(k)}</span>
-                </button>
-              ))}
-            </div>
+            <SportGrid
+              {...control}
+              describedBy={describedBy}
+              selected={sport ? [sport] : []}
+              onToggle={(k) => {
+                setSport(k);
+                clear("sport");
+              }}
+            />
           )}
         </V1Field>
 
@@ -303,21 +312,36 @@ export function CreateGameForm() {
           )}
         </V1Field>
 
-        <V1Field name="location" label="Location">
-          {(control) => (
-            <V1Box icon="location_on">
-              <input
-                {...control}
-                name="location"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                placeholder="Where is it"
-                maxLength={LOCATION_MAX}
-                autoComplete="off"
-              />
-            </V1Box>
-          )}
-        </V1Field>
+        {venues ? (
+          <LocationField
+            value={place}
+            sport={sport}
+            error={errors.location}
+            onChange={(p) => {
+              setPlace(p);
+              clear("location");
+            }}
+          />
+        ) : (
+          <V1Field name="location" label="Location" error={errors.location}>
+            {(control) => (
+              <V1Box icon="location_on" error={errors.location}>
+                <input
+                  {...control}
+                  name="location"
+                  value={place?.kind === "typed" ? place.text : ""}
+                  onChange={(e) => {
+                    setPlace({ kind: "typed", text: e.target.value });
+                    clear("location");
+                  }}
+                  placeholder="Where is it"
+                  maxLength={LOCATION_MAX}
+                  autoComplete="off"
+                />
+              </V1Box>
+            )}
+          </V1Field>
+        )}
 
         <V1Field name="level" label="Skill level" group>
           {(control) => (
@@ -364,90 +388,5 @@ export function CreateGameForm() {
         </Button>
       </div>
     </form>
-  );
-}
-
-type Control = {
-  id: string;
-  "aria-labelledby"?: string;
-  "aria-invalid"?: true;
-  "aria-describedby"?: string;
-};
-
-// Field (components/ui/field.tsx) in the v1 look: the same ids and aria wiring. A
-// `group` is several buttons, so its label names it instead of pointing at one input.
-function V1Field({
-  name,
-  label,
-  required,
-  group,
-  error,
-  children,
-}: {
-  name: string;
-  label: string;
-  required?: boolean;
-  group?: boolean;
-  error?: string;
-  children: (control: Control) => React.ReactNode;
-}) {
-  const id = `field-${name}`;
-  const errorId = error ? `${id}-error` : undefined;
-  const LabelTag = group ? "div" : "label";
-  return (
-    <div className="v1-field">
-      <LabelTag
-        className="v1-label"
-        id={group ? `${id}-label` : undefined}
-        htmlFor={group ? undefined : id}
-      >
-        {label}
-        {required ? (
-          <>
-            <span className="req" aria-hidden>
-              *
-            </span>
-            {/* an input says it with `required`; a group of buttons has no such state */}
-            {group && <span className="sr-only"> required</span>}
-          </>
-        ) : (
-          <>
-            {" "}
-            <span className="opt">· Optional</span>
-          </>
-        )}
-      </LabelTag>
-      {children({
-        id,
-        "aria-labelledby": group ? `${id}-label` : undefined,
-        "aria-invalid": error ? true : undefined,
-        "aria-describedby": errorId,
-      })}
-      {error && (
-        <div className="v1-hint is-error" id={errorId}>
-          <Icon name="error" size={16} />
-          {error}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function V1Box({
-  icon,
-  area,
-  error,
-  children,
-}: {
-  icon?: IconName;
-  area?: boolean;
-  error?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className={cn("v1-input", area && "is-area", error && "is-error")}>
-      {icon && <Icon name={icon} size={20} className="v1-input-ic" />}
-      {children}
-    </div>
   );
 }

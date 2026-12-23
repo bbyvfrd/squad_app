@@ -1,5 +1,6 @@
 // src/lib/booking/types.ts
 // Core loop vocabulary (spec §5). Pure: safe in server and browser code.
+import type { City } from "@/lib/venues/types";
 
 export const SPORT_KEYS = [
   "football",
@@ -37,6 +38,10 @@ export const PAGE_SIZE = 20;
 
 export type Person = { id: string; name: string };
 
+// The listed venue a game is at. null when the place was typed, not set, or the listing
+// was removed.
+export type GameVenue = { id: string; name: string; address: string; city: City } | null;
+
 export type Viewer = {
   role: "organizer" | "player";
   participationId: string | null;
@@ -50,7 +55,8 @@ export type GameSummary = {
   title: string;
   startsAt: string; // ISO 8601 UTC
   endsAt: string | null;
-  locationText: string | null;
+  locationText: string | null; // for a live venue, its current name and address
+  venue: GameVenue;
   skillLevel: SkillLevel | null; // null = all levels
   capacity: number;
   confirmedCount: number; // approved participations, organizer included

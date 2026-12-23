@@ -1,0 +1,248 @@
+// e2e/venues.spec.ts
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import {
+  api,
+  cleanUp,
+  cleanUpLater,
+  createGame,
+  overflowing,
+  setTheme,
+  tomorrowInBaku,
+  withUsers,
+} from "./helpers/booking";
+import { expectAccessible } from "./helpers/axe";
+import { listVenue, setUpVenue, venueName } from "./helpers/venues";
+
+test.afterEach(cleanUp);
+
+const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name });
+const link = (page: Page, name: string | RegExp) => page.getByRole("link", { name });
+const heading = (page: Page, name: string | RegExp) => page.getByRole("heading", { name });
+const dialog = (page: Page) => page.getByRole("dialog");
+
+test("an owner lists a venue, a player creates a game there, and it keeps its place after removal", async ({
+  browser,
+  baseURL,
+  page: owner,
+}) => {
+  test.slow(); // both sides, one after the other
+  const draft = venueName();
+  const name = `${draft} Park`;
+  const address = "12 Shore Street, Sabail";
+
+  // The owner signs up and sets up.
+  await owner.goto("/signup");
+  await owner.getByLabel("Full name").fill("E2E Owner");
+  await owner.getByLabel("Email").fill(`${draft.replace(/\W/g, "-").toLowerCase()}@example.com`);
+  await owner.getByLabel("Password", { exact: true }).fill("password1");
+  await button(owner, /create account/i).click();
+  await expect(owner).toHaveURL(/\/intent$/);
+  await cleanUpLater(owner.context());
+  await link(owner, /own or run a venue/i).click();
+  await owner.getByLabel("Business name").fill("E2E Sports");
+  await owner.getByLabel("Phone").fill("+994 00 555 01 99");
+  await button(owner, "Continue").click();
+
+  // Publishes a listing. The phone from setup is filled in.
+  await expect(owner).toHaveURL(/\/venue\/listings\/new$/);
+  await owner.getByLabel("Name").fill(draft);
+  await button(owner, "Football").click();
+  await owner.getByLabel("City").selectOption({ label: "Baku" });
+  await owner.getByLabel("Address").fill(address);
+  await button(owner, "Publish venue").click();
+  await expect(owner).toHaveURL(/\/venue$/);
+  await expect(owner.getByText("Venue published")).toBeVisible();
+
+  // Changes the name, looks at it before saving, and comes back to it as it was.
+  await link(owner, `Edit ${draft}`).click();
+  await owner.getByLabel("Name").fill(name);
+  await button(owner, "Preview").click();
+  await expect(heading(owner, name)).toBeVisible();
+  await button(owner, "Edit").click();
+  await expect(owner.getByLabel("Name")).toHaveValue(name);
+  await button(owner, "Save changes").click();
+  await expect(owner).toHaveURL(/\/venue$/);
+  await expect(link(owner, `Edit ${name}`)).toBeVisible();
+
+  await withUsers(browser, baseURL, 1, async (player) => {
+    // The player finds it and creates a game there.
+    await player.goto("/app");
+    await link(player, "Venues").click();
+    await player.getByLabel("Search venues").fill(name);
+    await expect(player).toHaveURL(/[?&]q=/);
+    await link(player, name).click();
+    await expect(heading(player, name)).toBeVisible();
+    const venuePath = new URL(player.url()).pathname;
+    await link(player, "Create game here").click();
+    await expect(player.getByRole("group", { name: "Location" })).toContainText(name);
+    await button(player, "Football").click();
+    await player.getByLabel("Title").fill("E2E at a venue");
+    await player.getByLabel("Date").fill(tomorrowInBaku());
+    await player.getByLabel("Start time").fill("19:30");
+    await button(player, "Create game").click();
+    await expect(heading(player, "E2E at a venue")).toBeVisible();
+    await expect(link(player, name)).toHaveAttribute("href", venuePath);
+
+    // The owner removes it.
+    await link(owner, `Edit ${name}`).click();
+    await button(owner, "Remove venue").click();
+    await dialog(owner).getByRole("button", { name: "Remove venue" }).click();
+    await expect(owner).toHaveURL(/\/venue$/);
+    await expect(heading(owner, "No venues yet")).toBeVisible();
+
+    // The game keeps the place, which leads nowhere now.
+    await player.reload();
+    await expect(player.getByText(`${name}, ${address}`)).toBeVisible();
+    await expect(link(player, name)).toHaveCount(0);
+    await player.goto(venuePath);
+    await expect(heading(player, "This venue is not available")).toBeVisible();
+  });
+});
+
+// "Back from setup leaves the account undecided" is in auth-backend.spec.ts.
+test("each account stays on its own side", async ({ browser, baseURL }) => {
+  await withUsers(browser, baseURL, 2, async (owner, player) => {
+    await setUpVenue(owner);
+    await owner.goto("/app");
+    await expect(owner).toHaveURL(/\/venue$/);
+    await expect(heading(owner, "Your venues")).toBeVisible();
+
+    await player.goto("/app");
+    await expect(heading(player, "No games yet")).toBeVisible();
+    await player.goto("/venue");
+    await expect(player).toHaveURL(/\/app$/);
+
+    // Signing in again leads each venue account to its own side.
+    const { user } = await api<{ user: { email: string } }>(owner, "GET", "/api/v1/me");
+    await button(owner, "Account").click();
+    await button(owner, /sign out/i).click();
+    await expect(owner).toHaveURL(/\/welcome$/);
+    await owner.goto("/signin");
+    await owner.getByLabel("Email").fill(user.email);
+    await owner.getByLabel("Password", { exact: true }).fill("password1");
+    await button(owner, /log in/i).click();
+    await expect(owner).toHaveURL(/\/venue$/);
+    await cleanUpLater(owner.context());
+  });
+});
+
+// The longest a name, address and business name can be, with nowhere to break. Real words
+// at the front, so a search finds the venue.
+const long = (name: string) => ({
+  name: `${name} ${"Unbreakable".repeat(8)}`.slice(0, 80),
+  address: "12ShoreStreet".repeat(13).slice(0, 160),
+});
+
+// Every screen in both themes at phone width: no serious axe violation, nothing too wide.
+async function inBothThemes(pages: Page[], walk: (check: Check) => Promise<void>) {
+  for (const page of pages) await page.setViewportSize({ width: 390, height: 844 });
+  for (const theme of ["light", "dark"] as const) {
+    for (const page of pages) await setTheme(page, theme);
+    await walk(async (page, screen, ready) => {
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(ready).toBeVisible();
+      await expectAccessible(page, `${theme} ${screen}`);
+      expect.soft(await overflowing(page), `${theme} ${screen}`).toEqual([]);
+    });
+  }
+}
+// The screens are the same on every deployment, and a hosted Supabase project takes 30
+// sign-ups in five minutes: the whole suite comes close to that.
+const AUDITED_IN_CI = "screens are audited before they are deployed";
+
+// `ready` is something only the loaded screen has.
+type Check = (page: Page, screen: string, ready: Locator) => Promise<void>;
+
+test("every owner screen passes axe in light and dark, and fits 390px with long words", async ({
+  browser,
+  baseURL,
+}) => {
+  test.skip(!!process.env.PLAYWRIGHT_BASE_URL, AUDITED_IN_CI);
+  test.slow();
+  await withUsers(browser, baseURL, 3, async (owner, newcomer, undecided) => {
+    await setUpVenue(owner, "Unbreakable".repeat(8).slice(0, 80));
+    await setUpVenue(newcomer);
+    const venue = await listVenue(owner, long(venueName()));
+    const edit = `/venue/listings/${venue.id}/edit`;
+
+    await inBothThemes([owner, newcomer, undecided], async (check) => {
+      await undecided.goto("/venue/setup");
+      await check(undecided, "setup", heading(undecided, "Set up your venue account"));
+      await button(undecided, "Continue").click();
+      await check(undecided, "setup errors", undecided.getByText("Enter your business name"));
+
+      await newcomer.goto("/venue");
+      await check(newcomer, "first visit", heading(newcomer, "No venues yet"));
+
+      await owner.goto("/venue");
+      await check(owner, "dashboard", heading(owner, "1 of 10 venues"));
+      await button(owner, "Account").click();
+      await check(owner, "account sheet", button(owner, /sign out/i));
+
+      await owner.goto("/venue/listings/new");
+      await check(owner, "new listing", heading(owner, "Add venue"));
+      await owner.getByLabel("Price in manat").fill("20000");
+      await button(owner, "Publish venue").click();
+      await check(owner, "new listing errors", owner.getByText("Name your venue"));
+
+      await owner.goto(edit);
+      await check(owner, "edit listing", heading(owner, "Edit venue"));
+      await owner.getByLabel("Price in manat").fill("90");
+      await button(owner, "Preview").click();
+      await check(owner, "preview with changes", button(owner, "Save changes"));
+      await button(owner, "Edit").click();
+      await button(owner, "Remove venue").click();
+      const keep = dialog(owner).getByRole("button", { name: "Keep venue" });
+      await check(owner, "remove sheet", keep);
+
+      await owner.goto(`${edit}?view=preview`);
+      await check(owner, "preview", owner.getByText("This is what players see."));
+
+      await newcomer.goto(edit); // someone else's
+      await check(newcomer, "not available", heading(newcomer, "This venue is not available"));
+    });
+  });
+});
+
+test("every player venue screen passes axe in light and dark, and fits 390px with long words", async ({
+  browser,
+  baseURL,
+}) => {
+  test.skip(!!process.env.PLAYWRIGHT_BASE_URL, AUDITED_IN_CI);
+  test.slow();
+  await withUsers(browser, baseURL, 2, async (owner, player) => {
+    await setUpVenue(owner);
+    const name = venueName();
+    const venue = await listVenue(owner, long(name));
+    const empty = await listVenue(owner);
+    const game = await createGame(player, { venueId: venue.id });
+
+    await inBothThemes([player], async (check) => {
+      await player.goto(`/app/venues?q=${encodeURIComponent(name)}`);
+      await check(player, "tab", link(player, venue.name));
+      await button(player, /^City:/).click();
+      await check(player, "city sheet", dialog(player).getByRole("link", { name: "All cities" }));
+      await player.goto("/app/venues?q=nothing-has-this-name");
+      await check(player, "no match", heading(player, /no venues/i));
+
+      await player.goto(venue.url);
+      await check(player, "venue page", link(player, game.title));
+      await player.goto(empty.url);
+      await check(player, "venue page, no games", player.getByText("No open games here yet"));
+
+      await player.goto("/app/games/new");
+      await button(player, "Football").click();
+      await button(player, /add a location/i).click();
+      await check(player, "picker", heading(player, "Football venues"));
+      await player.getByLabel("Search venues or type a place").fill(name);
+      const found = dialog(player).getByRole("button", { name: venue.name });
+      await expect(dialog(player).getByRole("button", { name: /^Use "/ })).toBeVisible();
+      await check(player, "picker search", found);
+      await found.click();
+      await check(player, "create game at a venue", button(player, "Remove location"));
+
+      await player.goto(game.url);
+      await check(player, "game at a venue", link(player, venue.name));
+    });
+  });
+});

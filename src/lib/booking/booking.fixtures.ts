@@ -29,6 +29,7 @@ export function gameInput(over: Partial<CreateGameInput> = {}): CreateGameInput 
     endsAt: null,
     capacity: 4,
     locationText: "Sahil Park",
+    venueId: null,
     skillLevel: null,
     notes: null,
     ...over,

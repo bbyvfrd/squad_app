@@ -1,0 +1,482 @@
+/* ───────────────────────────────────────────────────────────
+   SQUAD — venue screen styles (Plan 10)
+   Port of docs/design/screens/venues/venues-v1.css. Loaded after core-loop.css, whose
+   v1-*, hm-* and gd-* rules these screens build on. Role tokens only. Not ported:
+   - The .vv overrides of the design's own base sheets. The app has those looks already
+     (globals.css sections 7 and 12, core-loop.css .v1-sporttile, .v1-input).
+   - .vv-hero and .vv-glyph: the same as core-loop.css .v1-hero and .v1-hero-glyph.
+   - .vv-tag: SportTag in src/components/ui/, styled in globals.css section 17.
+   ─────────────────────────────────────────────────────────── */
+
+/* ===== FORM PARTS =================================================== */
+.vv-tick {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--fg-primary);
+  color: var(--bg-page);
+}
+.vv-labelrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.vv-labelrow .v1-hint {
+  font-variant-numeric: tabular-nums;
+}
+.v1-input > select {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  border: none;
+  background: transparent;
+  outline: none;
+  appearance: none;
+  font: inherit;
+  color: inherit;
+}
+.v1-input > select.is-unset {
+  color: var(--fg-body);
+}
+.vv-unit {
+  flex: 0 0 auto;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 16px;
+  color: var(--fg-body);
+}
+.vv-price-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+/* the unit choice, as tall as the box beside it; (0,2,0) beats the canonical segment */
+.vv-price-row .vv-price-unit {
+  align-items: stretch;
+  height: 56px;
+  border-radius: 14px;
+}
+.vv-price-row .vv-price-unit > button {
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.vv-formfoot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 26px 0 0;
+}
+
+/* the design's danger text button: (0,2,0) beats the ghost look */
+.vv-formfoot .vv-remove:not(:disabled) {
+  color: var(--error-700);
+}
+.vv-formfoot .vv-remove:hover:not(:disabled) {
+  background: var(--error-50);
+}
+/* headings that take the focus when the form and the preview swap */
+#listing-form-title:focus,
+#listing-preview-title:focus {
+  outline: none;
+}
+
+/* ===== LIST HEAD: CITY FILTER + SEARCH ============================== */
+.vv-city {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 12px 0 14px;
+  border: none;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--fg-primary);
+}
+.vv-search {
+  margin-bottom: 14px;
+}
+.vv-clear {
+  flex: 0 0 auto;
+  width: 44px; /* design: 36px, under the 44px target */
+  height: 44px;
+  margin-right: -12px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--fg-body);
+}
+
+/* ===== VENUE CARD (list, picker, owner) ============================= */
+.vv-card {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  width: 100%;
+  padding: 12px;
+  text-align: left;
+  text-decoration: none;
+  border: none;
+  border-radius: var(--r-card);
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+a.vv-card:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 0 0 1px var(--rule-hairline-strong),
+    var(--shadow-card-lift);
+}
+.vv-cover {
+  flex: 0 0 auto;
+  width: 76px;
+  min-height: 76px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+}
+.vv-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 2px 4px 2px 0;
+}
+.vv-body.is-skel {
+  gap: 10px;
+  justify-content: center;
+}
+.vv-name {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--fg-primary);
+  overflow-wrap: anywhere;
+}
+.vv-addr,
+.vv-sports,
+.vv-price {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--fg-body);
+}
+.vv-addr {
+  overflow-wrap: anywhere;
+}
+.vv-price {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.vv-price b {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--fg-primary);
+}
+
+/* ===== VENUE PAGE =================================================== */
+.vv-hero-glyphs {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 0 6px;
+}
+.vv-glyph-sm {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+}
+.vv-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+a.v1-infocard {
+  text-decoration: none;
+}
+.v1-infocard .v1-row-go {
+  color: var(--fg-body);
+}
+.vv-updated {
+  margin: 18px 22px 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--fg-body);
+}
+.vv-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--fg-body);
+}
+.vv-note > :first-child {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+.vv-note.is-page {
+  margin: 16px 22px 0;
+}
+.vv-games {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 22px;
+}
+.vv-quiet {
+  margin: 0 22px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg-body);
+}
+.vv-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 10px;
+}
+.vv-previewbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 22px;
+  background: var(--bg-card);
+  box-shadow: inset 0 -1px 0 var(--rule-hairline);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  color: var(--fg-body);
+}
+.vv-previewbar b {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  color: var(--fg-primary);
+}
+
+/* the not available card, under the top bar */
+.vv-gone {
+  padding: 10px 22px 0;
+}
+
+/* ===== PICKER + CITY SHEETS ========================================= */
+.vv-sheetlist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.vv-group {
+  margin: 6px 2px 0;
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-body);
+}
+.vv-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 14px;
+  text-align: left;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  color: var(--fg-body);
+}
+button.vv-pick {
+  cursor: pointer;
+}
+.vv-pick .vv-name {
+  font-size: 15px;
+}
+.vv-pick .vv-body {
+  gap: 2px;
+}
+.vv-plainic {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  color: var(--fg-body);
+}
+.vv-cities {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.vv-cityopt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  text-decoration: none;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--fg-primary);
+}
+.vv-cityopt.is-sel {
+  box-shadow: inset 0 0 0 2px var(--fg-primary);
+}
+.vv-cityopt.is-wide {
+  grid-column: 1 / -1;
+}
+
+/* ===== OWNER ======================================================== */
+.vv-own {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--r-card);
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+.vv-own .vv-card {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.vv-own-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.vv-own-actions > * {
+  min-height: 44px;
+}
+/* the round account button of board 62; (0,2,0) beats the canonical 40px */
+.v1-head > .vv-account {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.vv-addwrap {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 18px;
+}
+.vv-setup {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 64px 26px 30px;
+  background: var(--bg-page);
+}
+.vv-setup h1 {
+  margin: 0 0 6px;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 34px;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: var(--fg-primary);
+}
+.vv-setup-sub {
+  margin: 0 0 24px;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--fg-body);
+}
+
+.vv-setup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 26px;
+}
+.vv-setup .v1-form {
+  padding: 0;
+  gap: 18px;
+}
+.vv-setup .vv-note {
+  margin-bottom: 18px;
+}
+/* auth.css is light only: the same look in role tokens, so it follows the theme */
+.vv-setup .au-icon-btn-light {
+  color: var(--fg-primary);
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+.vv-setup .au-pager-light i:not(.on) {
+  background: var(--rule-hairline-strong);
+}
+
+/* keyboard focus on the parts that have no canonical ring */
+a.vv-card:focus-visible,
+a.v1-infocard:focus-visible,
+.vv-city:focus-visible,
+.vv-clear:focus-visible,
+.vv-pick:focus-visible,
+.vv-cityopt:focus-visible,
+.vv-setup .au-icon-btn:focus-visible,
+.vv-setup .au-btn:focus-visible {
+  outline: 2px solid var(--fg-primary);
+  outline-offset: 2px;
+}
+
+/* ===== LOCATION IN CREATE GAME ====================================== */
+.vv-location {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+div.vv-pick {
+  cursor: default;
+}
+.vv-pick .vv-clear {
+  margin: 0;
+}
+.vv-pick > * {
+  flex-shrink: 0;
+}
+.vv-pick > .vv-body {
+  flex-shrink: 1;
+}

@@ -58,6 +58,8 @@ src/
     config/           # typed env — the ONLY place env vars are read
     db/               # Drizzle schema + client (only module that knows it's Supabase)
     auth/             # AuthProvider interface + supabase adapter
+    booking/          # games and participations, the core loop
+    venues/           # venue listings, search and the owner's side
     storage/          # Storage interface + adapter (wired only when uploads are needed)
 migrations/           # SQL migrations = source of truth for schema
 infra/terraform/
@@ -241,3 +243,45 @@ Key architectural points:
 - **Deferred auth wiring.** Supabase auth is not wired in this plan — email/phone/social
   submits advance the UI flow only. Real auth (`lib/auth` adapter, phone OTP, OAuth) is a
   deliberate follow-up plan.
+
+## Demo venues (Plan 10)
+
+`scripts/seed-demo-venues.mjs` puts 12 made-up venues and their two owner accounts on
+local or staging. It has no production option, and it stops unless `DATABASE_URL` and
+`NEXT_PUBLIC_SUPABASE_URL` both belong to the target named. Without `--yes` it only prints
+what it would do. Running it again resets the venues to how they were.
+
+```bash
+DEMO_VENUE_PASSWORD=... pnpm dotenv -e .env.local -- node scripts/seed-demo-venues.mjs --target local --yes
+```
+
+`DEMO_VENUE_PASSWORD` is used only when an account is created. The integration tests run
+this script too, so on a machine where they ran first, the local password is the one in
+`src/lib/venues/scripts.integration.test.ts`.
+
+The venues and their fixed ids are in `scripts/lib/demo-venues.mjs`. Sahil Park is
+`/app/venues/019b4a00-0000-7000-8000-000000000001`.
+
+## Founder scripts (Plan 10)
+
+Two things the app has no screen for. Both write to the database in `DATABASE_URL`, print
+its host and what they would change, and write only with `--yes`. Unlike the demo venues they
+work on production, so read the host before adding `--yes`.
+
+```bash
+# take a listing down; the id is the end of its address, /app/venues/<id>
+pnpm dotenv -e .env.local -- node scripts/remove-venue.mjs <id>
+
+# switch an account's type
+pnpm dotenv -e .env.local -- node scripts/set-account-type.mjs <email> player
+pnpm dotenv -e .env.local -- node scripts/set-account-type.mjs <email> venue --business-name "Sahil Sports" --phone "+994 ..."
+```
+
+`-e .env.local` is the local database. For a hosted one, put its `DATABASE_URL` in a file git
+ignores, such as `.env.production.local`, and name that file instead.
+
+A removed listing can't be put back from the app. Games planned there keep the place.
+`set-account-type` refuses an account that has a game or a request, cancelled ones included,
+or a live listing. Switching to `venue` deletes the player profile and skill levels, and
+switching to `player` deletes the business name and phone.
+

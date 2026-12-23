@@ -10,9 +10,10 @@ import { AuthScreen } from "@/components/auth/auth-screen";
 import { BackButton } from "@/components/auth/back-button";
 import { RememberToggle } from "@/components/auth/remember-toggle";
 import { AuthClientError, authClient } from "@/lib/auth/client";
+import { afterSignIn } from "@/lib/auth/routing";
 
 // Sign in (artboard 09 Email). Ports `B_LogIn`: back button, title, sub, then the email
-// form, which calls `authClient` and goes to /app. The phone-frame wrapper is dropped;
+// form, which calls `authClient` and goes to the account's own side. The phone-frame wrapper is dropped;
 // the `(auth)` layout owns the centered mobile column. The design's phone tab (artboard
 // 10), Google/Apple row and "Forgot?" link are left out until they have a backend:
 // MethodTabs, PhoneField and SocialRow wait in components/auth, the reset page at /forgot.
@@ -65,8 +66,10 @@ export default function SignInPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await authClient.signIn({ email, password, remember });
-      router.push("/app");
+      const user = await authClient.signIn({ email, password, remember });
+      // read here, not with useSearchParams, which would keep this page from prerendering
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.push(afterSignIn(user.accountType, next));
     } catch (e) {
       const code = e instanceof AuthClientError ? e.code : "UNEXPECTED";
       setError(SIGNIN_ERRORS[code] ?? "Something went wrong. Try again.");

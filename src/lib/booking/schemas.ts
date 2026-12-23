@@ -12,7 +12,7 @@ import {
 } from "./types";
 
 // Postgres cannot store NUL, and would raise it as a 500.
-const noNul = (v: string) => !v.includes("\u0000");
+export const noNul = (v: string) => !v.includes("\u0000");
 
 // Up to the end of 2099, in UTC. An offset can push "9999" past the four digit years, which
 // Postgres refuses as a 500. Early years pass: the schedule rule says they are in the past.
@@ -29,19 +29,30 @@ const optionalText = (max: number) =>
     .nullish()
     .transform((v) => (v ? v : null));
 
-export const createGameSchema = z.object({
-  sport: z.enum(SPORT_KEYS),
-  title: z.string().trim().min(1).max(TITLE_MAX).refine(noNul),
-  startsAt: instant,
-  endsAt: instant.nullish().transform((v) => v ?? null),
-  capacity: z.number().int().min(CAPACITY_MIN).max(CAPACITY_MAX),
-  locationText: optionalText(LOCATION_MAX),
-  skillLevel: z
-    .enum(SKILL_LEVELS)
-    .nullish()
-    .transform((v) => v ?? null),
-  notes: optionalText(NOTES_MAX),
-});
+// App ids are UUIDv7 (lib/db/id.ts), except a game made with an Idempotency-Key, which
+// takes the client's UUID. A plain shape check keeps malformed path params
+// away from Postgres (which would raise 22P02 and surface as a 500).
+export const idSchema = z
+  .string()
+  .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+
+export const createGameSchema = z
+  .object({
+    sport: z.enum(SPORT_KEYS),
+    title: z.string().trim().min(1).max(TITLE_MAX).refine(noNul),
+    startsAt: instant,
+    endsAt: instant.nullish().transform((v) => v ?? null),
+    capacity: z.number().int().min(CAPACITY_MIN).max(CAPACITY_MAX),
+    locationText: optionalText(LOCATION_MAX),
+    venueId: idSchema.nullish().transform((v) => v ?? null), // a listed venue
+    skillLevel: z
+      .enum(SKILL_LEVELS)
+      .nullish()
+      .transform((v) => v ?? null),
+    notes: optionalText(NOTES_MAX),
+  })
+  // a game is at a listed venue or at a typed place
+  .refine((g) => !g.venueId || !g.locationText, { path: ["venueId"] });
 export type CreateGameInput = z.output<typeof createGameSchema>;
 export type CreateGameBody = z.input<typeof createGameSchema>;
 
@@ -52,6 +63,7 @@ export const participationActionSchema = z.object({
 export const listGamesQuerySchema = z.object({
   sport: z.enum(SPORT_KEYS).optional(),
   cursor: z.string().min(1).max(200).optional(),
+  venue: idSchema.optional(),
 });
 export const myGamesQuerySchema = z.object({
   role: z.enum(["hosting", "playing"]),
@@ -59,10 +71,3 @@ export const myGamesQuerySchema = z.object({
 });
 export const sportSkillSchema = z.object({ level: z.enum(SKILL_LEVELS) });
 export const sportParamSchema = z.enum(SPORT_KEYS);
-
-// App ids are UUIDv7 (lib/db/id.ts), except a game made with an Idempotency-Key, which
-// takes the client's UUID. A plain shape check keeps malformed path params
-// away from Postgres (which would raise 22P02 and surface as a 500).
-export const idSchema = z
-  .string()
-  .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);

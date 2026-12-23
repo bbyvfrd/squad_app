@@ -1,0 +1,113 @@
+/* Venues v1: list, venue page, picker, owner screens. Builds on tokens.css, home.css and v1.css.
+   Role tokens only. Everything is scoped to .vv so no other page changes. */
+
+/* the built app's rules: terracotta is for the one main action, helper text passes AA */
+.vv .sq-chip.is-active{background:var(--bg-card);color:var(--fg-primary);box-shadow:inset 0 0 0 2px var(--fg-primary)}
+.vv .sq-chip.is-active .sq-icon{color:var(--fg-primary)}
+.vv .v1-label .req,.vv .v1-label .opt{color:var(--fg-body)}
+.vv .v1-hint{color:var(--fg-body)}
+.vv .v1-hint.is-error{color:var(--error-700)}
+.vv .v1-listhead-count{color:var(--fg-body)}
+.vv .v1-sporttile{position:relative}
+.vv .v1-sporttile.is-sel{background:var(--bg-card);box-shadow:inset 0 0 0 2px var(--fg-primary)}
+.vv .v1-sporttile.is-sel .v1-sporttile-nm{color:var(--fg-primary)}
+.vv-tick{position:absolute;top:6px;right:6px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--fg-primary);color:var(--bg-page)}
+.vv button:focus-visible,.vv a:focus-visible,.vv select:focus-visible{outline:2px solid var(--fg-primary);outline-offset:2px}
+.vv .hm-tab{color:var(--fg-body)}
+.vv .hm-tab.is-active{color:var(--fg-primary)}
+.vv .sq-sheet-close{width:44px;height:44px}
+.vv .sq-segment button{min-height:36px}
+.vv .chip-skip{min-height:44px;color:var(--fg-body)}
+.vv .chip-grouplabel,.vv .rv-sub{color:var(--fg-body)}
+[data-theme="dark"] .vv .hm-home-ind{background:rgba(245,242,233,.3)}
+
+/* real form controls inside the v1 field box */
+.vv .v1-input input,.vv .v1-input textarea,.vv .v1-input select{
+  flex:1;min-width:0;width:100%;border:none;outline:none;background:transparent;appearance:none;resize:none;padding:0;margin:0;
+  font-family:var(--font-body);font-size:16px;font-weight:500;line-height:1.5;color:var(--fg-primary);font-variant-numeric:tabular-nums}
+.vv .v1-input input::placeholder,.vv .v1-input textarea::placeholder{color:var(--fg-body);opacity:1}
+.vv .v1-input:focus-within{box-shadow:inset 0 0 0 2px var(--fg-primary)}
+.vv .v1-input.is-error{box-shadow:inset 0 0 0 1.5px var(--error-500)}
+.vv .v1-input select.is-unset{color:var(--fg-body)}
+.vv .v1-input .sq-icon{color:var(--fg-body)}
+.vv-unit{flex:0 0 auto;font-family:var(--font-sans);font-weight:800;font-size:16px;color:var(--fg-body)}
+.vv-price-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.vv-price-row .v1-seg{margin:0;height:56px;box-sizing:border-box;align-items:stretch}
+.vv-price-row .v1-seg button{height:auto;padding:0 12px;font-size:11px;white-space:nowrap;letter-spacing:.02em}
+.vv .v1-seg button.is-active{color:var(--bg-page)}
+.vv-labelrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.vv-labelrow .v1-hint{font-variant-numeric:tabular-nums}
+.vv-formfoot{display:flex;flex-direction:column;gap:12px;padding:26px 22px 0}
+
+/* head: title + city filter */
+.vv-city{flex:0 0 auto;display:flex;align-items:center;gap:6px;height:44px;padding:0 12px 0 14px;border:none;border-radius:var(--r-pill);cursor:pointer;
+  background:var(--bg-input);box-shadow:inset 0 0 0 1px var(--rule-hairline);font-weight:700;font-size:13px;color:var(--fg-primary)}
+.vv .vv-city{font-family:var(--font-sans)}
+.vv-city .sq-icon{color:var(--fg-body)}
+.vv-search{margin-bottom:14px}
+.vv-clear{flex:0 0 auto;width:36px;height:36px;margin-right:-8px;border:none;border-radius:50%;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--fg-body)}
+
+/* venue card (list, picker, owner) */
+.vv-card{display:flex;align-items:stretch;gap:14px;width:100%;padding:12px;text-align:left;border:none;border-radius:var(--r-card);cursor:pointer;
+  background:var(--bg-card);box-shadow:inset 0 0 0 1px var(--rule-hairline);transition:transform var(--dur-fast) var(--ease-out),box-shadow var(--dur-fast) var(--ease-out)}
+button.vv-card:hover{transform:translateY(-1px);box-shadow:inset 0 0 0 1px var(--rule-hairline-strong),var(--shadow-card-lift)}
+.vv-cover{flex:0 0 auto;width:76px;min-height:76px;border-radius:12px;display:grid;place-items:center}
+.vv-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding:2px 4px 2px 0}
+.vv-name{font-family:var(--font-sans);font-weight:800;font-size:16px;letter-spacing:-.01em;line-height:1.2;color:var(--fg-primary);overflow-wrap:anywhere}
+.vv-addr{font-family:var(--font-body);font-size:13px;line-height:1.4;color:var(--fg-body);overflow-wrap:anywhere}
+.vv-sports{min-width:0;font-family:var(--font-body);font-size:13px;color:var(--fg-body)}
+.vv-price{flex:0 0 auto;font-family:var(--font-body);font-size:13px;color:var(--fg-body);white-space:nowrap;font-variant-numeric:tabular-nums}
+.vv-price b{font-family:var(--font-sans);font-weight:800;font-size:15px;color:var(--fg-primary)}
+
+/* venue page */
+.vv-hero{position:relative;min-height:216px;padding:14px 16px 20px;display:flex;flex-direction:column;justify-content:space-between;gap:28px}
+.vv-hero .sq-iconbtn{background:var(--bg-surface);color:var(--fg-primary);border-radius:50%;width:44px;height:44px}
+.vv-hero-glyphs{display:flex;align-items:flex-end;gap:10px;padding:0 6px}
+.vv-glyph{width:76px;height:76px;border-radius:22px;display:grid;place-items:center}
+.vv-glyph.is-sm{width:48px;height:48px;border-radius:14px}
+.vv-tags{display:flex;flex-wrap:wrap;gap:8px}
+.vv-tag{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px 0 9px;border-radius:var(--r-pill);font-family:var(--font-sans);font-weight:700;font-size:12px;color:var(--fg-primary)}
+a.v1-infocard,button.v1-infocard{width:100%;border:none;text-align:left;text-decoration:none;cursor:pointer}
+.vv .v1-info-title{overflow-wrap:anywhere}
+.vv-updated{margin:18px 22px 0;font-family:var(--font-body);font-size:13px;color:var(--fg-body)}
+.vv-note{display:flex;gap:10px;align-items:flex-start;margin:0;font-family:var(--font-body);font-size:13.5px;line-height:1.5;color:var(--fg-body)}
+.vv-note .sq-icon{flex:0 0 auto;margin-top:1px}
+.vv-note.is-page{margin:16px 22px 0}
+.vv-games{display:flex;flex-direction:column;gap:12px;margin:0 22px}
+.vv-quiet{margin:0 22px;padding:16px;border-radius:14px;background:var(--bg-card);box-shadow:inset 0 0 0 1px var(--rule-hairline);font-family:var(--font-body);font-size:14px;line-height:1.5;color:var(--fg-body)}
+.vv-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:10px}
+.vv-two .hm-btn{padding:0 10px}
+.vv-previewbar{display:flex;align-items:center;gap:10px;padding:12px 22px;background:var(--bg-card);box-shadow:inset 0 -1px 0 var(--rule-hairline);font-family:var(--font-body);font-size:13.5px;color:var(--fg-body)}
+.vv-previewbar b{font-family:var(--font-sans);font-weight:800;color:var(--fg-primary)}
+
+/* picker + city sheets */
+.vv-sheetlist{display:flex;flex-direction:column;gap:8px}
+.vv-group{margin:6px 2px 0;font-family:var(--font-label);font-weight:600;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--fg-body)}
+.vv-pick{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:9px 12px;border:none;border-radius:14px;text-align:left;cursor:pointer;background:var(--bg-card);box-shadow:inset 0 0 0 1px var(--rule-hairline)}
+.vv-pick{color:var(--fg-body)}
+.vv-pick .vv-name{font-size:15px}
+.vv .v1-row-go{color:var(--fg-body)}
+.vv-pick .vv-body{gap:2px}
+.vv-pick .sq-icon{flex:0 0 auto}
+.vv-plainic{flex:0 0 auto;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--bg-input);box-shadow:inset 0 0 0 1px var(--rule-hairline);color:var(--fg-body)}
+.vv-cities{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vv-cityopt{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:0 14px;border:none;border-radius:14px;cursor:pointer;background:var(--bg-card);box-shadow:inset 0 0 0 1px var(--rule-hairline);font-weight:700;font-size:14px;color:var(--fg-primary)}
+.vv .vv-cityopt{font-family:var(--font-sans)}
+.vv-cityopt.is-sel{box-shadow:inset 0 0 0 2px var(--fg-primary)}
+.vv-cityopt.is-wide{grid-column:1/-1}
+
+/* owner */
+.vv-own{display:flex;flex-direction:column;gap:12px;padding:12px;border-radius:var(--r-card);background:var(--bg-card);box-shadow:inset 0 0 0 1px var(--rule-hairline)}
+.vv-own .vv-card{padding:0;background:none;box-shadow:none;cursor:default;border-radius:0}
+.vv-own-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vv-own-actions .hm-btn.is-sm{width:100%;height:44px}
+.vv-own-actions .hm-btn-outline{box-shadow:inset 0 0 0 1.5px var(--rule-hairline-strong)}
+.vv-addwrap{display:flex;flex-direction:column;gap:12px;margin-top:18px}
+.vv .hm-btn:disabled{color:var(--fg-body)}
+
+/* setup, on the sign-up screen style */
+.vv-setup{position:absolute;inset:0;display:flex;flex-direction:column;padding:64px 26px 30px;background:var(--bg-page)}
+.vv-setup h1{margin:0 0 6px;font-family:var(--font-sans);font-weight:800;font-size:34px;line-height:1.04;letter-spacing:-.02em;color:var(--fg-primary)}
+.vv-setup-sub{margin:0 0 24px;font-family:var(--font-body);font-size:15px;line-height:1.5;color:var(--fg-body)}
+.vv-setup .v1-form{padding:0;gap:18px}
+[data-theme="dark"] .vv .ph-tint-dark{color:var(--fg-primary)}
