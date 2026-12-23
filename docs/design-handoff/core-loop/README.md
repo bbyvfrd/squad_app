@@ -63,3 +63,7 @@ Out of scope here: `screens-venues.jsx` / `venues.css` (a later plan), and the a
 - Past cards are not dimmed as a whole (the design's 72% opacity takes their text under AA): the card fill goes, the title takes `--fg-body`, and only the sport chip and spots bar dim.
 - Home, Playing lists only pending and confirmed spots (as drawn). Not drawn: when every upcoming game was left or declined, the section keeps its "See all" with "No pending or confirmed spots." and no rows.
 - A game card shows a player no status beside "Cancelled", and a past card drops "Pending" for a request never answered.
+- Long links and words wrap anywhere on every screen and sheet, so a pasted map link never widens the phone.
+- Dates show the year when it is not the current year in Baku ("Wed 2 Jun 2027"), so a mistyped year is visible.
+- With players confirmed and nothing pending, a host reads "No pending requests." on game detail, Home rows, My games cards and Manage requests; "No requests yet" means only the organizer is in.
+- Not drawn: the error screen for the other app pages ("This screen didn't load"), and the error alert inside the account sheet when sign out fails ("You're still signed in").
