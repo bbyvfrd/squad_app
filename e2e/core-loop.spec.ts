@@ -1,5 +1,4 @@
 // e2e/core-loop.spec.ts
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   actOn,
@@ -12,6 +11,7 @@ import {
   setTheme,
   withUsers,
 } from "./helpers/booking";
+import { expectAccessible } from "./helpers/axe";
 
 // The action area on game detail is a group named by what it says.
 const status = (page: Page, text: RegExp) => page.getByRole("group", { name: text });
@@ -199,28 +199,29 @@ test("a cancelled game says so to its players", async ({ browser, baseURL }) => 
   });
 });
 
-async function expectAccessible(page: Page, screen: string) {
-  const results = await new AxeBuilder({ page }).analyze();
-  const serious = results.violations.filter(
-    (v) => v.impact === "serious" || v.impact === "critical",
-  );
-  expect.soft(serious, `${screen}: ${JSON.stringify(serious, null, 2)}`).toEqual([]);
-}
-
 test("every core loop screen passes axe in light and dark", async ({ browser, baseURL }) => {
-  test.slow(); // twenty four audits
+  test.slow(); // twenty six audits
   await withUsers(browser, baseURL, 2, async (organizer, player) => {
-    const soon = new Date(Date.now() + 5 * 60_000).toISOString();
-    const asked = await createGame(organizer, { startsAt: soon }); // the player's request is pending
-    const fresh = await createGame(organizer); // still to be requested
-    await requestSpot(player, asked.id);
-    const listed = (page: Page) => page.getByRole("link", { name: new RegExp(asked.title) });
-    const heading = (page: Page, name: string | RegExp) => page.getByRole("heading", { name });
-
     for (const page of [organizer, player]) {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.emulateMedia({ reducedMotion: "reduce" });
     }
+    // Home with nothing of one's own yet, before the player requests anything
+    for (const theme of ["light", "dark"] as const) {
+      await setTheme(player, theme);
+      await player.goto("/app");
+      await expect(player.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(player.getByRole("heading", { name: "No games yet" })).toBeVisible();
+      await expectAccessible(player, `${theme} empty /app`);
+    }
+
+    const asked = await createGame(organizer); // the player's request is pending
+    const fresh = await createGame(organizer); // still to be requested
+    await requestSpot(player, asked.id);
+    // Home links it twice when it is also among the soonest open games
+    const listed = (page: Page) =>
+      page.getByRole("link", { name: new RegExp(asked.title) }).first();
+    const heading = (page: Page, name: string | RegExp) => page.getByRole("heading", { name });
 
     for (const theme of ["light", "dark"] as const) {
       await setTheme(organizer, theme);

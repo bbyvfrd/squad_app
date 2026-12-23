@@ -663,6 +663,11 @@
   border-top: 1px solid var(--rule-hairline);
   background: var(--bg-page);
 }
+/* focus lands here after a booking write (detail-view.tsx) */
+.v1-action:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
 .v1-status {
   display: flex;
   align-items: center;

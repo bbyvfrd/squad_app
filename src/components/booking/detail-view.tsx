@@ -55,7 +55,9 @@ export function DetailView({
   const [refreshing, startRefresh] = useTransition();
   // the action area holds the new status, so a finished write lands there
   const actionRef = useRef<HTMLDivElement>(null);
-  const actionId = useId();
+  const statusId = useId();
+  // the two states with only a button have no status text to be named by
+  const hasStatus = state !== "request" && state !== "orgActive";
   const focusAfterWrite = useFocusAfterWrite(refreshing);
   const refresh = () => {
     focusAfterWrite(actionRef);
@@ -95,7 +97,7 @@ export function DetailView({
     case "pending":
       action = (
         <>
-          <div className="v1-status">
+          <div id={statusId} className="v1-status">
             <StatusBadge kind="viewer" status="pending" />
             <span>
               Waiting for <b>{organizer}</b> to respond
@@ -114,7 +116,7 @@ export function DetailView({
     case "confirmed":
       action = (
         <>
-          <div className="v1-status">
+          <div id={statusId} className="v1-status">
             <StatusBadge kind="viewer" status="confirmed" />
             <span>
               <b>You&apos;re in.</b> See you there.
@@ -128,7 +130,7 @@ export function DetailView({
       break;
     case "declined":
       action = (
-        <div className="v1-status">
+        <div id={statusId} className="v1-status">
           <StatusBadge kind="viewer" status="declined" />
           <span>{organizer} declined your request.</span>
         </div>
@@ -137,7 +139,7 @@ export function DetailView({
     case "cancelledByYou":
       action = (
         <>
-          <div className="v1-status">
+          <div id={statusId} className="v1-status">
             <StatusBadge kind="viewer" status="cancelled" />
             <span>You cancelled your request.</span>
           </div>
@@ -147,7 +149,7 @@ export function DetailView({
       break;
     case "removed":
       action = (
-        <div className="v1-status">
+        <div id={statusId} className="v1-status">
           <StatusBadge kind="viewer" status="removed" />
           <span>{organizer} removed you from this game.</span>
         </div>
@@ -157,7 +159,7 @@ export function DetailView({
       action = (
         <>
           <Button disabled>Request spot</Button>
-          <div className="v1-note">
+          <div id={statusId} className="v1-note">
             <Icon name="groups" size={16} />
             This game is full
           </div>
@@ -167,6 +169,7 @@ export function DetailView({
     case "gameCancelled":
       action = (
         <Banner
+          id={statusId}
           tone="error"
           icon="event_busy"
           title="This game was cancelled"
@@ -177,6 +180,7 @@ export function DetailView({
     case "started":
       action = (
         <Banner
+          id={statusId}
           tone="neutral"
           icon="schedule"
           title="This game has started"
@@ -194,6 +198,7 @@ export function DetailView({
     case "orgCancelled":
       action = (
         <Banner
+          id={statusId}
           tone="error"
           icon="event_busy"
           title="You cancelled this game"
@@ -204,6 +209,7 @@ export function DetailView({
     case "orgStarted":
       action = (
         <Banner
+          id={statusId}
           tone="neutral"
           icon="schedule"
           title="This game has started"
@@ -308,12 +314,12 @@ export function DetailView({
         </>
       )}
 
-      {/* named by its own content, so landing on it reads the new status */}
+      {/* named by the status text, so landing on it reads that and not the buttons */}
       <div
         ref={actionRef}
-        id={actionId}
         role="group"
-        aria-labelledby={actionId}
+        aria-labelledby={hasStatus ? statusId : undefined}
+        aria-label={hasStatus ? undefined : organizing ? "This game" : "Your spot"}
         tabIndex={-1}
         className="v1-action"
       >

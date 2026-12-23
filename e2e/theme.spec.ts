@@ -1,5 +1,4 @@
 // e2e/theme.spec.ts
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { authenticate } from "./helpers/auth";
 
@@ -37,17 +36,4 @@ test("toggle switches theme from the Account sheet", async ({ page, baseURL }) =
   // ThemeChoice is a Segmented: a radiogroup of role="radio" buttons.
   await page.getByRole("radio", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-});
-
-test("home has no serious a11y violations in either theme", async ({ page, baseURL }) => {
-  await authenticate(page, baseURL);
-  for (const theme of ["light", "dark"]) {
-    await page.addInitScript((t) => localStorage.setItem("theme", t as string), theme);
-    await page.goto("/app");
-    const results = await new AxeBuilder({ page }).analyze();
-    const serious = results.violations.filter(
-      (v) => v.impact === "serious" || v.impact === "critical",
-    );
-    expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
-  }
 });

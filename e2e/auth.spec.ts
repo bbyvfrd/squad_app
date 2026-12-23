@@ -3,8 +3,8 @@
 // Direction B). These routes are static (no DB), so they render under `pnpm start`
 // without Supabase. Mirrors the zero-serious/critical axe bar from theme.spec.ts;
 // the auth screens are light-only, so there is no theme loop here.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { expectAccessible } from "./helpers/axe";
 
 // Each route + a stable bit of copy that proves the screen rendered. `/boot` now
 // probes the session on mount and redirects immediately (anon → /welcome), so its
@@ -91,10 +91,6 @@ for (const path of ["/welcome", "/signup", "/signin", "/intent"]) {
     // (terra-600 at ~81% opacity = 3.63:1). Reduced motion only drops the animations.
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(path);
-    const results = await new AxeBuilder({ page }).analyze();
-    const serious = results.violations.filter(
-      (v) => v.impact === "serious" || v.impact === "critical",
-    );
-    expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
+    await expectAccessible(page, path);
   });
 }

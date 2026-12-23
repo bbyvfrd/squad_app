@@ -23,6 +23,3 @@ test("venue surface renders", async ({ page }) => {
   await page.goto("/venue");
   await expect(page.getByText("Venue owner surface")).toBeVisible();
 });
-
-// PLACEHOLDER (feature work): the full core loop signup -> create game -> request -> approve
-// is added here once those routes exist and a real preview deploy is available.
