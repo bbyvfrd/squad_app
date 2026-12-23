@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
+import { createUser } from "@/lib/booking/booking.fixtures";
 import { client, db } from "./client";
 import { newId } from "./id";
 import { clientProfiles, games, participations, sports } from "./schema";
@@ -36,17 +37,6 @@ async function asUserGrantedWrites<T>(
   }) as unknown as Promise<T>;
 }
 
-async function createAuthUser(displayName: string): Promise<string> {
-  const id = newId();
-  const email = `rls-${id}@example.com`;
-  await client`
-    insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
-    values ('00000000-0000-0000-0000-000000000000', ${id}, 'authenticated', 'authenticated',
-            ${email}, ${`{"full_name":"${displayName}","display_name":"${displayName}"}`}::jsonb, now(), now())
-  `;
-  return id;
-}
-
 async function footballId(): Promise<number> {
   const [row] = await db.select().from(sports).where(eq(sports.key, "football"));
   return row.id;
@@ -81,9 +71,9 @@ describe("Data API roles cannot write directly (migration 0007)", () => {
   // The booking rules (who may approve, capacity) live only in lib/booking, so any direct
   // write would skip them. The part_update policy alone lets a player edit their own row.
   it("stops a player approving their own request", async () => {
-    const organizer = await createAuthUser("Org");
+    const organizer = await createUser("Org");
     await db.insert(clientProfiles).values({ profileId: organizer });
-    const player = await createAuthUser("Player");
+    const player = await createUser("Player");
     await db.insert(clientProfiles).values({ profileId: player });
     const gameId = newId();
     await db.insert(games).values({
@@ -149,11 +139,11 @@ describe("Data API roles cannot write directly (migration 0007)", () => {
 
 describe("participations RLS: read isolation", () => {
   it("hides a participation from an unrelated player", async () => {
-    const organizer = await createAuthUser("Org");
+    const organizer = await createUser("Org");
     await db.insert(clientProfiles).values({ profileId: organizer });
-    const playerA = await createAuthUser("A");
+    const playerA = await createUser("A");
     await db.insert(clientProfiles).values({ profileId: playerA });
-    const playerB = await createAuthUser("B");
+    const playerB = await createUser("B");
     await db.insert(clientProfiles).values({ profileId: playerB });
 
     const gameId = newId();
@@ -184,7 +174,7 @@ describe("participations RLS: read isolation", () => {
 describe("client-role RLS: any client user can create and join games", () => {
   it("lets a client user (no role flags) create a game", async () => {
     const fid = await footballId();
-    const host = await createAuthUser("Host");
+    const host = await createUser("Host");
     await db.insert(clientProfiles).values({ profileId: host });
 
     const created = await asUserGrantedWrites(
@@ -200,7 +190,7 @@ describe("client-role RLS: any client user can create and join games", () => {
 
   it("lets a client user request a spot in an open game", async () => {
     const fid = await footballId();
-    const host = await createAuthUser("Host2");
+    const host = await createUser("Host2");
     await db.insert(clientProfiles).values({ profileId: host });
     const gameId = newId();
     await db.insert(games).values({
@@ -212,7 +202,7 @@ describe("client-role RLS: any client user can create and join games", () => {
       capacity: 8,
     });
 
-    const joiner = await createAuthUser("Joiner");
+    const joiner = await createUser("Joiner");
     await db.insert(clientProfiles).values({ profileId: joiner });
     const joined = await asUserGrantedWrites(
       joiner,
@@ -227,7 +217,7 @@ describe("client-role RLS: any client user can create and join games", () => {
 
   it("blocks a user without a client profile from creating a game", async () => {
     const fid = await footballId();
-    const outsider = await createAuthUser("Outsider");
+    const outsider = await createUser("Outsider");
     await expect(
       asUserGrantedWrites(
         outsider,
@@ -243,9 +233,9 @@ describe("client-role RLS: any client user can create and join games", () => {
 describe("client_sport_skills RLS: self-write, broad read", () => {
   it("lets a user write only their own skills but read others'", async () => {
     const sport = await footballId();
-    const a = await createAuthUser("A");
+    const a = await createUser("A");
     await db.insert(clientProfiles).values({ profileId: a });
-    const b = await createAuthUser("B");
+    const b = await createUser("B");
     await db.insert(clientProfiles).values({ profileId: b });
 
     // A can insert their own skill.

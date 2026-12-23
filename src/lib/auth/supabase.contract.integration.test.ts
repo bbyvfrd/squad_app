@@ -1,5 +1,6 @@
-import { describe } from "vitest";
+import { afterAll, describe } from "vitest";
 import { config } from "@/lib/config";
+import { client } from "@/lib/db/client";
 import { SupabaseAuthProvider } from "./supabase";
 import { runContract } from "./auth-contract";
 
@@ -13,7 +14,13 @@ import { runContract } from "./auth-contract";
 // lives in ./auth.contract.test.ts. Run via:
 //   pnpm dotenv -e .env.local -- pnpm test:integration \
 //     src/lib/auth/supabase.contract.integration.test.ts
-const emailBase = `contract-${Date.now()}@example.com`;
+const run = `contract-${Date.now()}`;
+const emailBase = `${run}@example.com`;
+
+afterAll(async () => {
+  await client`delete from auth.users where email like ${`${run}+%`}`;
+  await client.end();
+});
 
 describe("SupabaseAuthProvider (integration)", () => {
   runContract(

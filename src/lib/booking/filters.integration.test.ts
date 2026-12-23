@@ -2,11 +2,11 @@
 // What narrows the open games, in the list and in its counts (discovery spec, "Reading
 // games").
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq, gte, lt } from "drizzle-orm";
 vi.mock("server-only", () => ({}));
 
 import { client, db } from "@/lib/db/client";
-import { cities, venues } from "@/lib/db/schema";
+import { cities, games, venues } from "@/lib/db/schema";
 import { createOwner, insertVenue } from "@/lib/venues/venues.fixtures";
 import { createUser, gameInput } from "./booking.fixtures";
 import { cancelGame, createGame } from "./games";
@@ -18,18 +18,24 @@ afterAll(async () => {
   await client.end();
 });
 
-// The database is shared and keeps its rows, so each test lives in its own two weeks,
-// decades away, and counts without a day are kept to its own venue.
+// The database is shared, so each test lives in its own two weeks, a century away and free of
+// games, whoever left them. A count without a day is kept to a venue of its own, or a word.
 const DAY_MS = 24 * 3_600_000;
-const farDay = () => {
-  const start = Date.parse("2030-01-01") + Math.floor(Math.random() * 20_000) * DAY_MS;
-  return (offset: number) => new Date(start + offset * DAY_MS).toISOString().slice(0, 10);
+const freeDays = async () => {
+  for (;;) {
+    const start = Date.parse("2100-01-01") + Math.floor(Math.random() * 20_000) * DAY_MS;
+    const from = new Date(start - 2 * DAY_MS);
+    const to = new Date(start + 16 * DAY_MS);
+    const taken = await db.$count(games, and(gte(games.startsAt, from), lt(games.startsAt, to)));
+    if (taken > 0) continue;
+    return (offset: number) => new Date(start + offset * DAY_MS).toISOString().slice(0, 10);
+  }
 };
 const baku = (day: string, time: string) => new Date(`${day}T${time}:00+04:00`);
 
 async function setUp() {
   const org = await createUser("Filter Organizer");
-  const day = farDay();
+  const day = await freeDays();
   const now = baku(day(0), "10:00");
   const game = async (startsAt: Date, over: Partial<CreateGameInput> = {}) =>
     (
@@ -159,7 +165,7 @@ describe("open games by search text", () => {
   it("leaves out games that started or were cancelled, and never finds the organizer", async () => {
     const w = word();
     const org = await createUser(`Person ${w}`);
-    const day = farDay();
+    const day = await freeDays();
     const now = baku(day(1), "12:00");
     const at = async (time: string) =>
       (
