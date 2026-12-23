@@ -99,6 +99,112 @@ describe("open games by city", () => {
   });
 });
 
+describe("open games by search text", () => {
+  // Every row here has its own word, so rows of other runs stay out.
+  const word = () => `w${crypto.randomUUID().slice(0, 8)}`;
+
+  it("finds a title or a typed place, typed without marks and in any case", async () => {
+    const { day, game, list } = await setUp();
+    const w = word();
+    const titled = await game(baku(day(1), "18:00"), { title: `Gənclik ${w} oyunu` });
+    const placed = await game(baku(day(1), "19:00"), { locationText: `GƏNCLİK ${w} parkı` });
+    await game(baku(day(1), "20:00"), { title: `Other ${w}` });
+
+    expect(await list({ q: `genclik ${w}` })).toEqual([titled, placed]);
+    expect(await list({ q: `GƏNCLİK ${w.toUpperCase()}` })).toEqual([titled, placed]);
+    expect(await list({ q: `${w} parki` })).toEqual([placed]);
+  });
+
+  it("finds a letter stored as a base and a mark", async () => {
+    const { day, game, list } = await setUp();
+    const w = word();
+    const id = await game(baku(day(1), "18:00"), { title: `${w} go\u0308y go\u0308l` });
+    expect(await list({ q: `${w} g\u00f6y gol` })).toEqual([id]);
+  });
+
+  it("goes by a listed venue's current name and address, then by the saved ones once it is removed", async () => {
+    const { day, game, list } = await setUp();
+    const [oldName, oldStreet, newName, newStreet] = [word(), word(), word(), word()];
+    const venueId = await insertVenue(await createOwner(), {
+      name: `${oldName} Park`,
+      address: `1 ${oldStreet} Street`,
+    });
+    const id = await game(baku(day(1), "19:00"), { venueId });
+    expect(await list({ q: oldName })).toEqual([id]);
+    expect(await list({ q: oldStreet })).toEqual([id]);
+
+    await db
+      .update(venues)
+      .set({ name: `${newName} Arena`, address: `2 ${newStreet} Street` })
+      .where(eq(venues.id, venueId));
+    expect(await list({ q: newName })).toEqual([id]);
+    expect(await list({ q: newStreet })).toEqual([id]);
+    expect(await list({ q: oldName })).toEqual([]);
+    expect(await list({ q: oldStreet })).toEqual([]);
+
+    await db.update(venues).set({ deletedAt: new Date() }).where(eq(venues.id, venueId));
+    expect(await list({ q: newName })).toEqual([]);
+    expect(await list({ q: oldName })).toEqual([id]);
+  });
+
+  it("takes wildcards as plain characters", async () => {
+    const { day, game, list } = await setUp();
+    const w = word();
+    const id = await game(baku(day(1), "18:00"), { title: `${w} 100%_sure` });
+    expect(await list({ q: `${w} 100%_` })).toEqual([id]);
+    expect(await list({ q: `${w}%sure` })).toEqual([]);
+  });
+
+  it("leaves out games that started or were cancelled, and never finds the organizer", async () => {
+    const w = word();
+    const org = await createUser(`Person ${w}`);
+    const day = farDay();
+    const now = baku(day(1), "12:00");
+    const at = async (time: string) =>
+      (
+        await createGame(
+          org,
+          gameInput({ title: `Game ${w}`, startsAt: baku(day(1), time).toISOString() }),
+          undefined,
+          baku(day(0), "12:00"),
+        )
+      ).id;
+    await at("11:00");
+    await cancelGame(org, await at("13:00"));
+    const next = await at("14:00");
+    const list = async (q: string) => (await listOpenGames(org, { q }, now)).items.map((g) => g.id);
+    expect(await list(w)).toEqual([next]);
+    expect(await list(`Person ${w}`)).toEqual([]);
+  });
+
+  it("works with the other filters and a limit, and pages and counts the same games", async () => {
+    const { org, day, now, game, list, counts } = await setUp();
+    const w = word();
+    const ids: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      ids.push(await game(baku(day(1 + (i % 2)), `1${i % 10}:0${i % 7}`), { title: `${w} ${i}` }));
+    }
+    const padel = await game(baku(day(3), "10:00"), { title: `${w} padel`, sport: "padel" });
+    expect(await list({ q: w, sport: "padel" })).toEqual([padel]);
+    expect((await counts({ q: w, sport: "padel" })).total).toBe(1);
+    expect((await counts({ q: w })).total).toBe(13);
+    expect((await counts({ q: w, day: day(1) })).total).toBe(6);
+
+    const found: string[] = [];
+    let cursor: string | undefined;
+    const sizes: number[] = [];
+    do {
+      const page = await listOpenGames(org, { q: w, limit: 5, cursor }, now);
+      found.push(...page.items.map((g) => g.id));
+      sizes.push(page.items.length);
+      cursor = page.nextCursor ?? undefined;
+    } while (cursor);
+    expect(sizes).toEqual([5, 5, 3]);
+    expect(new Set(found)).toEqual(new Set([...ids, padel]));
+    expect(found).toEqual(await list({ q: w }));
+  });
+});
+
 describe("countOpenGames", () => {
   it("gives a total, and a number for each of the 14 days whatever day is chosen", async () => {
     const { org, day, game, list, counts } = await setUp();

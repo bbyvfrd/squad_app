@@ -3,15 +3,11 @@
 // controls above it read the URL the same way.
 import { sportParamSchema } from "@/lib/booking/schemas";
 import type { SportKey } from "@/lib/booking/types";
+import { searchText } from "@/lib/search/text";
 import { listHref, oneParam } from "@/lib/ui/list-url";
-import { listVenuesQuerySchema } from "./schemas";
 import type { City } from "./types";
 
 export type VenueFilterValues = { sport?: SportKey; city?: City; q?: string };
-
-// Trimmed, or undefined when it is blank or can't be searched for.
-export const searchText = (text: string | undefined): string | undefined =>
-  listVenuesQuerySchema.shape.q.safeParse(text).data;
 
 // An unknown or repeated value counts as no filter.
 export function readVenueFilters(params: URLSearchParams, cities: City[]): VenueFilterValues {

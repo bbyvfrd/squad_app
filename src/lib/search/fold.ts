@@ -1,5 +1,5 @@
-// src/lib/venues/search.ts
-// Search folding (venues spec §7): "genclik" finds "Gənclik". Pure. A SQL
+// src/lib/search/fold.ts
+// Search folding, for venues and games: "genclik" finds "Gənclik". Pure. A SQL
 // search has to fold the same letters, before lower(), or the two sides won't meet.
 export const FOLD_FROM = "əƏıIİöÖüÜçÇşŞğĞ";
 export const FOLD_TO = "eeiiioouuccssgg";

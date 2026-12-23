@@ -1,11 +1,13 @@
 // src/lib/booking/schemas.ts
 // Request validation at the /api/v1 boundary (spec §5). Pure: the create form reuses it.
 import { z } from "zod";
+import { searchSchema } from "@/lib/search/text";
 import {
   CAPACITY_MAX,
   CAPACITY_MIN,
   LOCATION_MAX,
   NOTES_MAX,
+  PAGE_SIZE,
   SKILL_LEVELS,
   SPORT_KEYS,
   TITLE_MAX,
@@ -69,9 +71,17 @@ export const gameFiltersSchema = z.object({
   venue: idSchema.optional(),
   city: z.string().trim().min(1).max(40).refine(noNul).optional(), // a city key
   day: day.optional(),
+  q: searchSchema,
 });
 export type GameFilters = z.output<typeof gameFiltersSchema>;
+// How many items one page of a list holds, as a query string has it.
+export const limitSchema = z
+  .string()
+  .regex(/^\d{1,2}$/)
+  .transform(Number)
+  .pipe(z.number().min(1).max(PAGE_SIZE));
 export const listGamesQuerySchema = gameFiltersSchema.extend({
+  limit: limitSchema.optional(),
   cursor: z.string().min(1).max(200).optional(),
 });
 export const myGamesQuerySchema = z.object({
