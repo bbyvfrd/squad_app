@@ -1,7 +1,7 @@
 // e2e/auth.spec.ts
 // Smoke + axe gate for the Plan 07 auth/first-run screens (app/(auth)/, light-only
 // Direction B). These routes are static (no DB), so they render under `pnpm start`
-// without Supabase. Mirrors the zero-serious/critical axe bar from theme.spec.ts;
+// without Supabase. Uses the zero-serious/critical axe bar in helpers/axe.ts;
 // the auth screens are light-only, so there is no theme loop here.
 import { expect, test } from "@playwright/test";
 import { expectAccessible } from "./helpers/axe";
@@ -81,7 +81,7 @@ test("intent CTA is reachable by scrolling on a short mobile viewport", async ({
   await expect(continueBtn).toBeInViewport();
 });
 
-// Same zero-serious/critical contract as the /app proof page (theme.spec.ts), run on
+// The zero-serious/critical bar from helpers/axe.ts, run on
 // the four content-heavy auth screens. Light-only, so no theme loop. /boot is excluded
 // (it self-redirects); /verify is covered by the render smoke above.
 for (const path of ["/welcome", "/signup", "/signin", "/intent"]) {

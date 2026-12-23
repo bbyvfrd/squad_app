@@ -2,6 +2,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   actOn,
+  api,
   createGame,
   expectColors,
   expectStatus,
@@ -215,54 +216,63 @@ test("every core loop screen passes axe in light and dark", async ({ browser, ba
       await expectAccessible(player, `${theme} empty /app`);
     }
 
-    const asked = await createGame(organizer); // the player's request is pending
+    // the player's request is pending. It starts in minutes, so it is among the two
+    // "Open games soon" as well as under one's own games: Home links it twice
+    const startsAt = new Date(Date.now() + 10 * 60_000).toISOString();
+    const asked = await createGame(organizer, { startsAt });
     const fresh = await createGame(organizer); // still to be requested
     await requestSpot(player, asked.id);
-    // Home links it twice when it is also among the soonest open games
     const listed = (page: Page) =>
       page.getByRole("link", { name: new RegExp(asked.title) }).first();
     const heading = (page: Page, name: string | RegExp) => page.getByRole("heading", { name });
 
-    for (const theme of ["light", "dark"] as const) {
-      await setTheme(organizer, theme);
-      await setTheme(player, theme);
-      // goto, wait for something only the loaded screen has, audit
-      const audit = async (page: Page, path: string, ready: Locator, name = path) => {
-        await page.goto(path);
-        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-        await expect(ready).toBeVisible();
-        await expectAccessible(page, `${theme} ${name}`);
-      };
+    try {
+      for (const theme of ["light", "dark"] as const) {
+        await setTheme(organizer, theme);
+        await setTheme(player, theme);
+        // goto, wait for something only the loaded screen has, audit
+        const audit = async (page: Page, path: string, ready: Locator, name = path) => {
+          await page.goto(path);
+          await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+          await expect(ready).toBeVisible();
+          await expectAccessible(page, `${theme} ${name}`);
+        };
 
-      await audit(organizer, "/app", listed(organizer));
-      await audit(organizer, "/app/games", heading(organizer, /open game/i));
-      await audit(organizer, "/app/games/new", button(organizer, "Create game"));
-      await audit(organizer, asked.url, heading(organizer, asked.title), "organizer detail");
-      await audit(organizer, "/app/my-games?role=hosting", listed(organizer));
-      await audit(player, "/app/my-games?role=playing", listed(player));
+        await audit(organizer, "/app", listed(organizer));
+        await expect(organizer.getByRole("link", { name: new RegExp(asked.title) })).toHaveCount(2);
+        await audit(organizer, "/app/games", heading(organizer, /open game/i));
+        await audit(organizer, "/app/games/new", button(organizer, "Create game"));
+        await audit(organizer, asked.url, heading(organizer, asked.title), "organizer detail");
+        await audit(organizer, "/app/my-games?role=hosting", listed(organizer));
+        await audit(player, "/app/my-games?role=playing", listed(player));
 
-      await audit(organizer, `${asked.url}/requests`, button(organizer, /^Approve /));
-      if (theme === "dark") {
-        await expectColors(button(organizer, /^Approve /), "--fg-primary", "--bg-page");
+        await audit(organizer, `${asked.url}/requests`, button(organizer, /^Approve /));
+        if (theme === "dark") {
+          await expectColors(button(organizer, /^Approve /), "--fg-primary", "--bg-page");
+        }
+
+        await audit(player, asked.url, button(player, "Cancel request"), "player detail");
+        if (theme === "dark") {
+          const ink = await tokenColor(player, "--fg-primary");
+          await expect(button(player, "Cancel request")).toHaveCSS("color", ink);
+        }
+        await button(player, "Cancel request").click();
+        await expect(inDialog(player, "Keep request")).toBeVisible();
+        await expectAccessible(player, `${theme} confirm sheet`);
+
+        // skipping saves no level, so both steps show again in the next theme
+        await audit(player, fresh.url, button(player, "Request spot"), "player detail, no request");
+        await button(player, "Request spot").click();
+        await expect(button(player, "Skip for now")).toBeVisible();
+        await expectAccessible(player, `${theme} level sheet`);
+        await button(player, "Skip for now").click();
+        await expect(button(player, "Send request")).toBeVisible();
+        await expectAccessible(player, `${theme} request sheet`);
       }
-
-      await audit(player, asked.url, button(player, "Cancel request"), "player detail");
-      if (theme === "dark") {
-        const ink = await tokenColor(player, "--fg-primary");
-        await expect(button(player, "Cancel request")).toHaveCSS("color", ink);
-      }
-      await button(player, "Cancel request").click();
-      await expect(inDialog(player, "Keep request")).toBeVisible();
-      await expectAccessible(player, `${theme} confirm sheet`);
-
-      // skipping saves no level, so both steps show again in the next theme
-      await audit(player, fresh.url, button(player, "Request spot"), "player detail, no request");
-      await button(player, "Request spot").click();
-      await expect(button(player, "Skip for now")).toBeVisible();
-      await expectAccessible(player, `${theme} level sheet`);
-      await button(player, "Skip for now").click();
-      await expect(button(player, "Send request")).toBeVisible();
-      await expectAccessible(player, `${theme} request sheet`);
+    } finally {
+      // a game left starting soon would take an "Open games soon" place from the next run
+      const path = `/api/v1/games/${asked.id}`;
+      await api(organizer, "PATCH", path, { action: "cancel" }).catch(() => {});
     }
   });
 });
