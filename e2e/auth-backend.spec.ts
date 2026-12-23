@@ -81,3 +81,27 @@ test("bad credentials show an inline error and stay on /signin", async ({ page }
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(page).toHaveURL(/\/signin$/);
 });
+
+test("looking at venue setup changes nothing, and a player stays on the player side", async ({
+  page,
+}) => {
+  await page.goto("/signup");
+  await page.getByLabel("Full name").fill("E2E Undecided");
+  await page.getByLabel("Email").fill(freshEmail());
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: /create account/i }).click();
+  await expect(page).toHaveURL(/\/intent$/);
+
+  await page.getByRole("link", { name: /own or run a venue/i }).click();
+  await expect(page.getByRole("heading", { name: "Set up your venue account" })).toBeVisible();
+  // still undecided, so the owner's pages lead back to setup
+  await page.goto("/venue");
+  await expect(page).toHaveURL(/\/venue\/setup$/);
+
+  await page.goto("/intent");
+  await page.getByRole("button", { name: /continue/i }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.goto("/venue/setup");
+  await expect(page).toHaveURL(/\/app$/);
+});

@@ -17,9 +17,7 @@ test("client surface renders Home", async ({ page, baseURL }) => {
   await expect(page.getByRole("link", { name: /create game/i }).first()).toBeVisible();
 });
 
-// /venue is a separate surface with venue auth deferred, so the proxy passes it through
-// unguarded — no session needed here.
-test("venue surface renders", async ({ page }) => {
+test("a signed-out visitor to /venue is asked to sign in", async ({ page }) => {
   await page.goto("/venue");
-  await expect(page.getByText("Venue owner surface")).toBeVisible();
+  await expect(page).toHaveURL(/\/signin\?next=%2Fvenue$/);
 });

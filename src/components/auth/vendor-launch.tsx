@@ -1,11 +1,11 @@
+import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 
-// Cross-app entry point — venue owners use a SEPARATE app, so this is a launch
-// row, not a selectable role (see the venue-app scope rule). Reserved link target
-// (`/venue` placeholder for now). stadium 26px → nearest 24; open_in_new 20px → 20.
-export function VendorLaunch({ href = "/venue" }: { href?: string }) {
+// The one way to become a venue owner (venues spec V2). A launch row, not a selectable
+// role: an account is a player or a venue. Opening setup changes nothing by itself.
+export function VendorLaunch() {
   return (
-    <a className="role-vendor" href={href}>
+    <Link className="role-vendor" href="/venue/setup">
       <span className="rv-ic">
         <Icon name="stadium" size={24} />
       </span>
@@ -14,12 +14,12 @@ export function VendorLaunch({ href = "/venue" }: { href?: string }) {
           Own or run a venue?
         </span>
         <span className="rv-sub" style={{ display: "block" }}>
-          List pitches in the SQUAD Venues app
+          Set up a venue account and list it
         </span>
       </span>
       <span className="rv-go">
-        <Icon name="open_in_new" size={20} />
+        <Icon name="chevron_right" size={24} />
       </span>
-    </a>
+    </Link>
   );
 }

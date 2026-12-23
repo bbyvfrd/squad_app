@@ -32,6 +32,13 @@ describe("IntentPage", () => {
     expect(chip).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("offers venue owners their own way in", () => {
+    render(<IntentPage />);
+    const link = screen.getByRole("link", { name: /own or run a venue\?/i });
+    expect(link).toHaveAttribute("href", "/venue/setup");
+    expect(link).toHaveTextContent("Set up a venue account and list it");
+  });
+
   it("pushes /app when Continue is clicked", () => {
     render(<IntentPage />);
     fireEvent.click(screen.getByRole("button", { name: /continue/i }));

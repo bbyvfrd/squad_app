@@ -3,12 +3,13 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
+import { homeFor } from "@/lib/auth/routing";
 
 // Boot / splash (artboard 01). Ports `B_Boot`: a centered stacked logo with the
 // clay drop-shadow, an indeterminate `.boot-mat` shuttle, and the "Warming up the
 // pitch" eyebrow. The phone-frame wrapper is dropped — the `(auth)` layout owns the
 // mobile column and the warm-linen surface. The single cold-start decision: probe
-// the session and replace() to /app (authed) or /welcome (anon). On any probe
+// the session and replace() to the account's own home (authed) or /welcome (anon). On any probe
 // failure we fall to /welcome — boot must never strand the user on the splash.
 export default function BootPage() {
   const router = useRouter();
@@ -19,7 +20,7 @@ export default function BootPage() {
       .session()
       .then((user) => {
         if (cancelled) return;
-        router.replace(user ? "/app" : "/welcome");
+        router.replace(user ? homeFor(user.accountType) : "/welcome");
       })
       .catch(() => {
         if (!cancelled) router.replace("/welcome");
