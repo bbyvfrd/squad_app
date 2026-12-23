@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+vi.mock("@/lib/auth/account", () => ({ getAccountType: vi.fn() }));
 vi.mock("@/lib/auth/session", () => ({ getCurrentUser: vi.fn() }));
 
+import { getAccountType } from "@/lib/auth/account";
 import { getCurrentUser } from "@/lib/auth/session";
 import { GET } from "./route";
 
@@ -12,11 +14,14 @@ function req(): Request {
 describe("GET /api/v1/auth/session", () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it("returns 200 and { user } when a session resolves", async () => {
+  it("returns 200 and the user with their account type when a session resolves", async () => {
     vi.mocked(getCurrentUser).mockResolvedValue({ id: "u1", email: "a@example.com" });
+    vi.mocked(getAccountType).mockResolvedValue(null);
     const res = await GET(req());
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({ user: { id: "u1", email: "a@example.com" } });
+    await expect(res.json()).resolves.toEqual({
+      user: { id: "u1", email: "a@example.com", accountType: null },
+    });
   });
 
   it("returns 200 and { user: null } when anonymous (a status probe, not a 401)", async () => {
@@ -24,6 +29,7 @@ describe("GET /api/v1/auth/session", () => {
     const res = await GET(req());
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({ user: null });
+    expect(getAccountType).not.toHaveBeenCalled();
   });
 
   it("forwards the request to getCurrentUser (so the Bearer transport works)", async () => {

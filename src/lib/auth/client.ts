@@ -3,7 +3,9 @@
 // Every mutation carries x-squad-csrf:"1" (the custom-header half of the CSRF
 // gate, §7) and same-origin credentials so the httpOnly session cookie rides along.
 
-export type AuthUser = { id: string; email: string };
+import type { AuthUser, SessionUser } from "./types";
+
+export type { AccountType, AuthUser, SessionUser } from "./types";
 
 export class AuthClientError extends Error {
   constructor(
@@ -47,19 +49,19 @@ export const authClient = {
     const { user } = await post<{ user: AuthUser }>("/api/v1/auth/signup", input);
     return user;
   },
-  async signIn(input: SignInInput): Promise<AuthUser> {
-    const { user } = await post<{ user: AuthUser }>("/api/v1/auth/signin", input);
+  async signIn(input: SignInInput): Promise<SessionUser> {
+    const { user } = await post<{ user: SessionUser }>("/api/v1/auth/signin", input);
     return user;
   },
   async signOut(): Promise<void> {
     await post<{ ok: true }>("/api/v1/auth/signout", {});
   },
-  async session(): Promise<AuthUser | null> {
+  async session(): Promise<SessionUser | null> {
     const res = await fetch("/api/v1/auth/session", {
       method: "GET",
       credentials: "same-origin",
     });
-    const { user } = await parse<{ user: AuthUser | null }>(res);
+    const { user } = await parse<{ user: SessionUser | null }>(res);
     return user;
   },
 };

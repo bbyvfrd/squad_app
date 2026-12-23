@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getAccountType } from "@/lib/auth/account";
 import { assertBrowserMutation } from "@/lib/auth/csrf";
 import { AuthError } from "@/lib/auth/errors";
 import { toErrorResponse } from "@/lib/auth/http";
@@ -15,7 +16,8 @@ export async function POST(req: Request) {
     const parsed = signinSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) throw new AuthError("INVALID_INPUT", 400);
     const user = await signInWeb(parsed.data);
-    return NextResponse.json({ user }, { status: 200 });
+    const accountType = await getAccountType(user.id);
+    return NextResponse.json({ user: { ...user, accountType } }, { status: 200 });
   } catch (err) {
     // Logs only { code, requestId } via toErrorResponse → logAuthError (§3); the
     // raw error/req/body is never logged.

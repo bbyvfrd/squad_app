@@ -2,8 +2,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { AuthError } from "@/lib/auth/errors";
 
 vi.mock("@/lib/auth/web-session", () => ({ signInWeb: vi.fn() }));
+vi.mock("@/lib/auth/account", () => ({ getAccountType: vi.fn() }));
 vi.mock("@/lib/auth/csrf", () => ({ assertBrowserMutation: vi.fn() }));
 
+import { getAccountType } from "@/lib/auth/account";
 import { signInWeb } from "@/lib/auth/web-session";
 import { assertBrowserMutation } from "@/lib/auth/csrf";
 import { POST } from "./route";
@@ -21,11 +23,15 @@ const VALID = { email: "a@example.com", password: "password1", remember: true };
 describe("POST /api/v1/auth/signin", () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it("returns 200 and { user } on success and passes remember through", async () => {
+  it("returns 200 and the user with their account type and passes remember through", async () => {
     vi.mocked(signInWeb).mockResolvedValue({ id: "u1", email: "a@example.com" });
+    vi.mocked(getAccountType).mockResolvedValue("venue");
     const res = await POST(req(VALID));
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({ user: { id: "u1", email: "a@example.com" } });
+    await expect(res.json()).resolves.toEqual({
+      user: { id: "u1", email: "a@example.com", accountType: "venue" },
+    });
+    expect(getAccountType).toHaveBeenCalledWith("u1");
     expect(signInWeb).toHaveBeenCalledWith({
       email: "a@example.com",
       password: "password1",

@@ -3,6 +3,12 @@ export type AuthUser = {
   email: string;
 };
 
+// What the account is for: playing and organizing, or listing venues. Never both.
+export type AccountType = "player" | "venue";
+
+// The user a client gets back, so it can pick the right home without a second call.
+export type SessionUser = AuthUser & { accountType: AccountType | null }; // null = undecided
+
 export type SignUpMeta = {
   fullName: string;
   displayName?: string | null;

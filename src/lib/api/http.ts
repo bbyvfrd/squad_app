@@ -8,6 +8,7 @@ import { idSchema } from "@/lib/booking/schemas";
 const AUTH_MESSAGES: Record<string, string> = {
   UNAUTHORIZED: "Sign in to continue.",
   CSRF: "Request blocked.",
+  WRONG_ACCOUNT_TYPE: "This account can't do that.",
 };
 const UNEXPECTED = "Something went wrong. Try again.";
 

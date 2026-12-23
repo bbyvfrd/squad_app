@@ -19,6 +19,13 @@ describe("toApiErrorResponse", () => {
       error: { code: "UNAUTHORIZED", message: "Sign in to continue." },
     });
   });
+  it("says when an account is the wrong type", async () => {
+    const res = toApiErrorResponse(new AuthError("WRONG_ACCOUNT_TYPE", 403));
+    expect(res.status).toBe(403);
+    await expect(res.json()).resolves.toEqual({
+      error: { code: "WRONG_ACCOUNT_TYPE", message: "This account can't do that." },
+    });
+  });
   it("hides anything else behind UNEXPECTED and logs only the code", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const res = toApiErrorResponse(new Error("postgres://user:secret@host"));
