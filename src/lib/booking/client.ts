@@ -1,8 +1,7 @@
 // src/lib/booking/client.ts
 // Browser-safe booking client: the only lib/booking module client components call for
-// writes. It speaks to OUR /api/v1 over fetch, sending x-squad-csrf and same-origin
-// credentials (the httpOnly session cookie rides along). Never imports lib/db.
-import { uuidv7 } from "uuidv7";
+// writes. The fetch plumbing is in lib/api/client.ts. Never imports lib/db.
+import { send } from "@/lib/api/client";
 import type { CreateGameBody } from "./schemas";
 import type {
   Actor,
@@ -12,73 +11,12 @@ import type {
   SportKey,
 } from "./types";
 
-const FALLBACK = "Something went wrong. Try again.";
-
-export class BookingClientError extends Error {
-  constructor(
-    public readonly code: string,
-    public readonly status: number,
-    message: string,
-  ) {
-    super(message);
-    this.name = "BookingClientError";
-  }
-}
-
-// The toast or alert copy for a failed write. Anything that is not our envelope (an
-// offline fetch rejects with a TypeError) gets the generic line.
-export const bookingErrorMessage = (err: unknown): string =>
-  err instanceof BookingClientError ? err.message : FALLBACK;
-
-// Runs a write and says what the screen should do next: the error line to show, if any,
-// and whether to router.refresh(). Refresh only when the server answered (success, or
-// an error envelope, so the page may be stale). With the network down a refresh turns
-// into a hard navigation, which loses the message and the app.
-export async function attemptWrite(
-  write: () => Promise<unknown>,
-): Promise<{ error: string | null; refresh: boolean }> {
-  try {
-    await write();
-    return { error: null, refresh: true };
-  } catch (err) {
-    return { error: bookingErrorMessage(err), refresh: err instanceof BookingClientError };
-  }
-}
-
-// The Idempotency-Key for one create, kept across its retries. uuidv7 needs only
-// crypto.getRandomValues; crypto.randomUUID is missing over plain http.
-export const newIdempotencyKey = (): string => uuidv7();
-
-// Every route answers with one object under one key. A 2xx without it did not come from
-// our server (a captive portal's page, say), so it fails like no answer at all: a plain
-// Error, which gets the generic line and no refresh.
-async function send<T>(
-  method: "POST" | "PATCH" | "PUT",
-  path: string,
-  body: unknown,
-  key: string,
-  headers?: Record<string, string>,
-): Promise<{ result: T; status: number }> {
-  const res = await fetch(path, {
-    method,
-    credentials: "same-origin",
-    headers: { "content-type": "application/json", "x-squad-csrf": "1", ...headers },
-    body: JSON.stringify(body),
-  });
-  const data = (await res.json().catch(() => null)) as
-    | ({ error?: { code?: string; message?: string } } & Record<string, unknown>)
-    | null;
-  if (!res.ok) {
-    throw new BookingClientError(
-      data?.error?.code ?? "UNEXPECTED",
-      res.status,
-      data?.error?.message ?? FALLBACK,
-    );
-  }
-  const result = data?.[key];
-  if (typeof result !== "object" || result === null) throw new Error("Unexpected response");
-  return { result: result as T, status: res.status };
-}
+export {
+  ApiClientError as BookingClientError,
+  apiErrorMessage as bookingErrorMessage,
+  attemptWrite,
+  newIdempotencyKey,
+} from "@/lib/api/client";
 
 export const bookingClient = {
   // `replayed`: this key had already made the game (the server answers 200, not 201).

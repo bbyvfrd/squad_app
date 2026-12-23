@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { isAuthError } from "@/lib/auth/errors";
 import { BOOKING_ERRORS, BookingError, isBookingError } from "@/lib/booking/errors";
 import { idSchema } from "@/lib/booking/schemas";
+import { isVenueError, VENUE_ERRORS } from "@/lib/venues/errors";
 
 const AUTH_MESSAGES: Record<string, string> = {
   UNAUTHORIZED: "Sign in to continue.",
@@ -20,6 +21,10 @@ export function toApiErrorResponse(err: unknown, req?: Request): NextResponse {
     code = err.code;
     status = err.status;
     message = BOOKING_ERRORS[err.code].message;
+  } else if (isVenueError(err)) {
+    code = err.code;
+    status = err.status;
+    message = VENUE_ERRORS[err.code].message;
   } else if (isAuthError(err)) {
     code = err.code;
     status = err.status;
@@ -50,8 +55,12 @@ export async function readJson(req: Request): Promise<unknown> {
   return req.json().catch(() => null);
 }
 
-export async function routeId(params: Promise<{ id: string }>): Promise<string> {
+// `notFound` makes the error for a malformed id, so each resource answers in its own words.
+export async function routeId(
+  params: Promise<{ id: string }>,
+  notFound: () => Error = () => new BookingError("NOT_FOUND"),
+): Promise<string> {
   const { id } = await params;
-  if (!idSchema.safeParse(id).success) throw new BookingError("NOT_FOUND");
+  if (!idSchema.safeParse(id).success) throw notFound();
   return id;
 }

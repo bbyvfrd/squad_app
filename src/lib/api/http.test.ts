@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { AuthError } from "@/lib/auth/errors";
 import { BookingError } from "@/lib/booking/errors";
+import { VenueError } from "@/lib/venues/errors";
 import { mutationContext, routeId, toApiErrorResponse } from "./http";
 
 describe("toApiErrorResponse", () => {
@@ -10,6 +11,13 @@ describe("toApiErrorResponse", () => {
     expect(res.status).toBe(409);
     await expect(res.json()).resolves.toEqual({
       error: { code: "GAME_FULL", message: "This game is full." },
+    });
+  });
+  it("maps venue errors", async () => {
+    const res = toApiErrorResponse(new VenueError("VENUE_LIMIT"));
+    expect(res.status).toBe(409);
+    await expect(res.json()).resolves.toEqual({
+      error: { code: "VENUE_LIMIT", message: "You can list up to 10 venues." },
     });
   });
   it("maps auth errors", async () => {
@@ -86,5 +94,11 @@ describe("routeId", () => {
     await expect(routeId(Promise.resolve({ id: "not-a-uuid" }))).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
+  });
+  it("can throw another module's NOT_FOUND", async () => {
+    const venueGone = () => new VenueError("NOT_FOUND");
+    await expect(routeId(Promise.resolve({ id: "nope" }), venueGone)).rejects.toBeInstanceOf(
+      VenueError,
+    );
   });
 });
