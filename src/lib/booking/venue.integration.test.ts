@@ -6,12 +6,12 @@ vi.mock("server-only", () => ({}));
 
 import { client, db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
-import { cities, games, participations, venues } from "@/lib/db/schema";
+import { cities, games, participations, profiles, venues } from "@/lib/db/schema";
 import { createOwner, insertVenue } from "@/lib/venues/venues.fixtures";
 import { createUser, gameInput, hoursFromNow } from "./booking.fixtures";
 import { BookingError } from "./errors";
 import { cancelGame, createGame } from "./games";
-import { getGameDetail, listMyGames, listOpenGames } from "./reads";
+import { getGameDetail, getStartingCity, listMyGames, listOpenGames } from "./reads";
 
 afterAll(async () => {
   await client.end();
@@ -23,6 +23,11 @@ const rename = (id: string, name: string) =>
   db.update(venues).set({ name }).where(eq(venues.id, id));
 const remove = (id: string) =>
   db.update(venues).set({ deletedAt: new Date() }).where(eq(venues.id, id));
+
+const cityId = async (key: string) =>
+  (await db.select({ id: cities.id }).from(cities).where(eq(cities.key, key)))[0]!.id;
+const BAKU = { key: "baku", name: "Baku" };
+const GANJA = { key: "ganja", name: "Ganja" };
 
 async function codeOf(p: Promise<unknown>): Promise<string | null> {
   try {
@@ -105,6 +110,99 @@ describe("a game at a venue", () => {
       id: key,
       existing: true,
     });
+  });
+});
+
+describe("the city of a game", () => {
+  it("is the one given with a typed place, in every read", async () => {
+    const org = await createUser("City Typist");
+    const { id } = await createGame(org, gameInput({ locationText: "School yard", city: "ganja" }));
+    await expect(getGameDetail(org, id)).resolves.toMatchObject({
+      venue: null,
+      locationText: "School yard",
+      city: GANJA,
+    });
+    const [mine] = await listMyGames(org, { role: "hosting", when: "upcoming" });
+    expect(mine?.city).toEqual(GANJA);
+  });
+
+  it("is null without one", async () => {
+    const org = await createUser("No City");
+    const { id } = await createGame(org, gameInput());
+    expect((await getGameDetail(org, id)).city).toBeNull();
+  });
+
+  it("is a listed venue's current one, then the saved one once the listing is removed", async () => {
+    const venueId = await insertVenue(await createOwner(), { city: "ganja" });
+    const org = await createUser("Moved Organizer");
+    const { id } = await createGame(org, atVenue(venueId));
+    await db
+      .update(venues)
+      .set({ cityId: await cityId("baku") })
+      .where(eq(venues.id, venueId));
+    const listed = await getGameDetail(org, id);
+    expect(listed.city).toEqual(BAKU);
+    expect(listed.venue?.city).toEqual(BAKU);
+
+    await remove(venueId);
+    const gone = await getGameDetail(org, id);
+    expect(gone.venue).toBeNull();
+    expect(gone.city).toEqual(GANJA);
+  });
+
+  it("must exist, and a refusal leaves nothing behind", async () => {
+    const org = await createUser("Atlantis Organizer");
+    expect(await codeOf(createGame(org, gameInput({ city: "atlantis" })))).toBe("INVALID_INPUT");
+    expect(await db.select().from(games).where(eq(games.organizerId, org))).toEqual([]);
+  });
+
+  it("does not change on a retry, whatever the retry says", async () => {
+    const org = await createUser("City Retry");
+    const key = newId();
+    await createGame(org, gameInput({ city: "ganja" }), key);
+    for (const city of ["baku", "atlantis", null]) {
+      await expect(createGame(org, gameInput({ city }), key)).resolves.toEqual({
+        id: key,
+        existing: true,
+      });
+    }
+    expect((await getGameDetail(org, key)).city).toEqual(GANJA);
+  });
+});
+
+describe("getStartingCity", () => {
+  it("is nothing for a player without a city or a game that had one", async () => {
+    const org = await createUser("New Organizer");
+    expect(await getStartingCity(org)).toBeNull();
+    await createGame(org, gameInput());
+    expect(await getStartingCity(org)).toBeNull();
+  });
+
+  it("is the city of the last created game that had one", async () => {
+    const org = await createUser("Busy Organizer");
+    const at = (city: string | null, hours: number, over = {}) =>
+      createGame(org, gameInput({ city, startsAt: hoursFromNow(hours), ...over }));
+    await at("baku", 90); // starts last, but was not made last
+    await at("ganja", 50);
+    await at(null, 60);
+    expect(await getStartingCity(org)).toEqual(GANJA);
+
+    const venueId = await insertVenue(await createOwner(), { city: "baku" });
+    await createGame(org, atVenue(venueId));
+    expect(await getStartingCity(org)).toEqual(BAKU);
+
+    await createGame(await createUser("Someone Else"), gameInput({ city: "ganja" }));
+    expect(await getStartingCity(org)).toEqual(BAKU);
+  });
+
+  it("is the profile's city before any game's", async () => {
+    const org = await createUser("Settled Organizer");
+    await createGame(org, gameInput({ city: "ganja" }));
+    await db
+      .update(profiles)
+      .set({ cityId: await cityId("baku") })
+      .where(eq(profiles.id, org));
+    expect(await getStartingCity(org)).toEqual(BAKU);
   });
 });
 

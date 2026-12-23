@@ -7,6 +7,7 @@ import { Chip } from "@/components/ui/chip";
 import { Icon } from "@/components/ui/icon";
 import { Stepper } from "@/components/ui/stepper";
 import { toast } from "@/components/ui/toast";
+import { CityField } from "@/components/venues/city-field";
 import { LocationField, type Place } from "@/components/venues/location-field";
 import {
   BookingClientError,
@@ -28,7 +29,7 @@ import {
 } from "@/lib/booking/types";
 import { cn } from "@/lib/ui/cn";
 import { SKILL_LABEL } from "@/lib/ui/mappings";
-import type { VenueSummary } from "@/lib/venues/types";
+import type { City, VenueSummary } from "@/lib/venues/types";
 import { Banner } from "./banner";
 import { SportGrid, V1Box, V1Field } from "./v1-field";
 
@@ -88,10 +89,14 @@ export function CreateGameForm({
   venues,
   initialVenue,
   venueGone,
+  cities = [],
+  initialCity = null,
 }: {
   venues: boolean; // false while no venue is listed: the location is plain text
   initialVenue?: VenueSummary; // from "Create game here" on a venue page
   venueGone?: boolean; // that venue was removed since
+  cities?: City[]; // for a typed place; without them the form doesn't ask
+  initialCity?: City | null;
 }) {
   const router = useRouter();
   const [sport, setSport] = useState<SportKey | null>(null);
@@ -103,6 +108,7 @@ export function CreateGameForm({
   const [place, setPlace] = useState<Place>(
     initialVenue ? { kind: "venue", venue: initialVenue } : null,
   );
+  const [city, setCity] = useState(initialCity?.key ?? ""); // kept while the place changes
   const [level, setLevel] = useState<SkillLevel | null>(null);
   const [notes, setNotes] = useState("");
   const [errors, setErrors] = useState<Errors>(
@@ -128,6 +134,10 @@ export function CreateGameForm({
     const target = document.getElementById(focus.id);
     (target?.querySelector("button") ?? target)?.focus();
   }, [focus]);
+
+  const typedPlace = place?.kind === "typed" ? place.text.trim() : "";
+  // a listed venue brings its own city, and a city without a place is refused
+  const asksCity = !!typedPlace && cities.length > 0;
 
   const clear = (name: keyof Errors) => setErrors((e) => ({ ...e, [name]: undefined }));
 
@@ -157,7 +167,8 @@ export function CreateGameForm({
           startsAt: bakuLocalToIso(date, start),
           endsAt: end ? bakuLocalToIso(date, end) : null,
           capacity,
-          locationText: place?.kind === "typed" ? place.text.trim() || null : null,
+          locationText: typedPlace || null,
+          city: (asksCity && city) || null,
           venueId: place?.kind === "venue" ? place.venue.id : null,
           skillLevel: level,
           notes: notes.trim() || null,
@@ -341,6 +352,15 @@ export function CreateGameForm({
               </V1Box>
             )}
           </V1Field>
+        )}
+
+        {asksCity && (
+          <CityField
+            cities={cities}
+            value={city}
+            onChange={setCity}
+            hint="Players can filter games by city."
+          />
         )}
 
         <V1Field name="level" label="Skill level" group>

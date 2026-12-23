@@ -99,6 +99,20 @@ describe("open games by city", () => {
   });
 });
 
+describe("open games at a typed place", () => {
+  it("are found under the city they were given, and counted there", async () => {
+    const { day, game, list, counts } = await setUp();
+    const at = baku(day(1), "19:00");
+    const inGanja = await game(at, { locationText: "School yard", city: "ganja" });
+    await game(at, { locationText: "School yard" });
+    const q = (city?: string) => ({ city, day: day(1) });
+    expect(await list(q("ganja"))).toEqual([inGanja]);
+    expect(await list(q("baku"))).toEqual([]);
+    expect(await list(q())).toHaveLength(2);
+    expect((await counts(q("ganja"))).total).toBe(1);
+  });
+});
+
 describe("countOpenGames", () => {
   it("gives a total, and a number for each of the 14 days whatever day is chosen", async () => {
     const { org, day, game, list, counts } = await setUp();
