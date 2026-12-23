@@ -147,7 +147,7 @@ describe("venues by price", () => {
 });
 
 describe("venues with upcoming games", () => {
-  const NOW = new Date("2071-03-04T10:00:00Z"); // far from every other test's games
+  const NOW = new Date("2095-03-04T10:00:00Z"); // later than every other test's games
   const at = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000).toISOString();
 
   it("needs an open game that hasn't started, in the chosen sport. A full one counts", async () => {

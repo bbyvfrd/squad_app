@@ -129,10 +129,13 @@ describe("VenuesPage without a venue to show", () => {
       "/app/venues",
     );
   });
-  it.each<Record<string, string>>([{}, { sort: "price" }])("says there are none yet for %o", async (params) => {
-    await show(params);
-    expect(heading()).toBe("No venues yet");
-    expect(screen.getByText("Nothing is listed here so far.")).toBeInTheDocument();
-    expect(screen.queryByRole("link")).toBeNull();
-  });
+  it.each<Record<string, string>>([{}, { sort: "price" }])(
+    "says there are none yet for %o",
+    async (params) => {
+      await show(params);
+      expect(heading()).toBe("No venues yet");
+      expect(screen.getByText("Nothing is listed here so far.")).toBeInTheDocument();
+      expect(screen.queryByRole("link")).toBeNull();
+    },
+  );
 });
