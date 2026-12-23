@@ -14,6 +14,7 @@ This is the only home for product decisions. Only the founder locks or reverses 
 - Skill levels are advisory. They never block a request.
 - The "How will you use SQUAD?" screen is optional. It never limits what someone can do.
 - Native iOS and Android come after the web app.
+- Venue owners, mostly businesses, have accounts separate from player accounts. Both use one sign-in system. People choose player or venue at sign-up, and each gets its own onboarding and home screen. Linking an owner's player account, or several staff on one venue, can come later. Decided 2026-12-23, not built yet.
 
 The rules for creating, requesting, removing and cancelling are D1 to D16 in the [core loop spec](../engineering/specs/2026-10-05-core-loop-design.md). They include the required game fields: sport, title, start and capacity.
 
@@ -56,6 +57,5 @@ Older notes disagreed on these points. The founder's rule was that the built app
 
 Ask the founder. Don't answer these in code.
 
-1. Are venue-owner accounts separate from client accounts, or can one identity reach both?
-2. What does an organizer share to invite players? See [invite link](../ideas/invite-link.md).
-3. Which venue-listing fields are required?
+1. What does an organizer share to invite players? See [invite link](../ideas/invite-link.md).
+2. Which venue-listing fields are required?
