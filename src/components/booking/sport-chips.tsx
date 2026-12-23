@@ -12,7 +12,7 @@ export function SportChips({
 }: {
   active?: SportKey;
   basePath?: string;
-  keep?: Record<string, string | undefined>; // the list's other filters
+  keep?: Record<string, string | undefined>; // the list's filters; its sport is replaced
 }) {
   const href = (sport?: SportKey) => {
     const query = new URLSearchParams();

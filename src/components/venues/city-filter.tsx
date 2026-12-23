@@ -49,7 +49,7 @@ export function CityFilter({
         onClick={() => setOpen(true)}
       >
         <Icon name="location_on" size={16} />
-        {name}
+        <span className="truncate">{name}</span>
         <Icon name="expand_more" size={16} />
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="City">

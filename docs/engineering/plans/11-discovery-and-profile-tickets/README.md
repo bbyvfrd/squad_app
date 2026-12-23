@@ -7,7 +7,7 @@ The work is on `feat/discovery-and-profile`, which starts from `feat/venues`.
 | Ticket | Blocked by |
 | --- | --- |
 | [01: Games by city and day](01-games-city-day.md) (done) | None |
-| [02: Games filter sheet](02-games-filter-sheet.md) | 01 |
+| [02: Games filter sheet](02-games-filter-sheet.md) (done, waiting for the founder's look) | 01 |
 | [03: Quick taps and placeholders](03-taps-placeholders.md) | None |
 | [04: City for a typed place](04-typed-place-city.md) (done) | 01 |
 | [05: Venues filter sheet and order](05-venues-filter-sheet.md) | 02 |

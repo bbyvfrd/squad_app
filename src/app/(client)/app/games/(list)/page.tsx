@@ -71,7 +71,7 @@ export default async function GamesPage({ searchParams }: { searchParams: Promis
               </ButtonLink>
             </EmptyBlock>
           ) : empty ? (
-            <EmptyBlock icon="search_off" title={result} sub="Try another day, sport or city.">
+            <EmptyBlock icon="search_off" title={result} sub="Try another day or fewer filters.">
               <ButtonLink variant="outline" href="/app/games">
                 Clear filters
               </ButtonLink>

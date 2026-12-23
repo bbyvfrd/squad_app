@@ -10,6 +10,7 @@ import {
   PAGE_SIZE,
   SKILL_LEVELS,
   SPORT_KEYS,
+  TIMES_OF_DAY,
   TITLE_MAX,
 } from "./types";
 
@@ -70,6 +71,14 @@ export const participationActionSchema = z.object({
 // A Baku date. The years are the ones Postgres can compare: see `instant`.
 const day = z.iso.date().refine((v) => v >= "2000" && v < "2100");
 
+// Several of `values`, separated by commas in the address. In their own order, each once.
+const someOf = <const T extends readonly string[]>(values: T) =>
+  z
+    .string()
+    .transform((v) => v.split(","))
+    .pipe(z.array(z.enum(values)))
+    .transform((picked) => values.filter((v): v is T[number] => picked.includes(v)));
+
 // What narrows the open games. The list and its counts take the same ones.
 export const gameFiltersSchema = z.object({
   sport: z.enum(SPORT_KEYS).optional(),
@@ -77,6 +86,12 @@ export const gameFiltersSchema = z.object({
   city: z.string().trim().min(1).max(CITY_KEY_MAX).refine(noNul).optional(), // a city key
   day: day.optional(),
   q: searchSchema,
+  time: someOf(TIMES_OF_DAY).optional(),
+  level: someOf(SKILL_LEVELS).optional(),
+  spots: z
+    .literal("1")
+    .transform(() => true as const)
+    .optional(), // has spots left
 });
 export type GameFilters = z.output<typeof gameFiltersSchema>;
 // How many items one page of a list holds, as a query string has it.

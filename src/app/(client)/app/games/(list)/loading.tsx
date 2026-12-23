@@ -9,7 +9,10 @@ export default function Loading() {
     <div className="v1-scroll">
       <div className="v1-head">
         <h1>Games</h1>
-        <Skeleton style={{ width: 128, height: 44, borderRadius: 99 }} />
+        <div className="gm-tools">
+          <Skeleton style={{ width: 128, height: 44, borderRadius: 99 }} />
+          <Skeleton style={{ width: 44, height: 44, borderRadius: 99 }} />
+        </div>
       </div>
       <UrlSportChips />
       <div className="gm-days">

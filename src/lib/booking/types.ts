@@ -24,6 +24,10 @@ export const SKILL_LEVELS = [
 ] as const;
 export type SkillLevel = (typeof SKILL_LEVELS)[number];
 
+// In the order of the day. The hours are in time.ts.
+export const TIMES_OF_DAY = ["morning", "afternoon", "evening", "night"] as const;
+export type TimeOfDay = (typeof TIMES_OF_DAY)[number];
+
 export type ParticipationStatus = "requested" | "approved" | "declined" | "cancelled";
 export type Actor = "player" | "organizer";
 export type GameDisplayStatus = "open" | "full" | "cancelled";

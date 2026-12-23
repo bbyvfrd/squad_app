@@ -36,7 +36,7 @@ import { decodeCursor, encodeCursor } from "./cursor";
 import { BookingError } from "./errors";
 import { displayStatus, hasStarted, spotsLeft } from "./rules";
 import type { GameFilters } from "./schemas";
-import { APP_TIME_ZONE, bakuDayBounds, bakuDays } from "./time";
+import { APP_TIME_ZONE, bakuDayBounds, bakuDays, TIME_HOURS } from "./time";
 import {
   PAGE_SIZE,
   type GameCounts,
@@ -203,6 +203,10 @@ export async function getGameDetail(
   };
 }
 
+// When a game starts, as the clock in Baku shows it. The zone is written into the SQL: as a
+// parameter it would make two uses in one query two different expressions.
+const startInBaku = sql`${games.startsAt} at time zone ${sql.raw(`'${APP_TIME_ZONE}'`)}`;
+
 // The open games that haven't started, narrowed by the filters that are on. The list and
 // the counts share it, so they can't disagree. Needs sports and liveVenue joined.
 function openGames(q: GameFilters, now: Date): SQL[] {
@@ -221,6 +225,23 @@ function openGames(q: GameFilters, now: Date): SQL[] {
     // the place on the card: a listed venue's current one, or the saved text without a listing
     const saved = and(isNull(venues.id), hasText(q.q, games.locationText));
     conds.push(or(hasText(q.q, games.title, venues.name, venues.address), saved)!);
+  }
+  if (q.time) {
+    const hour = sql`extract(hour from ${startInBaku})`;
+    const parts = q.time.map((time) => {
+      const { from, to } = TIME_HOURS[time];
+      return from < to ? and(gte(hour, from), lt(hour, to)) : or(gte(hour, from), lt(hour, to));
+    });
+    conds.push(or(...parts)!);
+  }
+  // a game without a level is for all of them
+  if (q.level) conds.push(or(isNull(games.skillLevel), inArray(games.skillLevel, q.level))!);
+  if (q.spots) {
+    const confirmed = db
+      .select({ n: count() })
+      .from(participations)
+      .where(and(eq(participations.gameId, games.id), eq(participations.status, "approved")));
+    conds.push(sql`${games.capacity} > (${confirmed})`);
   }
   return conds;
 }
@@ -255,7 +276,7 @@ export async function countOpenGames(
   { day, ...q }: GameFilters,
   now: Date = new Date(),
 ): Promise<GameCounts> {
-  const startDay = sql<string>`to_char(${games.startsAt} at time zone ${sql.raw(`'${APP_TIME_ZONE}'`)}, 'YYYY-MM-DD')`;
+  const startDay = sql<string>`to_char(${startInBaku}, 'YYYY-MM-DD')`;
   const rows = await db
     .select({ date: startDay, n: count() })
     .from(games)

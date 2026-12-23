@@ -24,8 +24,17 @@ beforeEach(() => {
 describe("GET /api/v1/games/counts", () => {
   it("takes the filters the list takes", async () => {
     const venue = "0198f1b2-7c3a-7d4e-8f00-123456789abc";
-    const query = `sport=padel&city=baku&day=2026-12-26&venue=${venue}&q=%20G%C9%99nclik%20`;
-    const asked = { sport: "padel", city: "baku", day: "2026-12-26", venue, q: "Gənclik" };
+    const query = `sport=padel&city=baku&day=2026-12-26&venue=${venue}&time=night,morning&level=amateur&spots=1&q=%20G%C9%99nclik%20`;
+    const asked = {
+      sport: "padel",
+      city: "baku",
+      day: "2026-12-26",
+      venue,
+      time: ["morning", "night"],
+      level: ["amateur"],
+      spots: true,
+      q: "Gənclik",
+    };
     const res = await GET(url(query));
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual(COUNTS);
@@ -46,6 +55,15 @@ describe("GET /api/v1/games/counts", () => {
     "day=9999-12-31",
     `q=${"a".repeat(81)}`,
     "q=%00",
+    "time=",
+    "time=noon",
+    "time=morning,noon",
+    "time=morning,",
+    "level=expert",
+    "level=beginner,expert",
+    "spots=",
+    "spots=0",
+    "spots=true",
   ])("refuses %s, and so does the list", async (query) => {
     for (const res of [await GET(url(query)), await LIST(url(query))]) {
       expect(res.status).toBe(400);

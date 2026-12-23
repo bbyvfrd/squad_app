@@ -41,7 +41,7 @@ export function FilterScope({ children }: { children: React.ReactNode }) {
   return <ScopeContext value={{ target, updating, go }}>{children}</ScopeContext>;
 }
 
-// Goes to another address of the list. Outside a FilterScope nothing is marked as updating.
+// Changes the filters from code. Outside a FilterScope it just goes there.
 export function useFilterGo(): Go {
   const router = useRouter();
   const scope = use(ScopeContext);
