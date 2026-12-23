@@ -6,8 +6,15 @@ import { EmptyBlock } from "@/components/booking/empty-block";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 
-// The body of the error state of the game lists (Games, My games).
-export function GamesLoadError({ retry }: { retry: () => void }) {
+// The body of an error screen: the game lists (Games, My games) and, with its own
+// title, every other app screen.
+export function GamesLoadError({
+  retry,
+  title = "Games didn't load",
+}: {
+  retry: () => void;
+  title?: string;
+}) {
   // Next resets an error boundary on a pathname change only, and the controls on
   // these lists change just the query: retry when it moves off the one that failed.
   // A retry that fails again mounts a new instance, so failedQuery is always the
@@ -19,11 +26,7 @@ export function GamesLoadError({ retry }: { retry: () => void }) {
   }, [query, failedQuery, retry]);
 
   return (
-    <EmptyBlock
-      icon="cloud_off"
-      title="Games didn't load"
-      sub="Check your connection, then try again."
-    >
+    <EmptyBlock icon="cloud_off" title={title} sub="Check your connection, then try again.">
       <Button variant="outline" onClick={() => retry()}>
         <Icon name="refresh" size={20} />
         Try again
