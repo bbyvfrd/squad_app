@@ -29,6 +29,21 @@ export class BookingClientError extends Error {
 export const bookingErrorMessage = (err: unknown): string =>
   err instanceof BookingClientError ? err.message : FALLBACK;
 
+// Runs a write and says what the screen should do next: the error line to show, if any,
+// and whether to router.refresh(). Refresh only when the server answered (success, or
+// an error envelope, so the page may be stale). With the network down a refresh turns
+// into a hard navigation, which loses the message and the app.
+export async function attemptWrite(
+  write: () => Promise<unknown>,
+): Promise<{ error: string | null; refresh: boolean }> {
+  try {
+    await write();
+    return { error: null, refresh: true };
+  } catch (err) {
+    return { error: bookingErrorMessage(err), refresh: err instanceof BookingClientError };
+  }
+}
+
 async function send<T>(method: "POST" | "PATCH" | "PUT", path: string, body: unknown): Promise<T> {
   const res = await fetch(path, {
     method,

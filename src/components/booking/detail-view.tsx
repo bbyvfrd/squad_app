@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { SportGlyph, SportTint } from "@/components/ui/sport-chip";
 import { Spots } from "@/components/ui/spots";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { toast } from "@/components/ui/toast";
-import { bookingClient, bookingErrorMessage } from "@/lib/booking/client";
+import { attemptWrite, bookingClient } from "@/lib/booking/client";
 import { formatDayLong, formatTimeRange } from "@/lib/booking/time";
 import type { GameDetail } from "@/lib/booking/types";
 import { detailState, type DetailState } from "@/lib/booking/view";
@@ -50,22 +50,35 @@ export function DetailView({
   const organizing = game.viewer.role === "organizer";
   const organizer = game.organizer.name;
   const confirmKind = CONFIRM_FOR[state];
+  // The old action stays on screen until the refreshed data lands, so hold it.
+  const [refreshing, startRefresh] = useTransition();
+  const refresh = () => startRefresh(() => router.refresh());
 
-  async function confirmAction(kind: keyof typeof DONE) {
-    try {
-      // the participation on screen now, not the one from when the sheet opened
-      if (kind === "cancelGame") await bookingClient.cancelGame(game.id);
-      else await bookingClient.act(game.viewer.participationId!, "cancel");
-      toast(DONE[kind]);
-    } catch (err) {
-      toast({ message: bookingErrorMessage(err), variant: "error" });
-    } finally {
-      setConfirming(null);
-      router.refresh();
-    }
+  // A sheet belongs to the state it was opened in; it never comes back by itself.
+  const [shownState, setShownState] = useState(state);
+  if (shownState !== state) {
+    setShownState(state);
+    setConfirming(null);
+    setRequesting(false);
   }
 
-  const requestButton = <Button onClick={() => setRequesting(true)}>Request spot</Button>;
+  async function confirmAction(kind: keyof typeof DONE) {
+    const result = await attemptWrite(() =>
+      // the participation on screen now, not the one from when the sheet opened
+      kind === "cancelGame"
+        ? bookingClient.cancelGame(game.id)
+        : bookingClient.act(game.viewer.participationId!, "cancel"),
+    );
+    toast(result.error ? { message: result.error, variant: "error" } : DONE[kind]);
+    setConfirming(null);
+    if (result.refresh) refresh();
+  }
+
+  const requestButton = (
+    <Button disabled={refreshing} onClick={() => setRequesting(true)}>
+      Request spot
+    </Button>
+  );
   let action: React.ReactNode;
   switch (state) {
     case "request":
@@ -80,7 +93,11 @@ export function DetailView({
               Waiting for <b>{organizer}</b> to respond
             </span>
           </div>
-          <Button variant="outline" onClick={() => setConfirming("cancelRequest")}>
+          <Button
+            disabled={refreshing}
+            variant="outline"
+            onClick={() => setConfirming("cancelRequest")}
+          >
             Cancel request
           </Button>
         </>
@@ -95,7 +112,7 @@ export function DetailView({
               <b>You&apos;re in.</b> See you there.
             </span>
           </div>
-          <Button variant="outline" onClick={() => setConfirming("leave")}>
+          <Button disabled={refreshing} variant="outline" onClick={() => setConfirming("leave")}>
             Leave game
           </Button>
         </>
@@ -161,7 +178,7 @@ export function DetailView({
       break;
     case "orgActive":
       action = (
-        <Button variant="danger" onClick={() => setConfirming("cancelGame")}>
+        <Button disabled={refreshing} variant="danger" onClick={() => setConfirming("cancelGame")}>
           Cancel game
         </Button>
       );
@@ -285,7 +302,12 @@ export function DetailView({
 
       <div className="v1-action">{action}</div>
 
-      <RequestFlow game={game} open={requesting} onClose={() => setRequesting(false)} />
+      <RequestFlow
+        game={game}
+        open={requesting}
+        onClose={() => setRequesting(false)}
+        refresh={refresh}
+      />
       {confirmKind && (
         <ConfirmSheet
           kind={confirmKind}
@@ -306,7 +328,11 @@ function Roster({ game }: { game: GameDetail }) {
   const open = Math.max(0, Math.min(8 - shown.length - (extra > 0 ? 1 : 0), game.spotsLeft));
   return (
     <div className="v1-roster">
-      <Spots taken={game.confirmedCount} capacity={game.capacity} />
+      <Spots
+        taken={game.confirmedCount}
+        capacity={game.capacity}
+        cancelled={game.status === "cancelled"}
+      />
       <div className="v1-people">
         {shown.map((p) => (
           <div key={p.id} className="v1-person">

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { SkillTag } from "@/components/ui/skill-tag";
 import { toast } from "@/components/ui/toast";
-import { bookingClient, bookingErrorMessage } from "@/lib/booking/client";
+import { attemptWrite, bookingClient } from "@/lib/booking/client";
 import { formatDayShort, formatTime } from "@/lib/booking/time";
 import type { GameDetail, RequestRow } from "@/lib/booking/types";
 import { initials } from "@/lib/ui/initials";
@@ -26,15 +26,10 @@ export function ManageRequests({ game, requests }: { game: GameDetail; requests:
 
   async function act(id: string, action: keyof typeof DONE) {
     setBusy(true);
-    try {
-      await bookingClient.act(id, action);
-      toast(DONE[action]);
-    } catch (err) {
-      toast({ message: bookingErrorMessage(err), variant: "error" });
-    } finally {
-      setBusy(false);
-      router.refresh();
-    }
+    const { error, refresh } = await attemptWrite(() => bookingClient.act(id, action));
+    toast(error ? { message: error, variant: "error" } : DONE[action]);
+    setBusy(false);
+    if (refresh) router.refresh();
   }
 
   return (

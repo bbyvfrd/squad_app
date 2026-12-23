@@ -229,3 +229,13 @@ dialog.sqapp-sheet-host::backdrop {
 [data-theme="dark"] .sq-spots-state.is-full {
   color: var(--fg-body);
 }
+
+/* 15. Plan 09 bridge: the spots bar of a cancelled game (design-handoff core-loop
+       v1.css). The label takes --fg-body: the design's --fg-caption is under 4.5:1.
+       Upstream to the SQUAD system later, then delete. */
+.sq-spots-state.is-cancelled {
+  color: var(--fg-body);
+}
+.sq-spots-fill.is-cancelled {
+  background: var(--fg-muted);
+}

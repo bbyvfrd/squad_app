@@ -3,15 +3,23 @@ import { cn } from "@/lib/ui/cn";
 export function Spots({
   taken,
   capacity,
+  cancelled,
   className,
 }: {
   taken: number;
   capacity: number;
+  cancelled?: boolean; // nothing left to take: say so instead of counting
   className?: string;
 }) {
   const left = Math.max(0, capacity - taken);
   const pct = capacity > 0 ? Math.round((taken / capacity) * 100) : 0;
-  const state = left === 0 ? "is-full" : left <= 2 ? "is-filling" : "is-open";
+  const state = cancelled
+    ? "is-cancelled" // bridge rule in globals.css
+    : left === 0
+      ? "is-full"
+      : left <= 2
+        ? "is-filling"
+        : "is-open";
   return (
     <div className={cn("sq-spots", className)}>
       <div className="sq-spots-row">
@@ -19,7 +27,11 @@ export function Spots({
           {taken}/{capacity} players
         </span>
         <span className={cn("sq-spots-state", state)}>
-          {left === 0 ? "Full" : `${left} ${left === 1 ? "spot" : "spots"} left`}
+          {cancelled
+            ? "Cancelled"
+            : left === 0
+              ? "Full"
+              : `${left} ${left === 1 ? "spot" : "spots"} left`}
         </span>
       </div>
       <div className="sq-spots-track" role="img" aria-label={`${taken} of ${capacity} spots taken`}>

@@ -8,7 +8,7 @@ import { requireUser } from "@/lib/auth/session";
 import { isBookingError } from "@/lib/booking/errors";
 import { listOpenGames } from "@/lib/booking/reads";
 import { sportParamSchema } from "@/lib/booking/schemas";
-import { sportIcon, sportLabel } from "@/lib/ui/mappings";
+import { sportIcon, sportInSentence } from "@/lib/ui/mappings";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +35,7 @@ export default async function GamesPage({
   const { items, nextCursor } = paged ? later! : await listOpenGames(user.id, { sport });
   // listOpenGames returns one page, so its length is a total only if it is the only one
   const complete = !paged && !nextCursor;
-  const sportName = sport ? `${sportLabel(sport).toLowerCase()} ` : "";
+  const sportName = sport ? `${sportInSentence(sport)} ` : "";
   const empty = items.length === 0;
 
   return (

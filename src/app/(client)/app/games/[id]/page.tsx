@@ -17,10 +17,12 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
     throw e;
   });
   // The organizer's row says who asked; GameDetail only carries the count.
-  const pendingNames = game.pendingCount
-    ? (await listRequestsForOrganizer(user.id, id))
-        .filter((r) => r.status === "requested")
-        .map((r) => r.player.name)
-    : undefined;
+  const open = game.status !== "cancelled" && !game.started;
+  const pendingNames =
+    open && game.pendingCount
+      ? (await listRequestsForOrganizer(user.id, id))
+          .filter((r) => r.status === "requested")
+          .map((r) => r.player.name)
+      : undefined;
   return <DetailView game={game} pendingNames={pendingNames} />;
 }

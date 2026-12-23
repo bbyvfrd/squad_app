@@ -34,7 +34,11 @@ export function GameCard({ game, past }: { game: GameSummary; past?: boolean }) 
         </span>
         <SkillTag level={game.skillLevel} />
       </div>
-      <Spots taken={game.confirmedCount} capacity={game.capacity} />
+      <Spots
+        taken={game.confirmedCount}
+        capacity={game.capacity}
+        cancelled={game.status === "cancelled"}
+      />
       <div className="v1-card-foot">
         <div className="v1-going">
           {/* going is only the first 3, so the stack would announce its own count */}
