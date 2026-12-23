@@ -1,0 +1,19 @@
+# Venues design handoff (Plan 10)
+
+Read only design source for Plan 10 (`docs/engineering/plans/10-venues.md`). Translate it to the app's stack; never import or render these files. Approved by the founder on 2026-12-23.
+
+**Live page:** "Venues v1" in the "Mobile screens SQUAD" project, https://claude.ai/artifact/XZL6x7kqtAiQHaSgZx9yfH#page-all_screens-Venues-v1-html (35 boards, each in light and dark). The founder has to share it before anyone else can open it.
+
+| File | What it is |
+| --- | --- |
+| `screens-venues-v1.jsx` | Every screen and its exact copy. The `SECTIONS` list at the end maps board numbers to components and states |
+| `venues-v1.css` | The `vv-*` styles, role tokens only |
+| `Venues v1.html` | The page that loads them |
+
+They build on the shared parts in [../core-loop/](../core-loop/): `v1-shared.jsx`, `v1.css`, `home.css`, `games.css`, `detail.css`.
+
+Every venue, address and phone number in here is made up.
+
+## Deviations the build applies
+
+Listed in Plan 10, "Differences from the boards". Add to this section when the build finds more.

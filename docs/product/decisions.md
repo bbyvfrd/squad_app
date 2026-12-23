@@ -14,9 +14,26 @@ This is the only home for product decisions. Only the founder locks or reverses 
 - Skill levels are advisory. They never block a request.
 - The "How will you use SQUAD?" screen is optional. It never limits what someone can do.
 - Native iOS and Android come after the web app.
-- Venue owners, mostly businesses, have accounts separate from player accounts. Both use one sign-in system. People choose player or venue at sign-up, and each gets its own onboarding and home screen. Linking an owner's player account, or several staff on one venue, can come later. Decided 2026-12-23, not built yet.
+- Venue owners, mostly businesses, have accounts separate from player accounts. Both use one sign-in system, and each gets its own onboarding and home screen. Linking an owner's player account, or several staff on one venue, can come later. Decided 2026-12-23, not built yet.
 
 The rules for creating, requesting, removing and cancelling are D1 to D16 in the [core loop spec](../engineering/specs/2026-10-05-core-loop-design.md). They include the required game fields: sport, title, start and capacity.
+
+## Locked: venues
+
+Decided by the founder on 2026-12-23, not built yet. The details are in the [venues spec](../engineering/specs/2026-12-23-venues-design.md).
+
+- The player side and the owner side go public in the same release. The player side is built first.
+- The "Own or run a venue?" button on the "How will you use SQUAD?" screen is how someone becomes a venue owner. Continue and Skip lead to a player account. There is no separate choice screen. The account becomes a venue account when the business name and phone are saved, so a mistaken tap can be undone with Back.
+- An account is either a player or a venue. Only the founder can switch it, and only when it has no games, requests or listings. Existing accounts are players.
+- A listing needs a name, at least one sport, a city, an address and a phone number. A description and one "from" price are optional. The price is in whole manat, per hour or per visit, and is information only.
+- An owner can have up to 10 listings. They go live when saved, after an optional preview. There are no drafts and no review.
+- Venues is the third tab, after Home and Games. It is one list, A to Z, with sport and city filters and a search by name or address.
+- An organizer can pick a listed venue or type any place. Location stays optional and can't be changed after the game is created.
+- A game shows the venue's current details. If the listing is removed, it shows the name and address saved when the game was created.
+- SQUAD doesn't book venues. The venue picker and the venue page both say so.
+- Owners don't see, approve or hear about games at their venue.
+- Only signed-in people see venues.
+- Demos use made-up venues on local and staging, never on production.
 
 ## Locked: implementation
 
@@ -44,6 +61,8 @@ Older notes disagreed on these points. The founder's rule was that the built app
 | Required game fields | Open question | Sport, title, start and capacity |
 | Components | Tailwind with shadcn/ui | Tailwind with the SQUAD design system |
 | Phone verification | Part of v1 sign-up | Later; email and password work today |
+| Tabs | Home and Games only (D11 in the core loop spec) | Home, Games and Venues |
+| Choosing player or venue | A choice at sign-up | The "Own or run a venue?" button after sign-up |
 
 ## Deferred
 
@@ -52,10 +71,12 @@ Older notes disagreed on these points. The founder's rule was that the built app
 | Payments | The need is unproven | Evidence that deposits or payments matter at launch |
 | How SQUAD makes money | No local evidence on who would pay | Evidence of willingness to pay. See [revenue](../growth/revenue.md) |
 | Maps and distance | v1 uses a text location and a city | A feature that needs real distance |
+| Venue photos | The app has no file storage | The first venues release. One cover photo per venue comes next |
+| Real venues added by SQUAD | A demo doesn't need them | Before public launch: 20 to 30 checked venues marked "Added by SQUAD", an "Is this your venue?" line, a handover script and a public contact address |
+| Editing a game, including its venue | It also affects confirmed players | Its own spec |
 
 ## Open questions
 
 Ask the founder. Don't answer these in code.
 
 1. What does an organizer share to invite players? See [invite link](../ideas/invite-link.md).
-2. Which venue-listing fields are required?

@@ -394,9 +394,9 @@ Outside-in; infra layers reuse the foundation plan, data layers come from this d
 
 **Open / deferred (with seams):**
 
-- Mandatory-vs-optional field rules for venue listings (PRD open question) — validation, not structure. For games the founder answered on 2026-10-02: sport, title, start and capacity are required, the rest optional.
+- Mandatory-vs-optional field rules: for venue listings the founder answered on 2026-12-23, see the [venues spec](specs/2026-12-23-venues-design.md), which also changes the `profiles`, `venues` and `venue_owner_profiles` tables and the venue endpoints listed above. For games the founder answered on 2026-10-02: sport, title, start and capacity are required, the rest optional.
 - The invite/share **artifact** (token mechanism reserved via `games.share_token`; the artifact itself undefined).
-- Cross-surface account behavior (one identity holding both a client and venue profile) — structurally supported, UX deferred.
+- Cross-surface account behavior: since 2026-12-23 an account is either a player or a venue, never both. Not built yet.
 - Capacity counter optimization (maintained count vs. live `count(*)`) — only if profiling demands it.
 - Rate limiting, file/avatar storage, real venue→game booking, payments, ratings, teams — deferred-with-seams per the foundation plan.
 
