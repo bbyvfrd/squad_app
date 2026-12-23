@@ -405,7 +405,7 @@ Rules:
 ### Task 10: Venues tab
 
 **Files:**
-- Create: `src/app/(client)/app/venues/(list)/{page,loading,error}.tsx`, `src/components/venues/{venue-card,venue-skeleton,venue-search,city-filter}.tsx`, tests
+- Create: `src/app/(client)/app/venues/(list)/{layout,page,loading,error}.tsx`, `src/components/venues/{venue-card,venue-skeleton,venue-filters,city-filter}.tsx`, `src/lib/venues/filters.ts`, tests
 - Modify: `src/app/(client)/layout.tsx`, `src/components/booking/client-chrome.tsx`
 
 **Interfaces:**
@@ -419,7 +419,7 @@ Rules:
   - card: name, up to three sports and `+1`, `address, city`, and the price only when there is one
   - search: typing replaces the URL once, 300 ms after the last key, and keeps the other filters; clearing removes `q`; Enter applies at once; when the URL changes through Back, the box follows
   - city sheet: opens from `City: Baku`, lists All cities and every city, marks the current one, and keeps `sport` and `q`
-- [ ] **Step 2: Run (FAIL), implement, run again (PASS).** The layout calls `await connection()` from `next/server` and then `hasLiveVenues().catch(() => false)`, with a comment on why the failure is swallowed. The list sits in a `(list)` group so its loading and error screens don't cover the venue page. Selected chips use `aria-current`.
+- [ ] **Step 2: Run (FAIL), implement, run again (PASS).** The layout calls `await connection()` from `next/server` and then `hasLiveVenues().catch(() => false)`, with a comment on why the failure is swallowed. The list sits in a `(list)` group so its loading and error screens don't cover the venue page. The heading, search, chips and city filter sit in that group's layout, so the search box keeps its focus while the list under it changes. Selected chips use `aria-current`.
 - [ ] **Step 3: Look at it** at 390px in light and dark with the demo venues, next to boards 50 and 51.
 - [ ] **Step 4: Gates, then commit** `feat(venues): add the Venues tab`
 
