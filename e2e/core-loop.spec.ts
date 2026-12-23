@@ -326,7 +326,10 @@ test("every core loop screen passes axe in light and dark", async ({ browser, ba
       };
 
       await audit(organizer, "/app", listed(organizer));
-      await expect(organizer.getByRole("link", { name: asked.title })).toHaveCount(2);
+      // A shared deployment can hold other games that start sooner.
+      if (!process.env.PLAYWRIGHT_BASE_URL) {
+        await expect(organizer.getByRole("link", { name: asked.title })).toHaveCount(2);
+      }
       await audit(organizer, "/app/games", heading(organizer, /open game/i));
       await audit(organizer, "/app/games/new", button(organizer, "Create game"));
       await audit(organizer, asked.url, heading(organizer, asked.title), "organizer detail");

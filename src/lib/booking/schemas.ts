@@ -14,12 +14,11 @@ import {
 // Postgres cannot store NUL, and would raise it as a 500.
 const noNul = (v: string) => !v.includes("\u0000");
 
-// From 2000 to the end of 2099, in UTC. An offset can push "9999" past the four digit
-// years, which Postgres refuses as a 500; earlier and later years are typing mistakes.
-const instant = z.iso.datetime({ offset: true }).refine((v) => {
-  const year = new Date(v).getUTCFullYear();
-  return year >= 2000 && year <= 2099;
-});
+// Up to the end of 2099, in UTC. An offset can push "9999" past the four digit years, which
+// Postgres refuses as a 500. Early years pass: the schedule rule says they are in the past.
+const instant = z.iso
+  .datetime({ offset: true })
+  .refine((v) => new Date(v).getUTCFullYear() <= 2099);
 
 const optionalText = (max: number) =>
   z
