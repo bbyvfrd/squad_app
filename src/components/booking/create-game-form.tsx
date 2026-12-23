@@ -41,6 +41,11 @@ const NOT_SAVED = {
   title: "Something went wrong. Try again.",
   msg: "Your game was not saved. Nothing you entered is lost.",
 };
+// No answer from our server: it may have saved the game. The retry reuses the key.
+const UNCONFIRMED = {
+  ...NOT_SAVED,
+  msg: "We could not confirm it was saved. It is safe to try again.",
+};
 
 function isBakuTime(date: string, time: string): boolean {
   try {
@@ -150,12 +155,14 @@ export function CreateGameForm() {
       // no router.refresh(): offline it would navigate away and lose the input
       sent.current = false;
       setBusy(false);
-      const code = err instanceof BookingClientError ? err.code : null;
+      const answered = err instanceof BookingClientError;
+      const code = answered ? err.code : null;
       if (code === "START_IN_PAST") return showErrors({ start: bookingErrorMessage(err) });
       if (code === "END_BEFORE_START") return showErrors({ end: bookingErrorMessage(err) });
-      setBanner(
-        code === "INVALID_INPUT" ? { ...NOT_SAVED, title: bookingErrorMessage(err) } : NOT_SAVED,
-      );
+      if (!answered) setBanner(UNCONFIRMED);
+      else if (code === "INVALID_INPUT") {
+        setBanner({ ...NOT_SAVED, title: bookingErrorMessage(err) });
+      } else setBanner(NOT_SAVED);
       setFocus({ id: "create-game-banner" });
     }
   }
