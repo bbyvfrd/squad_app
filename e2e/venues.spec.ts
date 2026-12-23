@@ -145,7 +145,7 @@ async function findByFilters(player: Page, venueId: string) {
   await sheet.getByRole("button", { name: "Night" }).click();
   await sheet.getByRole("button", { name: "Amateur" }).click(); // the game is for all levels
   await sheet.getByRole("button", { name: "Has spots left" }).click();
-  await expect(show).toHaveAttribute("aria-busy", "false");
+  await expect(sheet.getByRole("status")).toHaveAttribute("aria-busy", "false");
   const counted = (await show.innerText()).match(/\d+/)![0];
   expect(Number(counted)).toBeGreaterThan(0);
   await expect(player).toHaveURL(outside);

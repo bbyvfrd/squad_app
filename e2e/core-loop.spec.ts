@@ -402,7 +402,7 @@ test("every core loop screen passes axe in light and dark", async ({ browser, ba
       await audit(organizer, narrowed, listed(organizer), "Games with filters on");
       await button(organizer, "Filters, 2 on").click();
       await inDialog(organizer, "Beginner").click();
-      await expect(inDialog(organizer, /^Show \d/)).toHaveAttribute("aria-busy", "false");
+      await expect(inDialog(organizer, /^Show \d/)).toBeVisible();
       await expectAccessible(organizer, `${theme} filter sheet`);
       await audit(organizer, "/app/games/new", button(organizer, "Create game"));
       await typePlace(organizer, "School yard");

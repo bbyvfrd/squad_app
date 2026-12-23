@@ -71,7 +71,8 @@ const settle = (run: () => void) =>
     run();
     await new Promise((done) => setTimeout(done));
   });
-const said = () => within(screen.getByRole("dialog")).getByRole("status").textContent;
+const status = () => within(screen.getByRole("dialog")).getByRole("status");
+const said = () => status().textContent;
 function open() {
   render(<Courts />);
   tap("Filters");
@@ -93,15 +94,33 @@ describe("FilterSheet", () => {
     const clay = screen.getByRole("button", { name: "clay" });
     clay.focus();
     tap("clay");
-    // the old number stays, marked, until the new one is here
-    expect(show()).toHaveTextContent("Show 12 courts");
-    expect(show()).toHaveAttribute("aria-busy", "true");
+    expect(status()).toHaveAttribute("aria-busy", "true");
     expect(asked[1]!.path).toBe("/api/courts/count?word=clay");
     await settle(() => asked[1]!.answer({ total: 1 }));
     expect(show()).toHaveTextContent("Show 1 court");
-    expect(show()).toHaveAttribute("aria-busy", "false");
+    expect(status()).toHaveAttribute("aria-busy", "false");
     expect(said()).toBe("1 court");
     expect(clay).toHaveFocus();
+  });
+
+  it("keeps the last number for a moment, and drops it when the new one is slow", async () => {
+    vi.useFakeTimers();
+    try {
+      open();
+      await act(async () => asked[0]!.answer({ total: 12 }));
+      expect(show()).toHaveTextContent("Show 12 courts");
+      tap("clay");
+      act(() => vi.advanceTimersByTime(100));
+      expect(show()).toHaveTextContent("Show 12 courts");
+      act(() => vi.advanceTimersByTime(900));
+      expect(show()).toHaveTextContent("Show courts");
+      await act(async () => asked[1]!.answer({ total: 3 }));
+      expect(show()).toHaveTextContent("Show 3 courts");
+      act(() => vi.advanceTimersByTime(1000));
+      expect(show()).toHaveTextContent("Show 3 courts");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("drops an answer that a later choice has overtaken", async () => {
@@ -136,7 +155,7 @@ describe("FilterSheet", () => {
     tap("grass");
     await settle(() => fail(asked[1]!));
     expect(show()).toHaveTextContent("Show courts");
-    expect(show()).toHaveAttribute("aria-busy", "false");
+    expect(status()).toHaveAttribute("aria-busy", "false");
     expect(show()).toBeEnabled();
     expect(said()).toBe("");
     fireEvent.click(show());

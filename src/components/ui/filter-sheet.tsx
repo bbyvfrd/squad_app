@@ -93,34 +93,42 @@ function ShowButton({
   const counted = total === null ? null : `${total} ${total === 1 ? noun.one : noun.many}`;
   return (
     <>
-      <Button aria-busy={counting} onClick={onClick}>
-        <span className={cn("sqapp-filtered tabular-nums", counting && "is-updating")}>
-          Show {counted ?? noun.many}
-        </span>
+      <Button className="tabular-nums" onClick={onClick}>
+        Show {counted ?? noun.many}
       </Button>
-      <span role="status" className="sr-only">
+      <span role="status" aria-busy={counting} className="sr-only">
         {total === 0 ? `No ${noun.many} match` : counted}
       </span>
     </>
   );
 }
 
-// The total at `path`. While a new one is asked for, the last one stays; null when there is
-// none yet or it could not be read. Only the answer to the latest path counts.
+// How long the last total stays while a new one is on its way. A quick answer then swaps
+// one number for the other, and a slow one never leaves a wrong number on the button.
+const STALE_MS = 300;
+
+// The total at `path`, or null while it isn't known or when it could not be read. Only the
+// answer to the latest path counts.
 function useTotal(path: string): { total: number | null; counting: boolean } {
-  const [answer, setAnswer] = useState<{ path: string; total: number | null } | null>(null);
+  const [answer, setAnswer] = useState<{ path?: string; total: number | null }>({ total: null });
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
+    const late = setTimeout(() => setAnswer({ total: null }), STALE_MS);
     get(path, signal)
       .then((body) => (typeof body?.total === "number" ? body.total : null))
       .catch(() => null)
       .then((total) => {
-        if (!signal.aborted) setAnswer({ path, total });
+        if (signal.aborted) return;
+        clearTimeout(late);
+        setAnswer({ path, total });
       });
-    return () => controller.abort();
+    return () => {
+      clearTimeout(late);
+      controller.abort();
+    };
   }, [path]);
-  return { total: answer?.total ?? null, counting: answer?.path !== path };
+  return { total: answer.total, counting: answer.path !== path };
 }
 
 // One named group of choices in the sheet.
