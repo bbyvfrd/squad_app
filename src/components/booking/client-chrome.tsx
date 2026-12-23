@@ -13,6 +13,7 @@ const TABS: TabItem[] = [
   { href: "/app/games", icon: "sports_soccer", label: "Games" },
 ];
 const VENUES: TabItem = { href: "/app/venues", icon: "stadium", label: "Venues" };
+const PROFILE: TabItem = { href: "/app/profile", icon: "person", label: "Profile" };
 
 export function ClientChrome({
   showVenues,
@@ -22,9 +23,9 @@ export function ClientChrome({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const tabs = showVenues ? [...TABS, VENUES] : TABS;
+  const tabs = [...TABS, ...(showVenues ? [VENUES] : []), PROFILE];
   // The list keeps the bar even without its own tab: it has no Back button.
-  const tabRoot = [...TABS, VENUES].some((t) => t.href === pathname);
+  const tabRoot = [...TABS, VENUES, PROFILE].some((t) => t.href === pathname);
   return (
     <>
       {children}

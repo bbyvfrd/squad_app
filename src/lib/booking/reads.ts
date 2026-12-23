@@ -45,7 +45,7 @@ import {
   type Viewer,
 } from "./types";
 
-const nameOf = (r: { fullName: string; displayName: string | null }): string =>
+export const nameOf = (r: { fullName: string; displayName: string | null }): string =>
   r.displayName?.trim() || r.fullName;
 
 const gameColumns = {

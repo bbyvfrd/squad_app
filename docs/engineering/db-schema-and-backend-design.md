@@ -370,6 +370,7 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `POST /games/:id/participations`                     | Request a spot (idempotent → 409 on dup)                 | player             | shipped                                       |
 | `PATCH /participations/:id`                          | `{action: approve\|decline\|remove\|cancel}`             | organizer / player | shipped                                       |
 | `GET /me/games` · `GET /me/participations`           | Dashboards                                               | self               | `/me/games` shipped; `/me/participations` not |
+| `GET /me/profile`                                    | Own name, email, city, levels and stats                  | self, not a venue  | shipped                                       |
 | `PUT /me/sport-skills/:sport`                        | Save own level for a sport                               | self               | shipped                                       |
 | `GET /venues?sport=&city=&q=&cursor=`                | Browse and search live venues                            | any auth           | shipped; 20 per page                          |
 | `GET /venues/:id`                                    | One live venue                                           | any auth           | shipped                                       |

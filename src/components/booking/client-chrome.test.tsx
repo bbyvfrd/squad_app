@@ -19,23 +19,28 @@ beforeEach(() => {
 });
 
 describe("ClientChrome tabs", () => {
-  it("are Home, Games and Venues when there is a venue to see", () => {
+  it("are Home, Games, Venues and Profile when there is a venue to see", () => {
     show(true);
-    expect(tabs()).toEqual(["/app", "/app/games", "/app/venues"]);
+    expect(tabs()).toEqual(["/app", "/app/games", "/app/venues", "/app/profile"]);
   });
-  it("are Home and Games when there is none", () => {
+  it("are Home, Games and Profile when there is none", () => {
     show(false);
-    expect(tabs()).toEqual(["/app", "/app/games"]);
+    expect(tabs()).toEqual(["/app", "/app/games", "/app/profile"]);
   });
   it("mark Venues as current on its list", () => {
     pathname = "/app/venues";
     show(true);
     expect(screen.getByRole("link", { current: "page" })).toHaveTextContent("Venues");
   });
-  it("stay on the venues list without the third tab, so its visitor can leave", () => {
+  it("mark Profile as current on it", () => {
+    pathname = "/app/profile";
+    show(false);
+    expect(screen.getByRole("link", { current: "page" })).toHaveTextContent("Profile");
+  });
+  it("stay on the venues list without its own tab, so its visitor can leave", () => {
     pathname = "/app/venues";
     show(false);
-    expect(tabs()).toEqual(["/app", "/app/games"]);
+    expect(tabs()).toEqual(["/app", "/app/games", "/app/profile"]);
   });
   it("are hidden on a venue's page", () => {
     pathname = "/app/venues/019b4a00-0000-7000-8000-000000000001";

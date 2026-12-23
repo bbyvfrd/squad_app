@@ -1060,6 +1060,15 @@ button.v1-opt:disabled {
   font-size: 15px;
   color: var(--fg-primary);
 }
+/* the theme choice is 31px tall: its touch area reaches 45px without a taller row */
+.v1-opt [role="radio"] {
+  position: relative;
+}
+.v1-opt [role="radio"]::after {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
+}
 .v1-opt.is-danger .v1-opt-title,
 .v1-opt.is-danger .v1-opt-ic {
   color: var(--error-600);
