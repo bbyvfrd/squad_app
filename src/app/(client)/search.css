@@ -1,0 +1,44 @@
+/* ───────────────────────────────────────────────────────────
+   SQUAD — search styles (Plan 11)
+   Not drawn, so there is no board to port: it is built from the core loop's and venues'
+   parts (v1-*, vv-*) and adds only what those lack. Role tokens only.
+   ─────────────────────────────────────────────────────────── */
+
+/* Home's way into search: the search box's look on a link */
+.se-link {
+  margin-bottom: 18px;
+  color: var(--fg-body);
+  text-decoration: none;
+}
+.se-link:hover {
+  box-shadow: inset 0 0 0 1px var(--rule-hairline-strong);
+}
+
+.se-group {
+  margin-bottom: 28px;
+}
+.se-people {
+  margin: 20px 2px 0;
+}
+.se-quiet {
+  margin: 0 2px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg-body);
+}
+/* the sport's tile, as wide as the icons of the rows it sits with (v1-opt) */
+.se-sport {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+/* keyboard focus on the parts that have no canonical ring */
+.se-link:focus-visible,
+a.v1-sporttile:focus-visible,
+a.v1-opt:focus-visible {
+  outline: 2px solid var(--fg-primary);
+  outline-offset: 2px;
+}
