@@ -6,8 +6,11 @@ playwright-report
 coverage
 
 # Documentation is not application source — keep Prettier scoped to src/ (mirrors
-# eslint.config.mjs, which ignores docs/**). The vault-synced SQUAD design system
-# under docs/context/design/ is authored upstream via one-way sync, so reformatting
-# any of it here would only diverge from the vault source.
+# eslint.config.mjs, which ignores docs/**). The SQUAD design system
+# under docs/design/system/ is exported from the design project, so reformatting
+# any of it here would only diverge from that export.
 docs/
 src/styles/squad/colors_and_type.css
+
+# Third-party skills are kept as published
+.claude/skills/

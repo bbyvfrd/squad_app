@@ -4,7 +4,7 @@ import { useState } from "react";
 import { IconButton } from "@/components/ui/icon-button";
 import { AccountSheet } from "./account-sheet";
 
-// Port of Header (design-handoff/core-loop/screens-home.jsx): the greeting, today in
+// Port of Header (design/screens/core-loop/screens-home.jsx): the greeting, today in
 // Baku and the Account button.
 export function HomeHeader({ name, email, today }: { name: string; email: string; today: string }) {
   const [open, setOpen] = useState(false);

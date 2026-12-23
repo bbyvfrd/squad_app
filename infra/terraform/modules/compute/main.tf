@@ -5,7 +5,7 @@
 # container-host path (Cloud Run / ECS / Kubernetes) is implemented HERE behind
 # this module's interface, so adoption is additive — not a rewrite.
 #
-# See docs/adr/0001-container-host-migration-path.md.
+# See docs/engineering/adr/0001-container-host-migration-path.md.
 terraform {
   required_version = ">= 1.7"
 }

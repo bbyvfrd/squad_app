@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 
 // A malformed id, a deleted game, or someone else's manage page: the design's
-// EmptyBlock (design-handoff/core-loop/v1-shared.jsx) with a way back to Games.
+// EmptyBlock (design/screens/core-loop/v1-shared.jsx) with a way back to Games.
 export default function GameNotFound() {
   return (
     <div className="v1-scroll">

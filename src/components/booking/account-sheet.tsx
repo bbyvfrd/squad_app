@@ -9,7 +9,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { ThemeChoice } from "@/components/ui/theme-toggle";
 import { authClient } from "@/lib/auth/client";
 
-// Port of AccountSheet (design-handoff/core-loop/screens-home.jsx): the theme choice
+// Port of AccountSheet (design/screens/core-loop/screens-home.jsx): the theme choice
 // and sign out. Sign out clears the session cookie via /api/v1/auth/signout, then
 // replaces to /welcome so back-nav can't return to an authed screen. If that fails the
 // session is still open, so the sheet stays and says so. The sheet body only renders while open, so

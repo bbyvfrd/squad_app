@@ -1,6 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
-// Port of SkeletonCard (design-handoff/core-loop): the shape of a loading GameCard.
+// Port of SkeletonCard (design/screens/core-loop): the shape of a loading GameCard.
 export function SkeletonCard() {
   return (
     <div className="v1-skel">

@@ -18,7 +18,7 @@ export function parseMyGamesQuery(role: unknown, when: unknown): MyGamesQuery {
 
 const href = (q: MyGamesQuery) => `/app/my-games?${new URLSearchParams(q)}`;
 
-// Port of Seg and SubTabs (design-handoff/core-loop/screens-mygames.jsx). Both choices
+// Port of Seg and SubTabs (design/screens/core-loop/screens-mygames.jsx). Both choices
 // live in the URL, so they are links, and each keeps the other choice.
 export function MyGamesTabs({ role, when }: MyGamesQuery) {
   return (

@@ -4,7 +4,7 @@
    weekly · 03 · the squad comes out, plays one real point, and holds the moment
    Every scene is a single take: it plays once, eases to a stop and stays as a still.
 
-   Ported from the Claude Design handoff (docs/design-handoff/onboarding/README.md). Geometry,
+   Ported from the Claude Design handoff (docs/design/screens/onboarding/README.md). Geometry,
    colour and timing are the design's: change them there first, then re-port. The renderer that
    plays them is ours: ./stage-renderer.ts. */
 import * as T from "three";

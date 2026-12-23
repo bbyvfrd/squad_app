@@ -14,7 +14,7 @@ import { sportLabel } from "@/lib/ui/mappings";
 
 export const dynamic = "force-dynamic";
 
-// Port of HomeActive / HomeEmpty (design-handoff/core-loop/screens-home.jsx).
+// Port of HomeActive / HomeEmpty (design/screens/core-loop/screens-home.jsx).
 export default async function Home() {
   const user = await requireUser();
   const now = new Date().toISOString();

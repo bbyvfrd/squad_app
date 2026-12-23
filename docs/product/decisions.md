@@ -1,0 +1,61 @@
+# Decisions
+
+This is the only home for product decisions. Only the founder locks or reverses one. When a document disagrees with the built app, the app wins.
+
+## Locked: product
+
+- The organizer is the hero user. Organizer and player are roles within a game, not account types.
+- Launch covers all of Azerbaijan. The app's copy speaks to Baku and game times are Baku time, but no geographic limit is hard-coded.
+- The app is in English for v1.
+- Eight fixed sports, all equal: football, basketball, tennis, volleyball, padel, running, gym/fitness, swimming. Users can't add sports.
+- Two surfaces: client (`/app`) and venue owner (`/venue`). Venue owners manage listings only and don't create games.
+- Approval by the organizer confirms the spot. There is no second confirmation.
+- Participation is `requested`, `approved`, `declined` or `cancelled`. There are no waitlists, penalties, fees or fairness rules.
+- Skill levels are advisory. They never block a request.
+- The "How will you use SQUAD?" screen is optional. It never limits what someone can do.
+- Native iOS and Android come after the web app.
+- Venue owners, mostly businesses, have accounts separate from player accounts. Both use one sign-in system. People choose player or venue at sign-up, and each gets its own onboarding and home screen. Linking an owner's player account, or several staff on one venue, can come later. Decided 2026-12-23, not built yet.
+
+The rules for creating, requesting, removing and cancelling are D1 to D16 in the [core loop spec](../engineering/specs/2026-10-05-core-loop-design.md). They include the required game fields: sport, title, start and capacity.
+
+## Locked: implementation
+
+- One Next.js app with two route groups and one backend. The web app is responsive.
+- The backend serves web and future native clients through `/api/v1`.
+- Stack: Supabase (Postgres and Auth), Vercel, Drizzle ORM, Tailwind with the SQUAD design system, GitHub Actions, Terraform, Zod config, Vitest and Playwright. shadcn/ui is not installed.
+- Migrations are the source of truth for the schema.
+- Vendors sit behind adapters. See [architecture](../engineering/architecture.md).
+- All participation writes go through `src/lib/booking/`, and database constraints make them safe to repeat.
+- Identity is a shared account with split profiles. App code is the main authorization layer. See the [database design](../engineering/db-schema-and-backend-design.md).
+- Sign-in is email and password today. Phone codes and social sign-in come later. A phone number lives only in `auth.users`.
+
+## Settled on 2026-12-23
+
+Older notes disagreed on these points. The founder's rule was that the built app and its design system win.
+
+| Topic | Older notes said | Settled as |
+| --- | --- | --- |
+| Market | A global product, or Baku only | Azerbaijan, with Baku-facing copy |
+| First sport | Football first | Eight sports from the start |
+| Language | English, Russian and Azerbaijani at launch | English for v1 |
+| Look | Dark first, Inter Tight, italic headlines | Light first, Montserrat and Karla, no italics |
+| Roles | Choose player, organizer or both at sign-up | An optional question; anyone can do both |
+| Native apps | Not a goal | The next phase after web |
+| Required game fields | Open question | Sport, title, start and capacity |
+| Components | Tailwind with shadcn/ui | Tailwind with the SQUAD design system |
+| Phone verification | Part of v1 sign-up | Later; email and password work today |
+
+## Deferred
+
+| Topic | Why | What would unblock it |
+| --- | --- | --- |
+| Payments | The need is unproven | Evidence that deposits or payments matter at launch |
+| How SQUAD makes money | No local evidence on who would pay | Evidence of willingness to pay. See [revenue](../growth/revenue.md) |
+| Maps and distance | v1 uses a text location and a city | A feature that needs real distance |
+
+## Open questions
+
+Ask the founder. Don't answer these in code.
+
+1. What does an organizer share to invite players? See [invite link](../ideas/invite-link.md).
+2. Which venue-listing fields are required?

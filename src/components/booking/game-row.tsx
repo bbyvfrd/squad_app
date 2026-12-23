@@ -8,7 +8,7 @@ import type { GameSummary } from "@/lib/booking/types";
 import { nothingPending, viewerBadge } from "@/lib/booking/view";
 import { PARTICIPATION_BADGE } from "@/lib/ui/mappings";
 
-// Port of GameRow (design-handoff/core-loop/v1-shared.jsx): Home's Hosting and
+// Port of GameRow (design/screens/core-loop/v1-shared.jsx): Home's Hosting and
 // Playing rows. A cancelled game says so, whatever the viewer's own status was.
 export function GameRow({ game, now }: { game: GameSummary; now: string }) {
   return (

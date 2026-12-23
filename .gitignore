@@ -47,8 +47,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Claude Code local agent settings
-.claude/
+# Claude Code local agent settings (shared rules and skills are tracked)
+.claude/*
+!.claude/rules/
+!.claude/skills/
 
 # Plain .env may hold real secrets; .env.example is the tracked exception
 .env
@@ -66,3 +68,13 @@ infra/terraform/.env
 
 # Playwright MCP session output
 .playwright-mcp/
+
+# Original research sources: local only (names, phone numbers, copied articles)
+docs/sources/*
+!docs/sources/CONTEXT.md
+
+# Founder-only knowledge: local only, this repository is public
+docs/research/
+docs/ideas/
+docs/growth/
+docs/brand/

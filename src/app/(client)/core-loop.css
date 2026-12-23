@@ -1,6 +1,6 @@
 /* ───────────────────────────────────────────────────────────
    SQUAD — core loop screen styles (Plan 09)
-   Port of docs/design-handoff/core-loop/v1.css plus the home.css, games.css and
+   Port of docs/design/screens/core-loop/v1.css plus the home.css, games.css and
    detail.css rules it depends on. The design's class names are kept (v1-*, hm-*,
    gm-*, gd-*). Ported with the README's agreed deviations:
    - Role tokens only. Raw ramps map to roles: --steel-700/--linen-100 pairs to

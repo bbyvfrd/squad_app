@@ -13,7 +13,7 @@ import { SKILL_LEVELS, type GameDetail, type SkillLevel } from "@/lib/booking/ty
 import { cn } from "@/lib/ui/cn";
 import { SKILL_LABEL, sportInSentence } from "@/lib/ui/mappings";
 
-// LEVEL_DESC in design-handoff/core-loop/v1-shared.jsx.
+// LEVEL_DESC in design/screens/core-loop/v1-shared.jsx.
 const LEVEL_DESC: Record<SkillLevel, string> = {
   beginner: "New to the sport, or just starting out.",
   intermediate: "Play now and then, know the basics.",

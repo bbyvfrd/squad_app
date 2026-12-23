@@ -1,0 +1,73 @@
+# Product — Multi-Sport Coordination App (v1)
+
+> The current v1 scope. The decisions behind it are in [decisions.md](decisions.md).
+
+## What we're building
+
+Recreational sports coordination for Azerbaijan. It replaces messy chat/call coordination with one clear loop: organizers create games, players request spots, organizers approve or decline, and approval confirms the spot. It is **not** a booking or payments product in v1.
+
+## Core loop
+
+1. Sign up / log in.
+2. Optionally say how you will use SQUAD. This never limits what you can do.
+3. Organizer creates a game.
+4. Player browses, opens detail, requests a spot.
+5. Organizer approves/declines → **approved = confirmed** (no payment, no second confirmation).
+6. Venue info shows as read-only context.
+
+## Personas
+
+- **Organizer (hero).** Creates games; reviews and approves/declines requests; sees approved players, pending requests, and spots left; marks basic cancellations.
+- **Player (secondary).** Browses and filters by sport; views game detail; requests a spot; sees an explicit status.
+- **Venue owner (tertiary).** Creates, edits, and previews a venue **listing** only — no games, bookings, calendars, or analytics.
+
+## Locked scope
+
+| Area                 | Decision                                                                        |
+| -------------------- | ------------------------------------------------------------------------------- |
+| Hero user            | Organizer                                                                       |
+| Launch geography     | Azerbaijan-wide (don't hard-code geo)                                           |
+| First UI language    | English                                                                         |
+| Sports               | football, basketball, tennis, volleyball, padel, running, gym/fitness, swimming |
+| Surfaces             | Client app (players + organizers); venue owner app (venue owners)               |
+| Client onboarding    | an optional "How will you use SQUAD?" question; anyone can organize and play      |
+| Venue owner role     | manage listings only                                                            |
+| Participation        | requests require organizer approval                                             |
+| Confirmation         | approval immediately confirms the spot (no extra step)                          |
+| Cancellation/dropout | basic status tracking only                                                      |
+
+## Surfaces & screens
+
+- **Client app** (`/app`): signup/login · organizer dashboard · browse games · game detail · create game · request management · venue detail (read-only).
+- **Venue owner app** (`/venue`): signup/login · dashboard · create listing · edit listing · listing preview.
+
+## Domain model (product objects — authoritative schema: `../engineering/db-schema-and-backend-design.md`)
+
+Identity is implemented as **split profiles** (`profiles` + optional `client_profiles` / `venue_owner_profiles`); the conceptual `User` below maps onto that. See the schema doc for tables, keys, indexing, and RLS.
+
+| Object              | Key fields                                                                                                                                                                                                                                                       |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **User (identity)** | account = `profiles` (id, `full_name`, optional `display_name`, optional `city_id`); client surface = `client_profiles` (marker — any client can organize and play); venue surface = `venue_owner_profiles` (business_name, contact); phone in `auth.users` only |
+| **Skill**           | `client_sport_skills` — per-user per-sport `skill_level` (5-tier: beginner/intermediate/amateur/advanced/professional); advisory — never gates joining, drives organizer indicator only                                                                          |
+| **City**            | `cities` lookup (key, name); used on `profiles.city_id` (home city) and `games.city_id` (discovery dimension)                                                                                                                                                    |
+| **Venue**           | id, owner_id, name, supported_sports[] (via `venue_sports`), location_text, contact_info, description                                                                                                                                                            |
+| **Game**            | id, organizer_id, optional venue_id, sport (→ `sports`), title, starts_at, optional ends_at (CHECK > starts_at), optional skill_level (null = all levels), optional city_id, capacity, location_text, notes, status                                              |
+| **Participation**   | id, game_id, player_id, status (`requested`\|`approved`\|`declined`\|`cancelled`); unique `(game_id, player_id)`                                                                                                                                                 |
+
+## States
+
+- **Client roles:** organizer + player are per-game roles; every client user can do both.
+- **Participation:** requested / approved / declined / cancelled.
+- **Screen states:** loading / loaded / empty / validation error / save failure / load failure / success.
+
+## In scope
+
+Client app (player + organizer), venue owner app (listings only), organizer-first game creation + request management, player browse/detail/request, approval-based participation, basic cancellation status, the fixed eight sports, Azerbaijan-wide scope, English UI, read-only venue context.
+
+## Out of scope (v1)
+
+Payments/deposits/refunds/checkout · venue booking calendars or availability · maps · in-app chat · ratings/reviews/reputation · waitlists/replacement/penalties/fairness rules · admin panel · venue analytics · venue-owner game creation · tournaments/leagues/teams · native mobile (planned next, after the web app).
+
+## Success criteria
+
+A user can sign up, browse games by sport, create a game, request to join, approve/decline as an organizer, see an approved spot with no payment or extra confirmation, and create/edit a venue listing. The product must make the core loop real — it does not need to be polished or monetizable first.

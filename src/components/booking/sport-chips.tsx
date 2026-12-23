@@ -3,7 +3,7 @@ import { Icon } from "@/components/ui/icon";
 import { SPORT_KEYS, type SportKey } from "@/lib/booking/types";
 import { sportIcon, sportLabel } from "@/lib/ui/mappings";
 
-// The Games filter rail (Chips in design-handoff/core-loop/screens-games.jsx), shown
+// The Games filter rail (Chips in design/screens/core-loop/screens-games.jsx), shown
 // in every state of the list. No active sport = All.
 export function SportChips({ active }: { active?: SportKey }) {
   return (

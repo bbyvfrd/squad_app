@@ -1,6 +1,6 @@
 import { IconLink } from "@/components/ui/icon-button";
 
-// Port of Topbar (design-handoff/core-loop/v1-shared.jsx): the back link and the
+// Port of Topbar (design/screens/core-loop/v1-shared.jsx): the back link and the
 // screen's one h1 on pushed screens (create, manage, my games).
 export function PageTopbar({ title, backHref }: { title: string; backHref: string }) {
   return (

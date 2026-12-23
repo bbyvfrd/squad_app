@@ -1,7 +1,7 @@
 /* ───────────────────────────────────────────────────────────
    SQUAD — Auth / boot / welcome screen styles (LIGHT-ONLY PORT)
    Verbatim port of the LIGHT blocks from the Claude Design handoff
-   `docs/design-handoff/auth-screens/auth.css` (Direction B "Warm Linen").
+   `docs/design/screens/auth-screens/auth.css` (Direction B "Warm Linen").
    The dark variant (Direction A) and the phone-frame chrome were retired;
    `.ph-*`, `.au-field-dark`, every `*-dark` rule, and the unused
    `.role-card`/`.role-list` block are intentionally NOT ported.
@@ -381,7 +381,7 @@
 
 /* ===== ONBOARDING (first-run intro carousel) ======================= */
 /* Ports onboarding.css + the wl-* headline block of welcome.css from the design project
-   (docs/design-handoff/onboarding/README.md): an edge-to-edge 3D stage, then the copy.
+   (docs/design/screens/onboarding/README.md): an edge-to-edge 3D stage, then the copy.
    The scenes themselves are in src/components/auth/onboarding/. */
 .ob-slide {
   position: relative;

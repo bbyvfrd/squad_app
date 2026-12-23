@@ -46,7 +46,7 @@ export const SKILL_LABEL: Record<SkillLevel, string> = {
 
 type BadgeSpec = { className: string; label: string };
 
-// participation_status → .sq-badge variant. Copy per docs/context/design-system.md:
+// participation_status → .sq-badge variant. Copy per docs/design/design-system.md:
 // requested uses the warning-wash class but NEVER the word "Waitlist" (out of v1 scope).
 export type ParticipationStatus = "requested" | "approved" | "declined" | "cancelled";
 export const PARTICIPATION_BADGE: Record<ParticipationStatus, BadgeSpec> = {
@@ -65,7 +65,7 @@ export const GAME_BADGE: Record<GameStatus, BadgeSpec> = {
 
 // The viewer's relationship to a game (detail, cards, rows). Canonical .sq-badge
 // variants only; the design's is-pending/is-confirmed/is-declined are visually
-// equivalent and go upstream later (design-handoff/core-loop/README.md).
+// equivalent and go upstream later (design/screens/core-loop/README.md).
 export const VIEWER_BADGE: Record<ViewerBadgeKey, BadgeSpec> = {
   hosting: { className: "is-host", label: "Hosting" },
   pending: { className: "is-waiting", label: "Pending" },
