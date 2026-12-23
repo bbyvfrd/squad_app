@@ -10,7 +10,7 @@ import { ConfirmSheet } from "./confirm-sheet";
 import { DetailView } from "./detail-view";
 
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/app/games/g1" }));
 vi.mock("@/components/ui/toast", () => ({ toast: vi.fn() }));
 vi.mock("@/lib/booking/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/booking/client")>()),

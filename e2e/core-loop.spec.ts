@@ -4,6 +4,7 @@ import {
   actOn,
   cleanUp,
   createGame,
+  dayInBaku,
   expectColors,
   expectStatus,
   overflowing,
@@ -20,11 +21,12 @@ test.afterEach(cleanUp);
 // The action area on game detail is a group named by what it says.
 const status = (page: Page, text: RegExp) => page.getByRole("group", { name: text });
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name });
-// A number on Profile, by the word it stands under.
+// A number on Profile, by the word it stands under. Visible: while the page streams in, its
+// placeholder has the same words.
 const stat = (page: Page, term: string) =>
   page
     .locator("dl > div")
-    .filter({ has: page.getByText(term, { exact: true }) })
+    .filter({ has: page.getByText(term, { exact: true }), visible: true })
     .locator("dd");
 const inDialog = (page: Page, name: string) =>
   page.getByRole("dialog").getByRole("button", { name });
@@ -346,6 +348,8 @@ test("no core loop screen scrolls sideways at 390px with long words", async ({
 
       await fits(organizer, "/app", listed(organizer));
       await fits(organizer, "/app/games", listed(organizer));
+      const noMatch = `/app/games?sport=gym&city=nakhchivan&day=${dayInBaku(13)}`;
+      await fits(organizer, noMatch, heading(organizer, "No games match"));
       await fits(organizer, "/app/games/new", button(organizer, "Create game"));
       await fits(organizer, asked.url, heading(organizer, asked.title));
       await fits(organizer, `${asked.url}/requests`, button(organizer, /^Approve /));
@@ -431,6 +435,10 @@ test("every core loop screen passes axe in light and dark", async ({ browser, ba
         await expect(organizer.getByRole("link", { name: asked.title })).toHaveCount(2);
       }
       await audit(organizer, "/app/games", heading(organizer, /open game/i));
+      const itsDay = new Date(Date.parse(startsAt) + 4 * 3_600_000).toISOString().slice(0, 10);
+      await audit(organizer, `/app/games?day=${itsDay}`, listed(organizer), "Games on a day");
+      const noMatch = `/app/games?sport=gym&city=nakhchivan&day=${dayInBaku(13)}`;
+      await audit(organizer, noMatch, heading(organizer, "No games match"), "Games, no match");
       await audit(organizer, "/app/games/new", button(organizer, "Create game"));
       await audit(organizer, asked.url, heading(organizer, asked.title), "organizer detail");
       await audit(organizer, "/app/my-games?role=hosting", listed(organizer));

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { SportChips } from "@/components/booking/sport-chips";
 import { V1Box } from "@/components/booking/v1-field";
 import { Icon } from "@/components/ui/icon";
-import { readVenueFilters, searchText } from "@/lib/venues/filters";
+import { readVenueFilters, searchText, venuesHref } from "@/lib/venues/filters";
 import { SEARCH_MAX, type City } from "@/lib/venues/types";
 import { CityFilter } from "./city-filter";
 
@@ -103,7 +103,13 @@ export function VenueFilters({ cities }: { cities: City[] }) {
       <div className="v1-head">
         <h1>Venues</h1>
         {/* no cities = they could not be read */}
-        {cities.length > 0 && <CityFilter cities={cities} filters={filters} />}
+        {cities.length > 0 && (
+          <CityFilter
+            cities={cities}
+            current={filters.city}
+            hrefFor={(city) => venuesHref({ ...filters, city })}
+          />
+        )}
       </div>
       <form
         role="search"

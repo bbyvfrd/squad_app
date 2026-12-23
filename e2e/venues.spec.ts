@@ -5,6 +5,7 @@ import {
   cleanUp,
   cleanUpLater,
   createGame,
+  dayInBaku,
   overflowing,
   setTheme,
   tomorrowInBaku,
@@ -83,6 +84,9 @@ test("an owner lists a venue, a player creates a game there, and it keeps its pl
     await expect(heading(player, "E2E at a venue")).toBeVisible();
     await expect(link(player, name)).toHaveAttribute("href", venuePath);
 
+    const gameUrl = player.url();
+    await findByFilters(player, venuePath.split("/").pop()!);
+
     // The owner removes it.
     await link(owner, `Edit ${name}`).click();
     await button(owner, "Remove venue").click();
@@ -91,13 +95,72 @@ test("an owner lists a venue, a player creates a game there, and it keeps its pl
     await expect(heading(owner, "No venues yet")).toBeVisible();
 
     // The game keeps the place, which leads nowhere now.
-    await player.reload();
+    await player.goto(gameUrl);
     await expect(player.getByText(`${name}, ${address}`)).toBeVisible();
     await expect(link(player, name)).toHaveCount(0);
     await player.goto(venuePath);
     await expect(heading(player, "This venue is not available")).toBeVisible();
   });
 });
+
+// Finds a game at the venue, in Baku, by its day, sport and city, opens it and comes back.
+async function findByFilters(player: Page, venueId: string) {
+  const day = dayInBaku(11);
+  const game = await createGame(player, {
+    venueId,
+    sport: "swimming",
+    startsAt: `${day}T00:30:00+04:00`, // the day before in UTC
+  });
+  const days = player.getByRole("navigation", { name: "Filter by day" });
+  const chosenDay = days.locator('[aria-current="page"]');
+  const list = player.locator("[aria-busy]");
+
+  await player.goto("/app/games");
+  await expect(days.getByRole("link")).toHaveCount(14);
+
+  // On a slow connection a filter answers at once, and a second one builds on it.
+  await player.route("**/app/games?*", async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue().catch(() => {});
+  });
+  await link(player, "Swimming").click();
+  await expect(link(player, "Swimming")).toHaveAttribute("aria-current", "page", { timeout: 1000 });
+  await expect(list).toHaveAttribute("aria-busy", "true", { timeout: 1000 });
+  await days.getByRole("link").nth(11).click();
+  await expect(chosenDay).toHaveCount(1, { timeout: 1000 });
+  await expect(player).toHaveURL(`/app/games?sport=swimming&day=${day}`);
+  await expect(list).toHaveAttribute("aria-busy", "false");
+  await player.unrouteAll({ behavior: "ignoreErrors" });
+
+  await button(player, "City: All cities").click();
+  await dialog(player).getByRole("link", { name: "Baku" }).click();
+  const filtered = `/app/games?sport=swimming&city=baku&day=${day}`;
+  await expect(player).toHaveURL(filtered);
+
+  // Back keeps the filters, also after a reload.
+  await link(player, game.title).click();
+  await expect(heading(player, game.title)).toBeVisible();
+  await player.reload();
+  await link(player, "Back").click();
+  await expect(player).toHaveURL(filtered);
+  await expect(link(player, game.title)).toBeVisible();
+
+  await button(player, "City: Baku").click();
+  await dialog(player).getByRole("link", { name: "Ganja" }).click();
+  await expect(link(player, game.title)).toHaveCount(0);
+
+  // The chosen day again shows all days, and the tab clears the rest.
+  await chosenDay.click();
+  await expect(player).toHaveURL("/app/games?sport=swimming&city=ganja");
+  await player.getByRole("navigation", { name: "Primary" }).getByText("Games").click();
+  await expect(player).toHaveURL("/app/games");
+  await expect(button(player, "City: All cities")).toBeVisible();
+
+  // An item that wasn't opened from a list leads to the plain one.
+  await player.goto(game.url);
+  await link(player, "Back").click();
+  await expect(player).toHaveURL("/app/games");
+}
 
 // "Back from setup leaves the account undecided" is in auth-backend.spec.ts.
 test("each account stays on its own side", async ({ browser, baseURL }) => {

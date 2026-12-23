@@ -60,10 +60,19 @@ export const gameActionSchema = z.object({ action: z.literal("cancel") });
 export const participationActionSchema = z.object({
   action: z.enum(["approve", "decline", "remove", "cancel"]),
 });
-export const listGamesQuerySchema = z.object({
+// A Baku date. The years are the ones Postgres can compare: see `instant`.
+const day = z.iso.date().refine((v) => v >= "2000" && v < "2100");
+
+// What narrows the open games. The list and its counts take the same ones.
+export const gameFiltersSchema = z.object({
   sport: z.enum(SPORT_KEYS).optional(),
-  cursor: z.string().min(1).max(200).optional(),
   venue: idSchema.optional(),
+  city: z.string().trim().min(1).max(40).refine(noNul).optional(), // a city key
+  day: day.optional(),
+});
+export type GameFilters = z.output<typeof gameFiltersSchema>;
+export const listGamesQuerySchema = gameFiltersSchema.extend({
+  cursor: z.string().min(1).max(200).optional(),
 });
 export const myGamesQuerySchema = z.object({
   role: z.enum(["hosting", "playing"]),

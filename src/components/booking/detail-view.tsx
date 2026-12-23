@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { IconLink } from "@/components/ui/icon-button";
 import { SkillTag } from "@/components/ui/skill-tag";
 import { SportGlyph, SportTint } from "@/components/ui/sport-chip";
 import { Spots } from "@/components/ui/spots";
@@ -21,6 +20,7 @@ import { initials } from "@/lib/ui/initials";
 import { sportLabel } from "@/lib/ui/mappings";
 import { Banner } from "./banner";
 import { ConfirmSheet, type ConfirmKind } from "./confirm-sheet";
+import { BackToList } from "./list-return";
 import { RequestFlow } from "./request-flow";
 import { useFocusAfterWrite } from "./use-focus-after-write";
 
@@ -229,7 +229,7 @@ export function DetailView({
         className={cn("v1-hero", game.status === "cancelled" && "is-muted")}
       >
         <div className="v1-hero-top">
-          <IconLink href="/app/games" icon="arrow_back" label="Back" className="v1-back" />
+          <BackToList fallback="/app/games" />
           <div className="v1-badges">
             {organizing && <StatusBadge kind="viewer" status="hosting" />}
             <StatusBadge kind="game" status={game.status} />
