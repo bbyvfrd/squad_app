@@ -87,3 +87,6 @@ export type RequestRow = {
 };
 
 export type Page<T> = { items: T[]; nextCursor: string | null };
+
+// `days` is the slider's: 14 Baku dates, today first.
+export type GameCounts = { total: number; days: { date: string; count: number }[] };
