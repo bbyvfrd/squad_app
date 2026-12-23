@@ -1,15 +1,34 @@
 // src/lib/venues/reads.ts
 // Read models for venue pages and GET endpoints (venues spec §5).
 import "server-only";
-import { and, asc, eq, inArray, isNull, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  eq,
+  inArray,
+  isNull,
+  lte,
+  or,
+  sql,
+  type AnyColumn,
+  type SQL,
+} from "drizzle-orm";
 import { requireAccountType } from "@/lib/auth/account";
 import { PAGE_SIZE, SPORT_KEYS, type Page, type SportKey } from "@/lib/booking/types";
 import { db } from "@/lib/db/client";
 import { cities, sports, venueOwnerProfiles, venues, venueSports } from "@/lib/db/schema";
-import { decodeVenueCursor, encodeVenueCursor } from "./cursor";
+import {
+  decodePriceCursor,
+  decodeVenueCursor,
+  encodePriceCursor,
+  encodeVenueCursor,
+} from "./cursor";
 import { VenueError } from "./errors";
+import type { VenueFilters } from "./schemas";
 import { FOLD_FROM, FOLD_TO, likePattern } from "./search";
-import type { City, Price, PriceUnit, VenueDetail, VenueSummary } from "./types";
+import { PRICE_UNITS } from "./types";
+import type { City, Price, PriceUnit, VenueDetail, VenueOrder, VenueSummary } from "./types";
 
 const live = isNull(venues.deletedAt);
 
@@ -46,14 +65,44 @@ const folded = (column: AnyColumn) =>
 // A to Z in Azerbaijani order. The index venues_live_name_idx uses the same collation.
 const byName = sql`${venues.name} collate "az-x-icu"`;
 
-export async function listVenues(q: {
-  sport?: SportKey;
-  city?: string; // a city key
-  q?: string;
-  cursor?: string;
-  limit?: number;
-}): Promise<Page<VenueSummary>> {
-  const limit = q.limit ?? PAGE_SIZE;
+// Each order: what it sorts by, and the place in it that a cursor marks. A row comparison
+// needs every part to go up and none to be null.
+const ORDERS = {
+  name: {
+    by: [byName, sql`${venues.id}`],
+    after(cursor: string) {
+      const c = decodeVenueCursor(cursor);
+      return c && [sql`${c.name}::text collate "az-x-icu"`, sql`${c.id}::uuid`];
+    },
+    cursor: (last: SummaryRow) => encodeVenueCursor(last),
+  },
+  // Hourly, then per visit, then without a price. Equal prices go A to Z.
+  price: {
+    by: [
+      sql`case ${venues.priceUnit} when 'hour' then 0 when 'visit' then 1 else 2 end`,
+      sql`coalesce(${venues.priceAmount}, 0)`,
+      byName,
+      sql`${venues.id}`,
+    ],
+    after(cursor: string) {
+      const c = decodePriceCursor(cursor);
+      return (
+        c && [
+          sql`${c.price ? PRICE_UNITS.indexOf(c.price.unit) : PRICE_UNITS.length}::int`,
+          sql`${c.price?.amount ?? 0}::int`,
+          sql`${c.name}::text collate "az-x-icu"`,
+          sql`${c.id}::uuid`,
+        ]
+      );
+    },
+    cursor: (last: SummaryRow) =>
+      encodePriceCursor({ ...last, price: toPrice(last.priceAmount, last.priceUnit) }),
+  },
+};
+
+// The live venues, narrowed by the filters that are on. The list and the count share it, so
+// they can't disagree. Needs cities joined.
+function liveVenues(q: VenueFilters): (SQL | undefined)[] {
   const conds: (SQL | undefined)[] = [live];
   if (q.city) conds.push(eq(cities.key, q.city));
   if (q.sport) {
@@ -77,25 +126,32 @@ export async function listVenues(q: {
       ),
     );
   }
+  return conds;
+}
+
+export async function listVenues(
+  q: VenueFilters & { sort?: VenueOrder; cursor?: string; limit?: number },
+): Promise<Page<VenueSummary>> {
+  const limit = q.limit ?? PAGE_SIZE;
+  const order = ORDERS[q.sort ?? "name"];
+  const conds = liveVenues(q);
   if (q.cursor) {
-    const c = decodeVenueCursor(q.cursor);
-    if (!c) throw new VenueError("INVALID_INPUT");
-    conds.push(
-      sql`(${byName}, ${venues.id}) > (${c.name}::text collate "az-x-icu", ${c.id}::uuid)`,
-    );
+    const after = order.after(q.cursor);
+    if (!after) throw new VenueError("INVALID_INPUT");
+    conds.push(sql`(${sql.join(order.by, sql`, `)}) > (${sql.join(after, sql`, `)})`);
   }
   const rows = await db
     .select(summaryColumns)
     .from(venues)
     .innerJoin(cities, eq(cities.id, venues.cityId))
     .where(and(...conds))
-    .orderBy(asc(byName), asc(venues.id))
+    .orderBy(...order.by)
     .limit(limit + 1);
   const page = rows.slice(0, limit);
   const last = page.at(-1);
   return {
     items: await withSports(page),
-    nextCursor: rows.length > limit && last ? encodeVenueCursor(last) : null,
+    nextCursor: rows.length > limit && last ? order.cursor(last) : null,
   };
 }
 

@@ -7,10 +7,12 @@ import {
   ADDRESS_MAX,
   BUSINESS_MAX,
   DESCRIPTION_MAX,
+  MAX_PRICE,
   NAME_MAX,
   PRICE_MAX,
   PRICE_UNITS,
   SEARCH_MAX,
+  VENUE_ORDERS,
 } from "./types";
 
 // NFC: a letter typed as a base and a mark is stored, counted and searched as one.
@@ -51,11 +53,33 @@ export const venueProfileSchema = z.object({
 });
 export type VenueProfileInput = z.output<typeof venueProfileSchema>;
 
-export const listVenuesQuerySchema = z.object({
-  sport: z.enum(SPORT_KEYS).optional(),
-  city: text(40).optional(),
-  q: text(SEARCH_MAX)
-    .optional()
-    .transform((v) => v || undefined),
+// The most a venue may cost. The top of the slider is any price, so it comes out as none.
+const maxPrice = z
+  .string()
+  .regex(/^[1-9]\d{0,2}$/)
+  .transform(Number)
+  .pipe(z.number().min(MAX_PRICE.from).max(MAX_PRICE.to).multipleOf(MAX_PRICE.step))
+  .transform((v) => (v === MAX_PRICE.to ? undefined : v));
+
+// What narrows the venues. The list and its count take the same ones.
+export const venueFiltersSchema = z
+  .object({
+    sport: z.enum(SPORT_KEYS).optional(),
+    city: text(40).optional(),
+    q: text(SEARCH_MAX)
+      .optional()
+      .transform((v) => v || undefined),
+    unit: z.enum(PRICE_UNITS).optional(), // alone: priced this way, at any price
+    maxPrice: maxPrice.optional(),
+    games: z
+      .literal("1")
+      .transform(() => true as const)
+      .optional(), // has upcoming games
+  })
+  // 40 an hour and 40 a visit are not the same price
+  .refine((q) => !q.maxPrice || !!q.unit, { path: ["maxPrice"] });
+export type VenueFilters = z.output<typeof venueFiltersSchema>;
+export const listVenuesQuerySchema = venueFiltersSchema.safeExtend({
+  sort: z.enum(VENUE_ORDERS).optional(),
   cursor: z.string().min(1).max(500).optional(),
 });

@@ -13,6 +13,12 @@ export const PRICE_MAX = 10000; // whole manat; the database checks it too
 export const PRICE_UNITS = ["hour", "visit"] as const;
 export type PriceUnit = (typeof PRICE_UNITS)[number];
 
+// The price filter's slider, in manat (discovery spec, S5). Its top end means any price.
+export const MAX_PRICE = { from: 5, to: 150, step: 5 };
+
+export const VENUE_ORDERS = ["name", "price"] as const; // A to Z when none is asked for
+export type VenueOrder = (typeof VENUE_ORDERS)[number];
+
 export type City = { key: string; name: string };
 export type Price = { amount: number; unit: PriceUnit };
 
