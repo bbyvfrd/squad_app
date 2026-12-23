@@ -20,6 +20,19 @@ describe("Baku time", () => {
     expect(() => bakuLocalToIso("02/06/2026", "19:30")).toThrow(RangeError);
     expect(() => bakuLocalToIso("2026-06-02", "7pm")).toThrow(RangeError);
   });
+  it.each([
+    ["2026-02-30", "19:30"],
+    ["2027-02-29", "19:30"],
+    ["2026-04-31", "19:30"],
+    ["2026-13-01", "19:30"],
+    ["2026-06-02", "24:00"],
+    ["2026-06-02", "12:60"],
+  ])("rejects the impossible %s %s instead of rolling it over", (date, time) => {
+    expect(() => bakuLocalToIso(date, time)).toThrow(RangeError);
+  });
+  it("accepts a leap day and midnight", () => {
+    expect(bakuLocalToIso("2028-02-29", "00:00")).toBe("2028-02-28T20:00:00.000Z");
+  });
   it("formats days and times in Baku", () => {
     expect(formatTime(START)).toBe("19:30");
     expect(formatDayLong(START)).toBe("Tuesday, 2 June");

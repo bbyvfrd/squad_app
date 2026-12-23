@@ -1,0 +1,236 @@
+// src/components/booking/create-game-form.test.tsx
+// @vitest-environment jsdom
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { toast } from "@/components/ui/toast";
+import { BookingClientError, bookingClient } from "@/lib/booking/client";
+import { CreateGameForm } from "./create-game-form";
+
+const push = vi.fn();
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
+vi.mock("@/components/ui/toast", () => ({ toast: vi.fn() }));
+vi.mock("@/lib/booking/client", async (orig) => ({
+  ...(await orig<typeof import("@/lib/booking/client")>()),
+  bookingClient: { createGame: vi.fn() },
+}));
+
+const change = (label: RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+function fillValid() {
+  fireEvent.click(screen.getByRole("button", { name: "Football" }));
+  change(/title/i, "Tuesday Pickup");
+  change(/^date/i, "2099-06-02");
+  change(/start time/i, "19:30");
+}
+const submit = () => fireEvent.click(screen.getByRole("button", { name: /create game/i }));
+const create = () => vi.mocked(bookingClient.createGame);
+
+beforeEach(() => vi.clearAllMocks());
+
+describe("CreateGameForm", () => {
+  it("names every missing required field and does not submit", () => {
+    render(<CreateGameForm />);
+    submit();
+    for (const msg of ["Choose a sport", "Name your game", "Pick a date", "Pick a start time"]) {
+      expect(screen.getByText(msg)).toBeInTheDocument();
+    }
+    expect(bookingClient.createGame).not.toHaveBeenCalled();
+  });
+  it("rejects an end time before the start", () => {
+    render(<CreateGameForm />);
+    fillValid();
+    change(/end time/i, "18:00");
+    submit();
+    expect(screen.getByText("End time must be after the start")).toBeInTheDocument();
+    expect(bookingClient.createGame).not.toHaveBeenCalled();
+  });
+  it("rejects an end time equal to the start: games do not cross midnight", () => {
+    render(<CreateGameForm />);
+    fillValid();
+    change(/end time/i, "19:30");
+    submit();
+    expect(screen.getByText("End time must be after the start")).toBeInTheDocument();
+    expect(bookingClient.createGame).not.toHaveBeenCalled();
+  });
+  it("sends Baku time and blank optionals as null, then opens the game", async () => {
+    create().mockResolvedValue({ id: "g1" });
+    render(<CreateGameForm />);
+    fillValid();
+    submit();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/app/games/g1"));
+    expect(bookingClient.createGame).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sport: "football",
+        title: "Tuesday Pickup",
+        startsAt: "2099-06-02T15:30:00.000Z",
+        endsAt: null,
+        locationText: null,
+        skillLevel: null,
+        notes: null,
+        capacity: 10,
+      }),
+    );
+    expect(toast).toHaveBeenCalledWith({ message: "Game created", variant: "success" });
+  });
+  it("sends the optional fields when they are filled", async () => {
+    create().mockResolvedValue({ id: "g1" });
+    render(<CreateGameForm />);
+    fillValid();
+    change(/end time/i, "21:00");
+    change(/location/i, "  Sahil Park ");
+    change(/notes/i, "Bibs provided.");
+    fireEvent.click(screen.getByRole("button", { name: "Intermediate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Increase Capacity" }));
+    submit();
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(create().mock.calls[0]?.[0]).toMatchObject({
+      endsAt: "2099-06-02T17:00:00.000Z",
+      locationText: "Sahil Park",
+      notes: "Bibs provided.",
+      skillLevel: "intermediate",
+      capacity: 11,
+    });
+  });
+  it("marks the chosen sport and level as pressed", () => {
+    render(<CreateGameForm />);
+    const all = screen.getByRole("button", { name: "All levels" });
+    expect(all).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
+    expect(screen.getByRole("button", { name: "Advanced" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(all).toHaveAttribute("aria-pressed", "false");
+  });
+  it("meets the server's limits in the form", () => {
+    render(<CreateGameForm />);
+    expect(screen.getByLabelText(/title/i)).toHaveAttribute("maxlength", "80");
+    expect(screen.getByLabelText(/location/i)).toHaveAttribute("maxlength", "120");
+    expect(screen.getByLabelText(/notes/i)).toHaveAttribute("maxlength", "1000");
+    expect(screen.getByRole("group", { name: "Capacity" })).toBeInTheDocument();
+  });
+  it("counts a whitespace title as missing", () => {
+    render(<CreateGameForm />);
+    fillValid();
+    change(/title/i, "   ");
+    submit();
+    expect(screen.getByText("Name your game")).toBeInTheDocument();
+    expect(bookingClient.createGame).not.toHaveBeenCalled();
+  });
+  it("focuses the first invalid field and ties each error to its control", () => {
+    render(<CreateGameForm />);
+    submit();
+    const football = screen.getByRole("button", { name: "Football" });
+    expect(football).toHaveFocus();
+    expect(football).toHaveAccessibleDescription("Choose a sport");
+    const title = screen.getByLabelText(/title/i);
+    expect(title).toHaveAttribute("id", "field-title");
+    expect(title).toHaveAttribute("aria-invalid", "true");
+    expect(title).toHaveAccessibleDescription("Name your game");
+    fireEvent.click(football);
+    submit();
+    expect(title).toHaveFocus();
+  });
+  it("clears a field's error when that field is edited, and only that one", () => {
+    render(<CreateGameForm />);
+    submit();
+    change(/title/i, "T");
+    expect(screen.queryByText("Name your game")).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/title/i)).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByText("Pick a date")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tennis" }));
+    expect(screen.queryByText("Choose a sport")).not.toBeInTheDocument();
+  });
+  it("marks a date it cannot read as invalid instead of crashing", () => {
+    render(<CreateGameForm />);
+    fillValid();
+    change(/^date/i, "20999-06-02"); // a valid HTML date the app cannot convert
+    submit();
+    expect(screen.getByText("Pick a date")).toBeInTheDocument();
+    expect(bookingClient.createGame).not.toHaveBeenCalled();
+  });
+  it("does not silently drop a half typed end time", () => {
+    render(<CreateGameForm />);
+    fillValid();
+    Object.defineProperty(screen.getByLabelText(/end time/i), "validity", {
+      value: { badInput: true },
+    });
+    submit();
+    expect(screen.getByText("Finish the end time or clear it")).toBeInTheDocument();
+    expect(bookingClient.createGame).not.toHaveBeenCalled();
+  });
+  it("shows a server field error under its field and keeps the input", async () => {
+    create().mockRejectedValue(
+      new BookingClientError("START_IN_PAST", 422, "Start time is in the past."),
+    );
+    render(<CreateGameForm />);
+    fillValid();
+    submit();
+    expect(await screen.findByText("Start time is in the past.")).toBeInTheDocument();
+    expect(screen.getByLabelText(/title/i)).toHaveValue("Tuesday Pickup");
+    expect(screen.getByLabelText(/start time/i)).toHaveFocus();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+  it("puts END_BEFORE_START under End time", async () => {
+    create().mockRejectedValue(
+      new BookingClientError("END_BEFORE_START", 422, "End time must be after the start."),
+    );
+    render(<CreateGameForm />);
+    fillValid();
+    submit();
+    expect(await screen.findByText("End time must be after the start.")).toBeInTheDocument();
+    expect(screen.getByLabelText(/end time/i)).toHaveAccessibleDescription(
+      "End time must be after the start.",
+    );
+  });
+  it("puts INVALID_INPUT in the top banner", async () => {
+    create().mockRejectedValue(
+      new BookingClientError("INVALID_INPUT", 400, "Check your details and try again."),
+    );
+    render(<CreateGameForm />);
+    fillValid();
+    submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Check your details and try again.");
+  });
+  it.each([
+    ["offline", new TypeError("Failed to fetch")],
+    ["an unmapped server error", new BookingClientError("UNEXPECTED", 500, "boom")],
+  ])("on %s shows the banner, keeps the input and does not refresh", async (_, error) => {
+    create().mockRejectedValue(error);
+    render(<CreateGameForm />);
+    fillValid();
+    submit();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Something went wrong. Try again.");
+    expect(alert).toHaveTextContent("Your game was not saved. Nothing you entered is lost.");
+    expect(alert).toHaveFocus();
+    expect(screen.getByLabelText(/title/i)).toHaveValue("Tuesday Pickup");
+    expect(screen.getByRole("button", { name: /create game/i })).not.toHaveAttribute(
+      "aria-disabled",
+    );
+    expect(push).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+  it("sends one game for a double tap and stays held through the navigation", async () => {
+    let resolve!: (v: { id: string }) => void;
+    create().mockReturnValue(new Promise((r) => (resolve = r)));
+    render(<CreateGameForm />);
+    fillValid();
+    const form = screen.getByRole("button", { name: /create game/i }).closest("form")!;
+    act(() => {
+      // both before React can re-render
+      form.requestSubmit();
+      form.requestSubmit();
+    });
+    const busy = screen.getByRole("button", { name: "Creating" });
+    expect(busy).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByLabelText(/title/i)).toBeDisabled();
+    await act(async () => resolve({ id: "g1" }));
+    fireEvent.click(busy);
+    fireEvent.submit(form);
+    expect(bookingClient.createGame).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Creating" })).toBeInTheDocument();
+    expect(screen.getByLabelText(/title/i)).toBeDisabled();
+  });
+});
