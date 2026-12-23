@@ -71,7 +71,7 @@ export function VenueSetupForm() {
     setBusy(true);
     try {
       await venuesClient.createProfile(parsed.data);
-      router.replace("/venue");
+      router.replace("/venue/listings/new");
     } catch (err) {
       const answered = err instanceof ApiClientError;
       // chosen on another device meanwhile: setup is not for this account

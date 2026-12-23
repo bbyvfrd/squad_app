@@ -1,6 +1,6 @@
 // src/components/venues/venue-view.tsx
 import { Icon } from "@/components/ui/icon";
-import { IconLink } from "@/components/ui/icon-button";
+import { IconButton, IconLink } from "@/components/ui/icon-button";
 import { SportGlyph, SportTint } from "@/components/ui/sport-chip";
 import { SportTag } from "@/components/ui/sport-tag";
 import { formatDate } from "@/lib/booking/time";
@@ -8,25 +8,44 @@ import type { IconName } from "@/lib/ui/icon-names";
 import { formatPhone, formatPrice } from "@/lib/venues/format";
 import type { VenueDetail } from "@/lib/venues/types";
 
-// Port of VenuePage (design/screens/venues/screens-venues-v1.jsx, board 52). No server-only
-// import here: the owner's preview will render it in the browser.
+// Port of VenuePage (design/screens/venues/screens-venues-v1.jsx, boards 52 and 64). No
+// server-only import here: the owner's preview renders it in the browser. A preview has
+// nothing to tap but its own buttons. `updatedAt` is null for what is not saved yet.
 export function VenueView({
   venue,
   backHref,
+  onBack,
+  preview,
+  titleId,
   games,
   actions,
 }: {
-  venue: VenueDetail;
-  backHref: string;
+  venue: Omit<VenueDetail, "updatedAt"> & { updatedAt: string | null };
+  backHref?: string; // one of the two
+  onBack?: () => void;
+  preview?: boolean;
+  titleId?: string; // to move the focus to the heading
   games?: React.ReactNode; // what goes under "Open games here"
   actions?: React.ReactNode;
 }) {
   const [first, ...rest] = venue.sports;
   return (
     <div className="v1-scroll is-flush">
+      {preview && (
+        <div className="vv-previewbar">
+          <Icon name="visibility" size={20} />
+          <span>
+            <b>Preview.</b> This is what players see.
+          </span>
+        </div>
+      )}
       <SportTint sport={first} className="v1-hero">
         <div className="v1-hero-top">
-          <IconLink href={backHref} icon="arrow_back" label="Back" className="v1-back" />
+          {backHref ? (
+            <IconLink href={backHref} icon="arrow_back" label="Back" className="v1-back" />
+          ) : (
+            <IconButton onClick={onBack} icon="arrow_back" label="Back" className="v1-back" />
+          )}
         </div>
         <div className="vv-hero-glyphs">
           <SportGlyph sport={first} className="v1-hero-glyph" />
@@ -37,7 +56,9 @@ export function VenueView({
       </SportTint>
 
       <div className="v1-titleblock">
-        <h1 className="v1-title">{venue.name}</h1>
+        <h1 className="v1-title" id={titleId} tabIndex={titleId ? -1 : undefined}>
+          {venue.name}
+        </h1>
         <div className="vv-tags">
           {venue.sports.map((sport) => (
             <SportTag key={sport} sport={sport} />
@@ -51,7 +72,7 @@ export function VenueView({
           icon="smartphone"
           title={formatPhone(venue.phone)}
           sub="Call the venue"
-          href={`tel:${venue.phone}`}
+          href={preview ? undefined : `tel:${venue.phone}`}
         />
         {venue.price && (
           <InfoRow
@@ -80,16 +101,18 @@ export function VenueView({
         </>
       )}
 
-      {games && (
+      {(games || preview) && (
         <>
           <div className="hm-sec">
             <h2 className="hm-sec-title">Open games here</h2>
           </div>
-          {games}
+          {preview ? <p className="vv-quiet">Open games at your venue appear here.</p> : games}
         </>
       )}
 
-      <p className="vv-updated">Updated {formatDate(venue.updatedAt)}</p>
+      <p className="vv-updated">
+        Updated {venue.updatedAt ? formatDate(venue.updatedAt) : "today"}
+      </p>
       {actions && <div className="v1-action">{actions}</div>}
     </div>
   );

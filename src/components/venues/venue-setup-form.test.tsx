@@ -68,7 +68,7 @@ describe("VenueSetupForm", () => {
     const button = screen.getByRole("button", { name: /continue/i });
     fireEvent.click(button);
     fireEvent.click(button);
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/venue"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/venue/listings/new"));
     // the button stays locked while the next page loads
     fireEvent.submit(name().closest("form")!);
     expect(createProfile).toHaveBeenCalledTimes(1);
@@ -104,7 +104,7 @@ describe("VenueSetupForm", () => {
     expect(refresh).not.toHaveBeenCalled(); // offline it would lose the input
 
     submit();
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/venue"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/venue/listings/new"));
   });
 
   it.each([

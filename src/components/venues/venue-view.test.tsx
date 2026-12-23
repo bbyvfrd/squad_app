@@ -1,7 +1,7 @@
 // src/components/venues/venue-view.test.tsx
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import type { VenueDetail } from "@/lib/venues/types";
 import { VenueView } from "./venue-view";
 
@@ -58,5 +58,36 @@ describe("VenueView", () => {
     });
     expect(container.querySelectorAll(".sqapp-sport-glyph")).toHaveLength(4);
     expect(screen.getByText("Padel")).toBeInTheDocument();
+  });
+});
+
+describe("VenueView as the owner's preview", () => {
+  const preview = (over: Partial<VenueDetail> = {}) => {
+    const onBack = vi.fn();
+    render(
+      <VenueView
+        venue={{ ...venue, ...over, updatedAt: null }}
+        preview
+        onBack={onBack}
+        actions={<button type="button">Edit</button>}
+      />,
+    );
+    return onBack;
+  };
+  it("says what it is, and that it is up to date", () => {
+    preview();
+    expect(screen.getByText("Preview.").parentElement).toHaveTextContent(
+      "Preview. This is what players see.",
+    );
+    expect(screen.getByText("Updated today")).toBeInTheDocument();
+    expect(screen.getByText("Open games at your venue appear here.")).toBeInTheDocument();
+  });
+  it("has nothing to tap but Back and its own actions", () => {
+    const onBack = preview();
+    expect(screen.getByText("+994 00 555 01 01")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole("button")).toHaveLength(2);
   });
 });

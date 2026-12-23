@@ -25,7 +25,7 @@ import { RequestFlow } from "./request-flow";
 import { useFocusAfterWrite } from "./use-focus-after-write";
 
 // The destructive action each state offers, and the toast once it is done.
-const CONFIRM_FOR: Partial<Record<DetailState, Exclude<ConfirmKind, "remove">>> = {
+const CONFIRM_FOR: Partial<Record<DetailState, Exclude<ConfirmKind, "remove" | "removeVenue">>> = {
   pending: "cancelRequest",
   confirmed: "leave",
   orgActive: "cancelGame",

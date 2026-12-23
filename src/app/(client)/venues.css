@@ -56,11 +56,37 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
 }
+/* the unit choice, as tall as the box beside it; (0,2,0) beats the canonical segment */
+.vv-price-row .vv-price-unit {
+  align-items: stretch;
+  height: 56px;
+  border-radius: 14px;
+}
+.vv-price-row .vv-price-unit > button {
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
 .vv-formfoot {
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 26px 0 0;
+}
+
+/* the design's danger text button: (0,2,0) beats the ghost look */
+.vv-formfoot .vv-remove:not(:disabled) {
+  color: var(--error-700);
+}
+.vv-formfoot .vv-remove:hover:not(:disabled) {
+  background: var(--error-50);
+}
+/* headings that take the focus when the form and the preview swap */
+#listing-form-title:focus,
+#listing-preview-title:focus {
+  outline: none;
 }
 
 /* ===== LIST HEAD: CITY FILTER + SEARCH ============================== */
@@ -362,11 +388,19 @@ button.vv-pick {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+.vv-own-actions > * {
+  min-height: 44px;
+}
+/* the round account button of board 62; (0,2,0) beats the canonical 40px */
+.v1-head > .vv-account {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
 .vv-addwrap {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 18px;
+  margin-bottom: 18px;
 }
 .vv-setup {
   flex: 1;

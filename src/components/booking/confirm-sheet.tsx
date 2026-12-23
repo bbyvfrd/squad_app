@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 
-export type ConfirmKind = "cancelRequest" | "leave" | "remove" | "cancelGame";
+export type ConfirmKind = "cancelRequest" | "leave" | "remove" | "cancelGame" | "removeVenue";
 
 type Copy = {
   title: (subject: string) => string;
@@ -14,7 +14,7 @@ type Copy = {
 };
 
 // CONFIRM in design/screens/core-loop/v1-shared.jsx. `subject` is the organizer for
-// cancelRequest and the removed player for remove.
+// cancelRequest, the removed player for remove and the venue for removeVenue.
 const COPY: Record<ConfirmKind, Copy> = {
   cancelRequest: {
     title: () => "Cancel your request?",
@@ -39,6 +39,14 @@ const COPY: Record<ConfirmKind, Copy> = {
     sub: () => "Everyone sees it as cancelled. This cannot be undone.",
     keep: "Keep game",
     go: "Cancel game",
+  },
+  // design/screens/venues/screens-venues-v1.jsx, board 65
+  removeVenue: {
+    title: (name) => `Remove ${name}?`,
+    sub: () =>
+      "Players can't find it any more. Games already planned here keep its name and address. This cannot be undone.",
+    keep: "Keep venue",
+    go: "Remove venue",
   },
 };
 
