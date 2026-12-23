@@ -146,6 +146,10 @@ async function inBothThemes(pages: Page[], walk: (check: Check) => Promise<void>
     });
   }
 }
+// The screens are the same on every deployment, and a hosted Supabase project takes 30
+// sign-ups in five minutes: the whole suite comes close to that.
+const AUDITED_IN_CI = "screens are audited before they are deployed";
+
 // `ready` is something only the loaded screen has.
 type Check = (page: Page, screen: string, ready: Locator) => Promise<void>;
 
@@ -153,8 +157,8 @@ test("every owner screen passes axe in light and dark, and fits 390px with long 
   browser,
   baseURL,
 }) => {
+  test.skip(!!process.env.PLAYWRIGHT_BASE_URL, AUDITED_IN_CI);
   test.slow();
-  if (process.env.PLAYWRIGHT_BASE_URL) test.setTimeout(240_000);
   await withUsers(browser, baseURL, 3, async (owner, newcomer, undecided) => {
     await setUpVenue(owner, "Unbreakable".repeat(8).slice(0, 80));
     await setUpVenue(newcomer);
@@ -204,8 +208,8 @@ test("every player venue screen passes axe in light and dark, and fits 390px wit
   browser,
   baseURL,
 }) => {
+  test.skip(!!process.env.PLAYWRIGHT_BASE_URL, AUDITED_IN_CI);
   test.slow();
-  if (process.env.PLAYWRIGHT_BASE_URL) test.setTimeout(240_000);
   await withUsers(browser, baseURL, 2, async (owner, player) => {
     await setUpVenue(owner);
     const name = venueName();
