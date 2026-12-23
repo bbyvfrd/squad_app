@@ -310,6 +310,23 @@ describe("open games with spots left", () => {
     expect(second.items.map((g) => g.id)).toEqual(open.slice(2));
     expect(second.nextCursor).toBeNull();
   });
+
+  it("goes on from an open list without the games that started or filled up meanwhile", async () => {
+    const { org, day, now, counts, make, fill } = await forTwo();
+    const at: string[] = [];
+    for (const hour of [11, 12, 13, 14, 15, 16]) at.push(await make(1, `${hour}:00`));
+    const q = { day: day(1), spots: true } as const;
+    const first = await listOpenGames(org, { ...q, limit: 2 }, now);
+    expect(first.items.map((g) => g.id)).toEqual(at.slice(0, 2));
+
+    await fill(at[3]);
+    const later = baku(day(1), "13:00"); // the third game starts now
+    const next = await listOpenGames(org, { ...q, limit: 2, cursor: first.nextCursor! }, later);
+    expect(next.items.map((g) => g.id)).toEqual(at.slice(4));
+    expect(next.nextCursor).toBeNull();
+    expect((await counts(q)).total).toBe(5);
+    expect((await countOpenGames(q, later)).total).toBe(2);
+  });
 });
 
 describe("open games at a typed place", () => {

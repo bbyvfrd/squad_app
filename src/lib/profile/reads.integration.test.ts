@@ -115,19 +115,25 @@ describe("getProfile stats", () => {
     expect((await read(id, at(0))).stats).toEqual({ played: 1, hosted: 1, mostPlayed: "football" });
   });
 
-  it("is empty with only cancelled games, declined requests and lost spots", async () => {
-    const player = await createUser("Unlucky Player");
-    const org = await createUser("Unlucky Organizer");
-    const NOTHING = { played: 0, hosted: 0, mostPlayed: null };
+  const NOTHING = { played: 0, hosted: 0, mostPlayed: null };
 
+  it("is empty with only cancelled games", async () => {
+    const player = await createUser("Rained Off Player");
+    const org = await createUser("Rained Off Organizer");
     await cancelGame(player, await host(player));
     const off = await host(org);
     await confirmedSpot(player, org, off);
     await cancelGame(org, off);
     expect((await read(player)).stats).toEqual(NOTHING);
+  });
 
+  it("is empty with only declined requests, and with lost spots", async () => {
+    const player = await createUser("Unlucky Player");
+    const org = await createUser("Unlucky Organizer");
     const declined = await requestSpot(player, await host(org));
     await actOnParticipation(org, declined.id, "decline");
+    expect((await read(player)).stats).toEqual(NOTHING);
+
     const removed = await confirmedSpot(player, org, await host(org));
     await actOnParticipation(org, removed, "remove");
     const left = await confirmedSpot(player, org, await host(org));
