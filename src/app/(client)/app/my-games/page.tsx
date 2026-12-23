@@ -31,7 +31,7 @@ export default async function MyGamesPage({
 
   return (
     <div className="v1-scroll">
-      <PageTopbar title="My games" backHref="/app" />
+      <PageTopbar title="My games" backHref="/app" returns />
       <MyGamesTabs {...query} />
       {games.length === 0 ? (
         <Empty {...query} />

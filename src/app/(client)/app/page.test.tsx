@@ -59,6 +59,17 @@ describe("Home, head", () => {
   });
 });
 
+describe("Home, search", () => {
+  it("leads to the search screen", async () => {
+    playing([]);
+    render(await Home());
+    expect(screen.getByRole("link", { name: "Search games, venues and sports" })).toHaveAttribute(
+      "href",
+      "/app/search",
+    );
+  });
+});
+
 describe("Home, Playing", () => {
   it("asks for the two active rows", async () => {
     playing([played]);
