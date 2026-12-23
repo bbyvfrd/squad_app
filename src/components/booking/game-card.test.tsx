@@ -1,0 +1,45 @@
+// src/components/booking/game-card.test.tsx
+// @vitest-environment jsdom
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import type { GameSummary } from "@/lib/booking/types";
+import { GameCard } from "./game-card";
+
+const base: GameSummary = {
+  id: "0198f1b2-7c3a-7d4e-8f00-123456789abc",
+  sport: "football",
+  title: "Tuesday Pickup",
+  startsAt: "2026-06-02T15:30:00.000Z",
+  endsAt: "2026-06-02T17:00:00.000Z",
+  locationText: null,
+  skillLevel: null,
+  capacity: 14,
+  confirmedCount: 8,
+  spotsLeft: 6,
+  status: "open",
+  started: false,
+  organizer: { id: "o", name: "Elvin" },
+  going: [{ id: "o", name: "Elvin" }],
+  viewer: { role: "player", participationId: null, status: null, cancelledBy: null },
+  pendingCount: null,
+};
+
+describe("GameCard", () => {
+  it("shows when, the unset location, all levels and spots", () => {
+    render(<GameCard game={base} />);
+    expect(screen.getByText("Tue 2 Jun · 19:30 to 21:00")).toBeInTheDocument();
+    expect(screen.getByText("Location not set")).toBeInTheDocument();
+    expect(screen.getByText("All levels")).toBeInTheDocument();
+    expect(screen.getByRole("link")).toHaveAttribute("href", `/app/games/${base.id}`);
+  });
+  it("badges the viewer: Hosting for the organizer, Removed after a removal", () => {
+    const { rerender } = render(
+      <GameCard game={{ ...base, viewer: { ...base.viewer, role: "organizer" }, pendingCount: 2 }} />,
+    );
+    expect(screen.getByText("Hosting")).toBeInTheDocument();
+    rerender(
+      <GameCard game={{ ...base, viewer: { ...base.viewer, status: "cancelled", cancelledBy: "organizer" } }} />,
+    );
+    expect(screen.getByText("Removed")).toBeInTheDocument();
+  });
+});

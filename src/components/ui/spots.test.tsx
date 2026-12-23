@@ -18,6 +18,10 @@ describe("Spots", () => {
     expect(fill.style.width).toBe("57%");
     expect(fill).toHaveClass("is-open");
   });
+  it("says 1 spot left in the singular", () => {
+    render(<Spots taken={13} capacity={14} />);
+    expect(screen.getByText("1 spot left")).toBeInTheDocument();
+  });
   it("reads full at capacity", () => {
     render(<Spots taken={14} capacity={14} />);
     expect(screen.getByText("Full")).toBeInTheDocument();
