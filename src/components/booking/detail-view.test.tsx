@@ -1,0 +1,344 @@
+// src/components/booking/detail-view.test.tsx
+// @vitest-environment jsdom
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { toast } from "@/components/ui/toast";
+import { BookingClientError, bookingClient } from "@/lib/booking/client";
+import type { GameDetail, Viewer } from "@/lib/booking/types";
+import { ConfirmSheet } from "./confirm-sheet";
+import { DetailView } from "./detail-view";
+
+const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("@/components/ui/toast", () => ({ toast: vi.fn() }));
+vi.mock("@/lib/booking/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/booking/client")>()),
+  bookingClient: {
+    requestSpot: vi.fn(),
+    act: vi.fn(),
+    cancelGame: vi.fn(),
+    setSportSkill: vi.fn(),
+  },
+}));
+
+// jsdom has no modal dialogs.
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  };
+});
+beforeEach(() => vi.resetAllMocks());
+
+const viewer = (over: Partial<Viewer> = {}): Viewer => ({
+  role: "player",
+  participationId: "p1",
+  status: null,
+  cancelledBy: null,
+  ...over,
+});
+const game = (over: Partial<GameDetail> = {}): GameDetail => ({
+  id: "0198f1b2-7c3a-7d4e-8f00-123456789abc",
+  sport: "football",
+  title: "Tuesday Pickup",
+  startsAt: "2026-06-02T15:30:00.000Z",
+  endsAt: null,
+  locationText: "Sahil Park",
+  skillLevel: "intermediate",
+  capacity: 14,
+  confirmedCount: 8,
+  spotsLeft: 6,
+  status: "open",
+  started: false,
+  organizer: { id: "o", name: "Elvin" },
+  going: [],
+  viewer: viewer(),
+  pendingCount: null,
+  notes: null,
+  roster: [{ id: "o", name: "Elvin" }],
+  viewerLevel: null,
+  ...over,
+});
+const organizing = (over: Partial<GameDetail> = {}) =>
+  game({ viewer: viewer({ role: "organizer", status: "approved" }), pendingCount: 3, ...over });
+
+const button = (name: RegExp) => screen.getByRole("button", { name });
+const sheet = () => within(screen.getByRole("dialog"));
+const inSheet = (name: RegExp) => sheet().getByRole("button", { name });
+const deferred = () => {
+  let resolve!: () => void;
+  const promise = new Promise<void>((r) => (resolve = r));
+  return { promise, resolve };
+};
+
+describe("DetailView actions", () => {
+  it.each([
+    [game(), /request spot/i],
+    [game({ viewer: viewer({ status: "requested" }) }), /cancel request/i],
+    [game({ viewer: viewer({ status: "approved" }) }), /leave game/i],
+    [game({ viewer: viewer({ status: "cancelled", cancelledBy: "player" }) }), /request spot/i],
+    [
+      game({ viewer: viewer({ role: "organizer", status: "approved" }), pendingCount: 3 }),
+      /cancel game/i,
+    ],
+  ])("shows the right button (%#)", (g, name) => {
+    render(<DetailView game={g} />);
+    expect(screen.getByRole("button", { name })).toBeEnabled();
+  });
+  it("disables Request spot when full and shows read only banners", () => {
+    const { rerender } = render(<DetailView game={game({ status: "full", spotsLeft: 0 })} />);
+    expect(screen.getByRole("button", { name: /request spot/i })).toBeDisabled();
+    expect(screen.getByText("This game is full")).toBeInTheDocument();
+    rerender(<DetailView game={game({ started: true })} />);
+    expect(screen.getByText("This game has started")).toBeInTheDocument();
+    rerender(
+      <DetailView
+        game={game({ viewer: viewer({ status: "cancelled", cancelledBy: "organizer" }) })}
+      />,
+    );
+    expect(screen.getByText("Elvin removed you from this game.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /request spot/i })).toBeNull();
+  });
+  it("shows declined, game cancelled and the organizer's read only banners", () => {
+    const { rerender } = render(
+      <DetailView game={game({ viewer: viewer({ status: "declined" }) })} />,
+    );
+    expect(screen.getByText("Elvin declined your request.")).toBeInTheDocument();
+    rerender(<DetailView game={game({ status: "cancelled" })} />);
+    expect(screen.getByText("This game was cancelled")).toBeInTheDocument();
+    expect(screen.getByText("This game is not happening.")).toBeInTheDocument();
+    rerender(<DetailView game={organizing({ status: "cancelled" })} />);
+    expect(screen.getByText("You cancelled this game")).toBeInTheDocument();
+    expect(screen.getByText("Requests are closed.")).toBeInTheDocument();
+    rerender(<DetailView game={organizing({ started: true })} />);
+    expect(screen.getByText("Requests and changes are closed.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /cancel game/i })).toBeNull();
+  });
+});
+
+describe("DetailView content", () => {
+  it("says what is unset and shows notes only when there are some", () => {
+    const { rerender } = render(
+      <DetailView game={game({ locationText: null, skillLevel: null })} />,
+    );
+    expect(screen.getByText("Location not set")).toBeInTheDocument();
+    expect(screen.getByText(/No end time/)).toBeInTheDocument();
+    expect(screen.getByText("All levels")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "About this game" })).toBeNull();
+    rerender(<DetailView game={game({ notes: "Bring both shirts." })} />);
+    expect(screen.getByRole("heading", { name: "About this game" })).toBeInTheDocument();
+    expect(screen.getByText("Bring both shirts.")).toBeInTheDocument();
+  });
+  it("shows the organizer card to players only", () => {
+    const { rerender } = render(<DetailView game={game()} />);
+    expect(screen.getByRole("heading", { name: "Organizer" })).toBeInTheDocument();
+    rerender(<DetailView game={organizing()} />);
+    expect(screen.queryByRole("heading", { name: "Organizer" })).toBeNull();
+  });
+  it("lists seven players, counts the rest and fills up to eight slots", () => {
+    const roster = Array.from({ length: 9 }, (_, i) => ({ id: `u${i}`, name: `Player${i}` }));
+    const { rerender } = render(<DetailView game={game({ roster, confirmedCount: 9 })} />);
+    expect(screen.getByText("Player6")).toBeInTheDocument();
+    expect(screen.queryByText("Player7")).toBeNull();
+    expect(screen.getByText("+2")).toBeInTheDocument();
+    expect(screen.queryByText("Open", { selector: ".v1-person-nm" })).toBeNull();
+    rerender(<DetailView game={game({ capacity: 4, confirmedCount: 1 })} />);
+    expect(screen.getAllByText("Open", { selector: ".v1-person-nm" })).toHaveLength(3);
+  });
+  it("names who asked, and says when approving has to wait", () => {
+    const names = ["Farid", "Orxan", "Leyla"];
+    const { rerender } = render(<DetailView game={organizing()} pendingNames={names} />);
+    expect(screen.getByText("Farid, Orxan and Leyla asked to play")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /pending requests/i })).toHaveAttribute(
+      "href",
+      `/app/games/${game().id}/requests`,
+    );
+    rerender(
+      <DetailView
+        game={organizing({ status: "full", spotsLeft: 0, pendingCount: 2 })}
+        pendingNames={["Farid", "Orxan"]}
+      />,
+    );
+    expect(
+      screen.getByText("Farid and Orxan asked to play · Approve opens when someone leaves."),
+    ).toBeInTheDocument();
+    rerender(<DetailView game={organizing({ pendingCount: 5 })} pendingNames={[...names, "A"]} />);
+    expect(screen.getByText("Farid, Orxan, Leyla and 2 more asked to play")).toBeInTheDocument();
+  });
+  it("keeps Manage requests reachable while there is a player to remove", () => {
+    const { rerender } = render(
+      <DetailView game={organizing({ pendingCount: 0, confirmedCount: 1 })} />,
+    );
+    expect(screen.queryByRole("link", { name: /pending requests/i })).toBeNull();
+    expect(screen.getByText(/No requests yet/)).toBeInTheDocument();
+    rerender(<DetailView game={organizing({ pendingCount: 0, confirmedCount: 2 })} />);
+    expect(screen.getByRole("link", { name: /pending requests/i })).toBeInTheDocument();
+    expect(screen.getByText("No pending requests.")).toBeInTheDocument();
+  });
+});
+
+describe("request flow", () => {
+  it("asks for a level first, saves it, then sends the request", async () => {
+    render(<DetailView game={game()} />);
+    fireEvent.click(button(/request spot/i));
+    expect(sheet().getByText("Set your football level")).toBeInTheDocument();
+    expect(
+      sheet().getByText("It helps Elvin balance the game. It never blocks your request."),
+    ).toBeInTheDocument();
+    expect(sheet().getAllByRole("radio")).toHaveLength(5);
+    expect(inSheet(/continue/i)).toBeDisabled();
+    fireEvent.click(sheet().getByRole("radio", { name: /advanced/i }));
+    fireEvent.click(inSheet(/continue/i));
+    await waitFor(() => expect(inSheet(/send request/i)).toBeEnabled());
+    expect(bookingClient.setSportSkill).toHaveBeenCalledWith("football", "advanced");
+    expect(sheet().getByText("Advanced")).toBeInTheDocument();
+    expect(sheet().getByText("6 spots left")).toBeInTheDocument();
+    fireEvent.click(inSheet(/send request/i));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(bookingClient.requestSpot).toHaveBeenCalledWith(game().id);
+    expect(toast).toHaveBeenCalledWith({ message: "Request sent", variant: "info" });
+    expect(router.refresh).toHaveBeenCalled();
+  });
+  it("goes straight to the confirm step when the level is known", () => {
+    render(<DetailView game={game({ viewerLevel: "amateur", spotsLeft: 1 })} />);
+    fireEvent.click(button(/request spot/i));
+    expect(sheet().getByText("Request a spot")).toBeInTheDocument();
+    expect(sheet().getByText("Amateur")).toBeInTheDocument();
+    expect(sheet().getByText("1 spot left")).toBeInTheDocument();
+    expect(sheet().queryByRole("radio")).toBeNull();
+  });
+  it("lets the player skip the level", () => {
+    render(<DetailView game={game()} />);
+    fireEvent.click(button(/request spot/i));
+    fireEvent.click(inSheet(/skip for now/i));
+    expect(sheet().getByText("Not set")).toBeInTheDocument();
+    expect(bookingClient.setSportSkill).not.toHaveBeenCalled();
+  });
+  it("never blocks the request when saving the level fails", async () => {
+    vi.mocked(bookingClient.setSportSkill).mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<DetailView game={game()} />);
+    fireEvent.click(button(/request spot/i));
+    fireEvent.click(sheet().getByRole("radio", { name: /beginner/i }));
+    fireEvent.click(inSheet(/continue/i));
+    await waitFor(() => expect(inSheet(/send request/i)).toBeEnabled());
+    expect(sheet().getByText("Not set")).toBeInTheDocument();
+    expect(toast).toHaveBeenCalledWith({
+      message: "Something went wrong. Try again.",
+      variant: "error",
+    });
+    fireEvent.click(inSheet(/send request/i));
+    expect(bookingClient.requestSpot).toHaveBeenCalled();
+  });
+  it("cannot save or send twice while in flight", async () => {
+    const save = deferred();
+    const send = deferred();
+    vi.mocked(bookingClient.setSportSkill).mockReturnValue(save.promise);
+    vi.mocked(bookingClient.requestSpot).mockReturnValue(send.promise as never);
+    render(<DetailView game={game()} />);
+    fireEvent.click(button(/request spot/i));
+    fireEvent.click(sheet().getByRole("radio", { name: /beginner/i }));
+    fireEvent.click(inSheet(/continue/i));
+    expect(inSheet(/continue/i)).toBeDisabled();
+    expect(inSheet(/skip for now/i)).toBeDisabled();
+    save.resolve();
+    await waitFor(() => expect(inSheet(/send request/i)).toBeEnabled());
+    fireEvent.click(inSheet(/send request/i));
+    fireEvent.click(inSheet(/send request/i));
+    expect(inSheet(/send request/i)).toBeDisabled();
+    expect(bookingClient.requestSpot).toHaveBeenCalledTimes(1);
+    send.resolve();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+  it.each([
+    [new BookingClientError("GAME_FULL", 409, "This game is full."), "This game is full."],
+    [new TypeError("Failed to fetch"), "Something went wrong. Try again."],
+  ])("toasts a failed send, refreshes and allows another try (%#)", async (error, message) => {
+    vi.mocked(bookingClient.requestSpot).mockRejectedValue(error);
+    render(<DetailView game={game({ viewerLevel: "amateur" })} />);
+    fireEvent.click(button(/request spot/i));
+    fireEvent.click(inSheet(/send request/i));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+    expect(toast).toHaveBeenCalledWith({ message, variant: "error" });
+    fireEvent.click(button(/request spot/i));
+    expect(inSheet(/send request/i)).toBeEnabled();
+  });
+});
+
+describe("confirm sheets", () => {
+  it.each([
+    [
+      "Cancel your request?",
+      "Elvin will no longer see it. You can request again later.",
+      game({ viewer: viewer({ status: "requested" }) }),
+      /cancel request/i,
+      { message: "Request cancelled", variant: "warning" },
+    ],
+    [
+      "Leave this game?",
+      "Your spot opens up for someone else. You can request again later.",
+      game({ viewer: viewer({ status: "approved" }) }),
+      /leave game/i,
+      { message: "You left the game", variant: "warning" },
+    ],
+  ])("%s", async (title, sub, g, name, done) => {
+    render(<DetailView game={g} />);
+    fireEvent.click(button(name));
+    expect(sheet().getByText(title)).toBeInTheDocument();
+    expect(sheet().getByText(sub)).toBeInTheDocument();
+    expect(bookingClient.act).not.toHaveBeenCalled();
+    fireEvent.click(inSheet(name));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(bookingClient.act).toHaveBeenCalledWith("p1", "cancel");
+    expect(toast).toHaveBeenCalledWith(done);
+    expect(router.refresh).toHaveBeenCalled();
+  });
+  it("cancels the game once, with both buttons held while it runs", async () => {
+    const write = deferred();
+    vi.mocked(bookingClient.cancelGame).mockReturnValue(write.promise);
+    render(<DetailView game={organizing()} />);
+    fireEvent.click(button(/cancel game/i));
+    expect(sheet().getByText("Cancel this game?")).toBeInTheDocument();
+    fireEvent.click(inSheet(/cancel game/i));
+    fireEvent.click(inSheet(/cancel game/i));
+    expect(inSheet(/cancel game/i)).toBeDisabled();
+    expect(inSheet(/keep game/i)).toBeDisabled();
+    expect(bookingClient.cancelGame).toHaveBeenCalledTimes(1);
+    write.resolve();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(bookingClient.cancelGame).toHaveBeenCalledWith(game().id);
+    expect(toast).toHaveBeenCalledWith({ message: "Game cancelled", variant: "error" });
+  });
+  it("keeps the game when the keep button is used", () => {
+    render(<DetailView game={organizing()} />);
+    fireEvent.click(button(/cancel game/i));
+    fireEvent.click(inSheet(/keep game/i));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(bookingClient.cancelGame).not.toHaveBeenCalled();
+  });
+  it("toasts an offline failure, refreshes and re-enables", async () => {
+    vi.mocked(bookingClient.act).mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<DetailView game={game({ viewer: viewer({ status: "approved" }) })} />);
+    fireEvent.click(button(/leave game/i));
+    fireEvent.click(inSheet(/leave game/i));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+    expect(toast).toHaveBeenCalledWith({
+      message: "Something went wrong. Try again.",
+      variant: "error",
+    });
+    fireEvent.click(button(/leave game/i));
+    expect(inSheet(/leave game/i)).toBeEnabled();
+  });
+  it("names the player being removed", () => {
+    const onConfirm = vi.fn();
+    render(
+      <ConfirmSheet kind="remove" open onClose={vi.fn()} onConfirm={onConfirm} subject="Rəşad" />,
+    );
+    expect(sheet().getByText("Remove Rəşad from this game?")).toBeInTheDocument();
+    expect(sheet().getByText("Rəşad loses the spot and cannot request again.")).toBeInTheDocument();
+    fireEvent.click(inSheet(/remove player/i));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+});
