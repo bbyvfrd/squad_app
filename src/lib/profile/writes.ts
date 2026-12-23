@@ -17,7 +17,7 @@ export async function updateProfile(
   now: Date = new Date(),
 ): Promise<void> {
   await ensureClientProfile(profileId);
-  const cityId = city ? await cityIdOf(city) : city; // null and undefined pass through
+  const cityId = typeof city === "string" ? await cityIdOf(city) : city;
   await db
     .update(profiles)
     .set({
