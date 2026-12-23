@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Icon } from "@/components/ui/icon";
-import { SportChip } from "@/components/ui/sport-chip";
 import { Stepper } from "@/components/ui/stepper";
 import { toast } from "@/components/ui/toast";
 import {
@@ -21,15 +20,14 @@ import {
   LOCATION_MAX,
   NOTES_MAX,
   SKILL_LEVELS,
-  SPORT_KEYS,
   TITLE_MAX,
   type SkillLevel,
   type SportKey,
 } from "@/lib/booking/types";
 import { cn } from "@/lib/ui/cn";
-import type { IconName } from "@/lib/ui/icon-names";
-import { SKILL_LABEL, sportLabel } from "@/lib/ui/mappings";
+import { SKILL_LABEL } from "@/lib/ui/mappings";
 import { Banner } from "./banner";
+import { SportGrid, V1Box, V1Field } from "./v1-field";
 
 // The fields that can be invalid, in screen order: the first one takes the focus.
 const CHECKED = ["sport", "title", "date", "start", "end"] as const;
@@ -183,25 +181,15 @@ export function CreateGameForm() {
       <fieldset disabled={busy} className={cn("v1-form min-w-0", busy && "is-disabled")}>
         <V1Field name="sport" label="Sport" required group error={errors.sport}>
           {({ "aria-describedby": describedBy, ...control }) => (
-            <div className="v1-sportgrid" role="group" {...control}>
-              {SPORT_KEYS.map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  className={cn("v1-sporttile", sport === k && "is-sel")}
-                  aria-pressed={sport === k}
-                  aria-label={sportLabel(k)}
-                  aria-describedby={describedBy}
-                  onClick={() => {
-                    setSport(k);
-                    clear("sport");
-                  }}
-                >
-                  <SportChip sport={k} className="v1-sporttile-ic" />
-                  <span className="v1-sporttile-nm">{sportLabel(k)}</span>
-                </button>
-              ))}
-            </div>
+            <SportGrid
+              {...control}
+              describedBy={describedBy}
+              selected={sport ? [sport] : []}
+              onToggle={(k) => {
+                setSport(k);
+                clear("sport");
+              }}
+            />
           )}
         </V1Field>
 
@@ -364,90 +352,5 @@ export function CreateGameForm() {
         </Button>
       </div>
     </form>
-  );
-}
-
-type Control = {
-  id: string;
-  "aria-labelledby"?: string;
-  "aria-invalid"?: true;
-  "aria-describedby"?: string;
-};
-
-// Field (components/ui/field.tsx) in the v1 look: the same ids and aria wiring. A
-// `group` is several buttons, so its label names it instead of pointing at one input.
-function V1Field({
-  name,
-  label,
-  required,
-  group,
-  error,
-  children,
-}: {
-  name: string;
-  label: string;
-  required?: boolean;
-  group?: boolean;
-  error?: string;
-  children: (control: Control) => React.ReactNode;
-}) {
-  const id = `field-${name}`;
-  const errorId = error ? `${id}-error` : undefined;
-  const LabelTag = group ? "div" : "label";
-  return (
-    <div className="v1-field">
-      <LabelTag
-        className="v1-label"
-        id={group ? `${id}-label` : undefined}
-        htmlFor={group ? undefined : id}
-      >
-        {label}
-        {required ? (
-          <>
-            <span className="req" aria-hidden>
-              *
-            </span>
-            {/* an input says it with `required`; a group of buttons has no such state */}
-            {group && <span className="sr-only"> required</span>}
-          </>
-        ) : (
-          <>
-            {" "}
-            <span className="opt">· Optional</span>
-          </>
-        )}
-      </LabelTag>
-      {children({
-        id,
-        "aria-labelledby": group ? `${id}-label` : undefined,
-        "aria-invalid": error ? true : undefined,
-        "aria-describedby": errorId,
-      })}
-      {error && (
-        <div className="v1-hint is-error" id={errorId}>
-          <Icon name="error" size={16} />
-          {error}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function V1Box({
-  icon,
-  area,
-  error,
-  children,
-}: {
-  icon?: IconName;
-  area?: boolean;
-  error?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className={cn("v1-input", area && "is-area", error && "is-error")}>
-      {icon && <Icon name={icon} size={20} className="v1-input-ic" />}
-      {children}
-    </div>
   );
 }
