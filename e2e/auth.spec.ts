@@ -19,7 +19,7 @@ test.describe("auth screens render", () => {
 
   test("welcome shows the first onboarding slide", async ({ page }) => {
     await page.goto("/welcome");
-    await expect(page.getByRole("heading", { name: "Games on a map near you" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Find games near you" })).toBeVisible();
   });
 
   test("signup shows the create-account title", async ({ page }) => {
@@ -56,6 +56,40 @@ for (const path of ["/signup", "/signin"]) {
   });
 }
 
+// The onboarding scenes are WebGL. Reduced motion draws each one as a single still (its last
+// frame), so this proves all three build, compile and paint without waiting out the takes.
+test("welcome draws a 3D scene on every slide", async ({ page }) => {
+  test.slow(); // software rendering on CI runners
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/welcome");
+  for (const [scene, lastPhase] of [
+    ["planet", "3"],
+    ["locker", "1"],
+    ["weekly", "1"],
+  ]) {
+    const stage = page.locator(`.ob-${scene}`);
+    await expect(stage).toHaveClass(/is-live/, { timeout: 30_000 });
+    await expect(stage).toHaveAttribute("data-phase", lastPhase);
+    if (scene !== "weekly") await page.getByRole("button", { name: "Next" }).click();
+  }
+  expect(errors).toEqual([]);
+});
+
+test("welcome shows the mark where WebGL is unavailable", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string) {
+      return type.startsWith("webgl") ? null : original.call(this, type);
+    } as typeof original;
+  });
+  await page.goto("/welcome");
+  await expect(page.locator(".ob-stage")).toHaveClass(/is-flat/);
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("heading", { name: "Claim your spot in one tap" })).toBeVisible();
+});
+
 // Short-viewport scroll guard (Plan 07 review fix 1). The screens used to pin each
 // page to the viewport (`position:absolute; inset:0` inside a 100dvh column), so on a
 // phone-height/landscape viewport the bottom CTA clipped and was unreachable. The
@@ -87,7 +121,7 @@ test("intent CTA is reachable by scrolling on a short mobile viewport", async ({
 for (const path of ["/welcome", "/signup", "/signin", "/intent"]) {
   test(`no serious a11y violations on ${path}`, async ({ page }) => {
     // Audit the settled UI. axe measures contrast at an element's current opacity, so
-    // a fade-in caught mid-way (/welcome's 320ms onb-enter) reads as a false failure
+    // a fade-in caught mid-way (/welcome's 320ms ob-enter) reads as a false failure
     // (terra-600 at ~81% opacity = 3.63:1). Reduced motion only drops the animations.
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(path);

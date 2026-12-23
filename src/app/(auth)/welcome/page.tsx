@@ -1,81 +1,76 @@
 "use client";
 
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
-import { type IconName } from "@/lib/ui/icon-names";
 import { AuButton } from "@/components/auth/auth-button";
 import { AuthScreen } from "@/components/auth/auth-screen";
+import { Stage, type StageTag } from "@/components/auth/onboarding/stage";
+import type { SceneKind } from "@/components/auth/onboarding/stage-renderer";
 import { Pager } from "@/components/auth/pager";
+import { cn } from "@/lib/ui/cn";
 
-// Onboarding intro (artboards 02–04). Ports `OnbSlide` + `B_Onb1..3` as ONE carousel
-// driven by client state (slide 0–2). Slide 0 shows the `clay_map.png` hero; slides
-// 1–2 show the marked placeholder visual exactly as `OnbSlide` renders when `image`
-// is absent. The phone-frame wrapper is dropped — the `(auth)` layout owns the column.
-// Non-final slides advance via the circular `.au-next` button; the final slide swaps
-// it for the Get-started CTA → /signup and a "Log in" footer → /signin.
-
-// Title type from the prototype's `titleStyle()`, overridden per slide to fontSize 30.
-const titleStyle: CSSProperties = {
-  margin: 0,
-  fontFamily: "var(--font-sans)",
-  fontWeight: 800,
-  fontSize: 30,
-  lineHeight: 1.08,
-  letterSpacing: "-0.02em",
-  color: "var(--steel-700)",
-};
-
-// One terracotta word per title — the single accent spike.
-const terra: CSSProperties = { color: "var(--terra-500)" };
+// Onboarding intro (artboards 02–04). Ports `B_Onb1..3` from the design's
+// screens-onboarding.jsx as ONE carousel driven by client state (slide 0–2): an
+// edge-to-edge 3D stage over the signage headline. The phone-frame wrapper is dropped —
+// the `(auth)` layout owns the column. Non-final slides advance via the circular
+// `.au-next` button; the final slide swaps it for the Get-started CTA → /signup and a
+// "Log in" footer → /signin.
 
 type Slide = {
+  scene: SceneKind;
+  /** one chip per scene phase */
+  tags: StageTag[];
   eyebrow: string;
-  title: ReactNode;
+  title: ReactNode; // one accent phrase in <em> — the single terracotta spike
   sub: string;
-  // hero slide carries an image; placeholder slides carry chip icon + caption + tag.
-  image?: string;
-  chipIcon?: IconName;
-  caption?: string;
-  tag?: string;
 };
 
 const SLIDES: Slide[] = [
   {
+    scene: "planet",
+    tags: [
+      { icon: "sports_soccer", text: "Football · 0.8 km" },
+      { icon: "sports_basketball", text: "Basketball · 1.2 km" },
+      { icon: "sports_tennis", text: "Tennis · 1.5 km" },
+      { icon: "sports_volleyball", text: "Volleyball · 2.1 km" },
+    ],
     eyebrow: "01 · Discover",
     title: (
-      <span>
-        Games on a <span style={terra}>map</span> near you
-      </span>
+      <>
+        Find games <em>near you</em>
+      </>
     ),
-    sub: "Browse open pickup games across Baku — see the time, format and skill level before you ever commit.",
-    image: "/auth/clay_map.png",
-    tag: "Map view",
+    sub: "Open pickup games across Baku, with time, format and skill level up front.",
   },
   {
+    scene: "locker",
+    tags: [
+      { icon: "group", text: "9 / 10 spots filled" },
+      { icon: "group", text: "10 / 10 spots filled" },
+    ],
     eyebrow: "02 · Join",
     title: (
-      <span>
-        Claim your spot in <span style={terra}>one tap</span>
-      </span>
+      <>
+        Claim your spot in <em>one tap</em>
+      </>
     ),
-    sub: "Reserve a place, see who else is playing, and get a reminder so the game never falls apart.",
-    chipIcon: "bolt",
-    caption: "Game detail — roster, kickoff time and venue",
-    tag: "Game detail",
+    sub: "Reserve a place, see who else is playing, and get a reminder before kickoff.",
   },
   {
+    scene: "weekly",
+    tags: [
+      { icon: "lock_open", text: "Filling · Tue 20:00" },
+      { icon: "lock", text: "Locked · Tue 20:00" },
+    ],
     eyebrow: "03 · Organize",
     title: (
-      <span>
-        Run a squad that <span style={terra}>shows up</span>
-      </span>
+      <>
+        Run a squad that <em>shows up</em>
+      </>
     ),
-    sub: "Create games, lock your roster, and keep your regulars coming back week after week.",
-    chipIcon: "groups",
-    caption: "Organizer view — locked roster and regulars",
-    tag: "Organizer",
+    sub: "Create games, lock your roster, and keep your regulars coming back every week.",
   },
 ];
 
@@ -86,9 +81,8 @@ export default function WelcomePage() {
   const last = slide === SLIDES.length - 1;
   const touchStartX = useRef<number | null>(null);
 
-  // Advance/retreat with clamping. The slide state changes immediately; the
-  // visual cross-fade + rise comes from re-mounting `.onb-stage` (keyed on
-  // `slide`), which replays the `onb-enter` animation. Reduced-motion: instant.
+  // Advance/retreat with clamping. The stage and the copy are keyed on the scene, so a
+  // new slide mounts both: the stage plays its take, the copy replays `ob-enter`.
   function go(next: number) {
     if (next < 0 || next > SLIDES.length - 1 || next === slide) return;
     setSlide(next);
@@ -104,92 +98,36 @@ export default function WelcomePage() {
   }
 
   return (
-    <AuthScreen padding="60px 26px 36px">
+    <AuthScreen padding="0 26px 36px">
       <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          marginBottom: 22,
-        }}
+        className={cn("ob-slide", `ob-is-${data.scene}`)}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
       >
-        <img src="/auth/mark_jet.png" width={30} alt="SQUAD" />
-        {!last && (
-          <button
-            type="button"
-            className="au-eyebrow"
-            style={{
-              // A11y (Task 9): 11px label — steel-400 is 4.22:1 on the linen surface
-              // (under AA). steel-500 clears (8.7:1). Inline style overrides .au-eyebrow,
-              // so the fix lives here, not in auth.css.
-              color: "var(--steel-500)",
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              padding: 0,
-            }}
-            onClick={() => router.push("/signup")}
-          >
-            Skip
-          </button>
-        )}
-      </div>
-
-      <div className="onb-stage" key={slide} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-        {data.image ? (
-          <div className="onb-hero">
-            <div className="onb-hero-sweep" />
-            <div className="clay-ground" />
-            <img className="clay-float" src={data.image} alt="" />
-          </div>
-        ) : (
-          <div className="onb-visual" style={{ height: 362 }}>
-            <div className="onb-art" />
-            <div className="ob-ph-flag">Placeholder · generate later</div>
-            <div className="onb-chip">
-              {data.chipIcon && <Icon name={data.chipIcon} size={24} />}
-            </div>
-            <div className="onb-center">
-              <span className="frame">
-                <Icon name="image" size={24} />
-              </span>
-              <span className="cap">{data.caption}</span>
-            </div>
-            <div className="onb-tag">
-              <span className="dot" />
-              {data.tag}
-            </div>
-          </div>
-        )}
-
-        <div style={{ padding: "24px 2px 0" }}>
-          {/* A11y (Task 9): 11px terracotta eyebrow — terra-500 is 3.37:1 on the linen-100
-            surface (under AA for small text). terra-600 clears (4.77:1) and stays the
-            terracotta spike. Large display titles keep their terra-500 <span> (large text
-            only needs 3:1). Inline style overrides .au-eyebrow, so the fix lives here. */}
-          <div className="au-eyebrow" style={{ color: "var(--terra-600)", marginBottom: 12 }}>
-            {data.eyebrow}
-          </div>
-          <h1 style={titleStyle}>{data.title}</h1>
-          <p
-            style={{
-              margin: "12px 0 0",
-              maxWidth: 320,
-              fontFamily: "var(--font-body)",
-              fontSize: 15,
-              lineHeight: 1.5,
-              color: "var(--steel-500)",
-            }}
-          >
-            {data.sub}
-          </p>
+        <Stage key={data.scene} scene={data.scene} tags={data.tags} />
+        <div className="ob-head">
+          <img
+            src={data.scene === "locker" ? "/auth/mark_jet.png" : "/auth/mark_linen.png"}
+            width={30}
+            alt="SQUAD"
+          />
+          {!last && (
+            <button type="button" className="ob-skip" onClick={() => router.push("/signup")}>
+              Skip
+            </button>
+          )}
+        </div>
+        <div key={slide} className="wl-copy">
+          <div className="wl-eyebrow">{data.eyebrow}</div>
+          <h1 className="wl-title">{data.title}</h1>
+          <p className="wl-sub">{data.sub}</p>
         </div>
       </div>
 
-      <div style={{ flex: 1, minHeight: 18 }} />
+      <div className="wl-spacer" />
 
       {last ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div className="wl-end">
           <Pager active={2} />
           <AuButton trailingArrow onClick={() => router.push("/signup")}>
             Get started
@@ -202,7 +140,7 @@ export default function WelcomePage() {
           </div>
         </div>
       ) : (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div className="wl-nav">
           <Pager active={slide} />
           <button
             type="button"

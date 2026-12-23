@@ -1,0 +1,20 @@
+/* welcome.css — SQUAD first-run intro slides ("the tactics board")
+   Bone page, one inset jet board per slide carrying a chalk-line
+   illustration, uppercase headline with one accent phrase. Role tokens
+   throughout; the board itself is a deliberate dark surface in both themes. */
+.wl-screen{position:absolute;inset:0;background:var(--bg-card);display:flex;flex-direction:column;padding:60px 26px 36px}
+.wl-head{display:flex;align-items:center;justify-content:space-between;height:30px;margin-bottom:20px}
+.wl-skip{font-family:var(--font-sans);font-weight:700;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--fg-caption);background:none;border:none;cursor:pointer;padding:6px 0}
+.wl-board{--wl-board:var(--steel-700);--wl-line:#F5F2E9;--wl-dim:rgba(245,242,233,.3);--wl-heat:var(--terra-300);position:relative;flex:0 0 auto;height:392px;border-radius:28px;overflow:hidden;background-color:var(--wl-board);background-image:linear-gradient(rgba(245,242,233,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(245,242,233,.045) 1px,transparent 1px);background-size:28px 28px;background-position:14px 14px}
+.wl-board svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.wl-tag{position:absolute;left:16px;bottom:16px;display:flex;align-items:center;gap:7px;padding:9px 12px 9px 10px;border-radius:10px;background:var(--linen-100);color:var(--steel-700);font-family:var(--font-sans);font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.wl-tag .sq-icon{color:var(--terra-500)}
+.wl-copy{padding:22px 2px 0}
+.wl-eyebrow{font-family:var(--font-sans);font-weight:600;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--fg-caption);margin-bottom:12px;font-variant-numeric:tabular-nums}
+.wl-title{margin:0;font-family:var(--font-sans);font-weight:800;font-size:28px;line-height:1.04;letter-spacing:-0.012em;text-transform:uppercase;color:var(--fg-primary);text-wrap:balance}
+.wl-title em{font-style:normal;color:var(--accent-text)}
+.wl-sub{margin:12px 0 0;max-width:320px;font-family:var(--font-body);font-size:15px;line-height:1.5;color:var(--fg-body);text-wrap:pretty}
+.wl-spacer{flex:1;min-height:14px}
+.wl-nav{display:flex;align-items:center;justify-content:space-between}
+.wl-end{display:flex;flex-direction:column;gap:16px}
+[data-theme="dark"] .wl-board{--wl-board:var(--steel-900);box-shadow:inset 0 0 0 1px rgba(245,242,233,.08)}
