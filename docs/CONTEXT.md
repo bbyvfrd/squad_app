@@ -24,4 +24,4 @@ python3 -I docs/_tools/index.py docs/ideas docs/research   # rebuild the lists
 python3 -I docs/_tools/links.py docs --skip evidence --skip notes --skip system   # check links
 ```
 
-Each fact lives in one file. Everything else links to it. Everything except `sources/` is public.
+Each fact lives in one file. Everything else links to it. This repository is public, but `research/`, `ideas/`, `growth/`, `brand/` and `sources/` are git-ignored and exist only on the founder's machine. Private material goes only there.
