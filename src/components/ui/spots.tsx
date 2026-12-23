@@ -4,11 +4,13 @@ export function Spots({
   taken,
   capacity,
   cancelled,
+  past,
   className,
 }: {
   taken: number;
   capacity: number;
   cancelled?: boolean; // nothing left to take: say so instead of counting
+  past?: boolean; // the game has started: no "spots left" to offer
   className?: string;
 }) {
   const left = Math.max(0, capacity - taken);
@@ -26,13 +28,15 @@ export function Spots({
         <span className="sq-spots-label">
           {taken}/{capacity} players
         </span>
-        <span className={cn("sq-spots-state", state)}>
-          {cancelled
-            ? "Cancelled"
-            : left === 0
-              ? "Full"
-              : `${left} ${left === 1 ? "spot" : "spots"} left`}
-        </span>
+        {!(past && !cancelled && left > 0) && (
+          <span className={cn("sq-spots-state", state)}>
+            {cancelled
+              ? "Cancelled"
+              : left === 0
+                ? "Full"
+                : `${left} ${left === 1 ? "spot" : "spots"} left`}
+          </span>
+        )}
       </div>
       <div className="sq-spots-track" role="img" aria-label={`${taken} of ${capacity} spots taken`}>
         <div className={cn("sq-spots-fill", state)} style={{ width: `${pct}%` }} />

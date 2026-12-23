@@ -225,8 +225,17 @@
   gap: 12px;
   padding: 15px 16px;
 }
+/* A past card recedes without fading its text, which would fall under AA: no card
+   fill, a quieter title, and the graphics (sport chip, spots bar) dimmed. Avatar initials are text too. */
 .v1-card.is-past {
-  opacity: 0.72;
+  background: transparent;
+}
+.v1-card.is-past .v1-card-title {
+  color: var(--fg-body);
+}
+.v1-card.is-past .v1-card-top > :first-child,
+.v1-card.is-past [role="img"] {
+  opacity: 0.55;
 }
 .v1-card-top {
   display: flex;
@@ -1469,4 +1478,42 @@ button.v1-opt:disabled {
 .gm-fab:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
+}
+
+/* ===== MY GAMES ===================================================== */
+.v1-subtabs {
+  display: flex;
+  gap: 22px;
+  margin: 14px 2px 16px;
+  border-bottom: 1px solid var(--rule-hairline);
+}
+.v1-subtab {
+  position: relative;
+  padding: 4px 2px 11px;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 13.5px;
+  text-decoration: none;
+  color: var(--fg-body);
+}
+.v1-subtab.is-active {
+  color: var(--fg-primary);
+}
+.v1-subtab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--fg-primary);
+}
+/* the line under a cut off list */
+.v1-more {
+  margin: 14px 0 0;
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--fg-body);
 }

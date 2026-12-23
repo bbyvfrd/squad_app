@@ -239,3 +239,31 @@ dialog.sqapp-sheet-host::backdrop {
 .sq-spots-fill.is-cancelled {
   background: var(--fg-muted);
 }
+
+/* 16. Plan 09 bridge: the segmented control as links (SegmentLinks, My games). The
+      vendored rules target <button> only. Full width with 40px targets, as the design's
+      v1-seg draws it. Upstream to the SQUAD system later, then delete. */
+.sq-segment.is-links {
+  display: flex;
+}
+.sq-segment.is-links a {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  border-radius: 4px;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--fg-body);
+}
+.sq-segment.is-links a:hover {
+  color: var(--fg-primary);
+}
+.sq-segment.is-links a.is-active {
+  background: var(--fg-primary);
+  color: var(--bg-surface);
+}

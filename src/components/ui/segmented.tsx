@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { cn } from "@/lib/ui/cn";
 
 type Option<T extends string> = { value: T; label: string };
@@ -46,5 +47,32 @@ export function Segmented<T extends string>({
         </button>
       ))}
     </div>
+  );
+}
+
+// The same look as links, for a choice that lives in the URL (the ChipLink precedent):
+// the chosen one is the current page, not a checked radio. Bridge rules in globals.css.
+export function SegmentLinks<T extends string>({
+  options,
+  value,
+  label,
+}: {
+  options: (Option<T> & { href: string })[];
+  value: T;
+  label: string;
+}) {
+  return (
+    <nav aria-label={label} className="sq-segment is-links">
+      {options.map((o) => (
+        <Link
+          key={o.value}
+          href={o.href}
+          aria-current={o.value === value ? "page" : undefined}
+          className={cn(o.value === value && "is-active")}
+        >
+          {o.label}
+        </Link>
+      ))}
+    </nav>
   );
 }

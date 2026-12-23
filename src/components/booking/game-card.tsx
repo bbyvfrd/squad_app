@@ -14,9 +14,19 @@ import { PARTICIPATION_BADGE } from "@/lib/ui/mappings";
 
 // Port of GameCard (design-handoff/core-loop/v1-shared.jsx): the Games list, Home's
 // open games and My games. The whole card is one link, so nothing inside it may be
-// interactive.
-export function GameCard({ game, past }: { game: GameSummary; past?: boolean }) {
+// interactive. A past game offers nothing to act on: no "Open", spots left or pending.
+export function GameCard({
+  game,
+  past,
+  requests, // My games: a hosted game with nothing pending says "No requests"
+}: {
+  game: GameSummary;
+  past?: boolean;
+  requests?: boolean;
+}) {
   const badge = viewerBadge(game.viewer);
+  const actionable = !past && game.status !== "cancelled";
+  const pending = actionable ? (game.pendingCount ?? 0) : 0;
   return (
     <Card href={`/app/games/${game.id}`} className={cn("v1-card", past && "is-past")}>
       <div className="v1-card-top">
@@ -25,7 +35,7 @@ export function GameCard({ game, past }: { game: GameSummary; past?: boolean }) 
           <div className="v1-card-title">{game.title}</div>
           <div className="v1-card-when">{formatWhen(game.startsAt, game.endsAt)}</div>
         </div>
-        <StatusBadge kind="game" status={game.status} />
+        {!(past && game.status === "open") && <StatusBadge kind="game" status={game.status} />}
       </div>
       <div className="v1-card-meta">
         <span className={cn("v1-meta", !game.locationText && "is-unset")}>
@@ -38,6 +48,7 @@ export function GameCard({ game, past }: { game: GameSummary; past?: boolean }) 
         taken={game.confirmedCount}
         capacity={game.capacity}
         cancelled={game.status === "cancelled"}
+        past={past}
       />
       <div className="v1-card-foot">
         <div className="v1-going">
@@ -50,12 +61,13 @@ export function GameCard({ game, past }: { game: GameSummary; past?: boolean }) 
           </span>
         </div>
         <div className="v1-badges">
-          {!!game.pendingCount && (
-            <Badge variant={PARTICIPATION_BADGE.requested.className}>
-              {game.pendingCount} pending
-            </Badge>
-          )}
           {badge && <StatusBadge kind="viewer" status={badge} />}
+          {pending > 0 && (
+            <Badge variant={PARTICIPATION_BADGE.requested.className}>{pending} pending</Badge>
+          )}
+          {requests && actionable && game.viewer.role === "organizer" && pending === 0 && (
+            <span className="v1-going-n">No requests</span>
+          )}
         </div>
       </div>
     </Card>
