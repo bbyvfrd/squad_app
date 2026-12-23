@@ -41,8 +41,20 @@ test("organizer creates, player requests, organizer approves, player is confirme
   browser,
   baseURL,
 }) => {
+  test.slow(); // it waits for a game to start
   await withUsers(browser, baseURL, 2, async (organizer, player) => {
-    const title = `Core loop ${Date.now()}`;
+    const run = Date.now();
+    const title = `Core loop ${run}`;
+
+    // For Profile, at the end: a game the player is confirmed in before it starts. Made first,
+    // so that a slow server has time for the request and the approval, and the rest of the test
+    // runs while the start comes closer.
+    const startsAt = Date.now() + 20_000;
+    const played = await createGame(organizer, {
+      title: `Played ${run}`,
+      startsAt: new Date(startsAt).toISOString(),
+    });
+    await actOn(organizer, await requestSpot(player, played.id), "approve");
 
     // Organizer creates a game at a typed place, with its city.
     await organizer.goto("/app/games/new");
@@ -103,18 +115,13 @@ test("organizer creates, player requests, organizer approves, player is confirme
     await expect(organizer.getByRole("link", listed)).toContainText("Hosting");
 
     // Once a game has started, Profile counts it and leads to it.
-    const played = await createGame(organizer, {
-      title: `Played ${title}`,
-      startsAt: new Date(Date.now() + 8_000).toISOString(), // time to request and approve
-    });
-    await actOn(organizer, await requestSpot(player, played.id), "approve");
     await player.goto("/app");
     await player.getByRole("link", { name: "Profile" }).click();
     await expect(player.getByRole("heading", { name: "Profile" })).toBeVisible();
     await expect(async () => {
       await player.reload();
       await expect(stat(player, "Played")).toHaveText("1", { timeout: 2_000 });
-    }).toPass({ timeout: 20_000 });
+    }).toPass({ timeout: Math.max(0, startsAt - Date.now()) + 15_000 });
     await expect(stat(player, "Hosted")).toHaveText("0");
     await expect(stat(player, "Most played")).toContainText("Football");
     await organizer.goto("/app/profile");
