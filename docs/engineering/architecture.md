@@ -241,3 +241,21 @@ Key architectural points:
 - **Deferred auth wiring.** Supabase auth is not wired in this plan — email/phone/social
   submits advance the UI flow only. Real auth (`lib/auth` adapter, phone OTP, OAuth) is a
   deliberate follow-up plan.
+
+## Demo venues (Plan 10)
+
+`scripts/seed-demo-venues.mjs` puts 12 made-up venues and their two owner accounts on
+local or staging. It has no production option, and it stops unless `DATABASE_URL` and
+`NEXT_PUBLIC_SUPABASE_URL` both belong to the target named. Without `--yes` it only prints
+what it would do. Running it again resets the venues to how they were.
+
+```bash
+DEMO_VENUE_PASSWORD=... pnpm dotenv -e .env.local -- node scripts/seed-demo-venues.mjs --target local --yes
+```
+
+`DEMO_VENUE_PASSWORD` is used only when an account is created. The integration tests run
+this script too, so on a machine where they ran first, the local password is the one in
+`src/lib/venues/scripts.integration.test.ts`.
+
+The venues and their fixed ids are in `scripts/lib/demo-venues.mjs`. Sahil Park is
+`/app/venues/019b4a00-0000-7000-8000-000000000001`.

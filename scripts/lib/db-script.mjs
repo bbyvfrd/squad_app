@@ -1,0 +1,53 @@
+// scripts/lib/db-script.mjs
+// Shared by the scripts the founder runs by hand against a database. They read their own
+// environment, print what they will change, and write only with --yes.
+import { parseArgs as parse } from "node:util";
+import postgres from "postgres";
+
+// The staging Supabase project. Not a secret: it is part of the project's public address.
+export const STAGING_REF = "dvhehmjttbvznvpxjmwj";
+
+const LOCAL_HOSTS = ["127.0.0.1", "localhost"];
+
+export function parseArgs(argv) {
+  const { values } = parse({
+    args: argv,
+    options: { target: { type: "string" }, yes: { type: "boolean", default: false } },
+  });
+  return values;
+}
+
+// Never puts the address in the message: it holds the password.
+function parseUrl(value, name) {
+  if (!value || !URL.canParse(value)) throw new Error(`${name} is not set to an address`);
+  return new URL(value);
+}
+
+// The Supabase project a database address belongs to, or null. The pooler carries it in
+// the user name, a direct connection in the host.
+function databaseRef(url) {
+  if (url.hostname.endsWith(".pooler.supabase.com")) {
+    return url.username.match(/^postgres\.([a-z]+)$/)?.[1] ?? null;
+  }
+  return url.hostname.match(/^db\.([a-z]+)\.supabase\.co$/)?.[1] ?? null;
+}
+
+// Throws unless both addresses are the target's. There is no production target.
+export function checkTarget({ target, databaseUrl, supabaseUrl, stagingRef }) {
+  if (target !== "local" && target !== "staging") {
+    throw new Error("Say where to write: --target local or --target staging");
+  }
+  const database = parseUrl(databaseUrl, "DATABASE_URL");
+  const api = parseUrl(supabaseUrl, "NEXT_PUBLIC_SUPABASE_URL");
+  const matches =
+    target === "local"
+      ? LOCAL_HOSTS.includes(database.hostname) && LOCAL_HOSTS.includes(api.hostname)
+      : databaseRef(database) === stagingRef && api.hostname === `${stagingRef}.supabase.co`;
+  if (!matches) throw new Error(`These addresses are not the ${target} project. Nothing was done.`);
+}
+
+export function connect() {
+  const url = parseUrl(process.env.DATABASE_URL, "DATABASE_URL");
+  console.log(`Database: ${url.hostname}`);
+  return postgres(url.href, { max: 1, prepare: false });
+}
