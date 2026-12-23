@@ -243,12 +243,13 @@
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
-/* No games: no tile and quieter text, which stays over 4.5:1 on the page. */
-.gm-day.is-faded {
+/* No games: no tile and quieter text, which stays over 4.5:1 on the page. The chosen day
+   keeps the selected look; the list under it says there is nothing. */
+.gm-day.is-faded:not(.is-active) {
   background: transparent;
   box-shadow: none;
 }
-.gm-day.is-faded > * {
+.gm-day.is-faded:not(.is-active) > * {
   font-weight: 500;
   color: color-mix(in srgb, var(--fg-caption) 65%, var(--fg-body));
 }
