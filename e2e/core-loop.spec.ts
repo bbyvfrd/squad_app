@@ -290,7 +290,6 @@ test("a cancelled game says so to its players", async ({ browser, baseURL }) => 
 });
 
 test("Home shows a new game and a new name without a reload", async ({ browser, baseURL }) => {
-  test.slow(); // one account, several journeys
   await withUsers(browser, baseURL, 1, async (page) => {
     const title = `Back home ${Date.now()}`;
     await page.goto("/app");
@@ -298,6 +297,7 @@ test("Home shows a new game and a new name without a reload", async ({ browser, 
 
     // On a slow connection a tap shows the shape of the form at once, without motion for
     // someone who asked for none, and nothing moves when the form takes its place.
+    await page.waitForLoadState("networkidle");
     let release = await holdPages(page);
     await page.getByRole("link", { name: "Create game" }).click();
     await expect(page.getByRole("heading", { name: "Create game" })).toBeVisible();

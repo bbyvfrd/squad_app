@@ -300,6 +300,7 @@ test("each account stays on its own side", async ({ browser, baseURL }) => {
     await anyone.dispose();
 
     // The owner's taps answer at once too.
+    await owner.waitForLoadState("networkidle");
     const release = await holdPages(owner);
     await link(owner, "Add venue").click();
     await expect(heading(owner, "Add venue")).toBeVisible();

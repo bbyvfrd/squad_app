@@ -212,9 +212,9 @@ export const overflowing = (page: Page) =>
   });
 
 // A slow connection: the answers to taps on links wait until the returned function is
-// called. What was prefetched before the tap, placeholders included, is already here.
+// called. What was prefetched before the tap is already here: to see a placeholder, wait for
+// networkidle first.
 export async function holdPages(page: Page) {
-  await page.waitForLoadState("networkidle"); // the prefetches
   let release = () => {};
   const held = new Promise<void>((done) => (release = done));
   await page.route("**/*", async (route) => {
