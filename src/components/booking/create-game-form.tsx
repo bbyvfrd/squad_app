@@ -154,7 +154,10 @@ export function CreateGameForm() {
           ? { message: "This game was already created", variant: "info" }
           : { message: "Game created", variant: "success" },
       );
-      router.push(`/app/games/${id}`);
+      // the game takes the form's place in history, so Back does not return to an empty
+      // form, and the refresh drops the cached Home that would still say "No games yet"
+      router.replace(`/app/games/${id}`);
+      router.refresh();
     } catch (err) {
       // no router.refresh(): offline it would navigate away and lose the input
       sent.current = false;
