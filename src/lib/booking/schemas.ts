@@ -12,7 +12,7 @@ import {
 } from "./types";
 
 // Postgres cannot store NUL, and would raise it as a 500.
-const noNul = (v: string) => !v.includes("\u0000");
+export const noNul = (v: string) => !v.includes("\u0000");
 
 // Up to the end of 2099, in UTC. An offset can push "9999" past the four digit years, which
 // Postgres refuses as a 500. Early years pass: the schedule rule says they are in the past.
