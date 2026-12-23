@@ -4,6 +4,7 @@ import {
   check,
   foreignKey,
   index,
+  integer,
   pgEnum,
   pgPolicy,
   pgTable,
@@ -41,6 +42,11 @@ export const skillLevel = pgEnum("skill_level", [
   "professional",
 ]);
 
+// Player or venue owner, never both. Claimed once, in lib/auth/account.ts.
+export const accountType = pgEnum("account_type", ["player", "venue"]);
+
+export const priceUnit = pgEnum("price_unit", ["hour", "visit"]);
+
 // ── Identity: shared account + split surface profiles ─────────────────────────
 // profiles.id === auth.users.id. Row is created by the handle_new_user trigger
 // (Task 3), so there is NO INSERT policy here.
@@ -51,6 +57,7 @@ export const profiles = pgTable(
     fullName: text("full_name").notNull(),
     displayName: text("display_name"),
     avatarUrl: text("avatar_url"),
+    accountType: accountType("account_type"), // null while undecided
     cityId: smallint("city_id").references(() => cities.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
@@ -133,8 +140,8 @@ export const venueOwnerProfiles = pgTable(
       .primaryKey()
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
-    businessName: text("business_name"),
-    contactPhone: text("contact_phone"),
+    businessName: text("business_name").notNull(),
+    contactPhone: text("contact_phone").notNull(),
     contactEmail: text("contact_email"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
@@ -190,8 +197,13 @@ export const venues = pgTable(
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
-    address: text("address"),
-    contactInfo: text("contact_info"),
+    cityId: smallint("city_id")
+      .notNull()
+      .references(() => cities.id, { onDelete: "restrict" }),
+    address: text("address").notNull(),
+    phone: text("phone").notNull(), // public: players call it
+    priceAmount: integer("price_amount"), // whole manat, the lowest price
+    priceUnit: priceUnit("price_unit"),
     description: text("description"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
@@ -201,6 +213,17 @@ export const venues = pgTable(
     index("venues_owner_active_idx")
       .on(t.ownerId)
       .where(sql`deleted_at is null`),
+    // The list's order (lib/venues/reads.ts): A to Z the way Azerbaijani sorts.
+    index("venues_live_name_idx")
+      .on(sql`${t.name} collate "az-x-icu"`, t.id)
+      .where(sql`deleted_at is null`),
+    index("venues_live_city_idx")
+      .on(t.cityId)
+      .where(sql`deleted_at is null`),
+    check(
+      "venues_price_check",
+      sql`(price_amount is null) = (price_unit is null) and (price_amount is null or price_amount between 1 and 10000)`,
+    ),
     pgPolicy("venues_select", {
       for: "select",
       to: authenticatedRole,
