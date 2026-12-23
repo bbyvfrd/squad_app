@@ -23,3 +23,6 @@ Listed in Plan 10, "Differences from the boards". Add to this section when the b
 - Placeholders use `--fg-body` in every form of the app, as these boards draw them. The core loop's `--fg-muted` is under 4.5:1.
 - 54 while loading and when the list fails (not drawn): the tab's card skeletons, and its `Venues didn't load` block with `Try again`. A typed place can still be used in both.
 - A sheet taller than the screen stops 24px under the top and scrolls.
+- 61 in dark: Back and the second pager dot follow the theme. The board draws them bright, from the light-only `auth.css`.
+- 61 while saving and when it fails (not drawn): as in Create game, `Saving` with a spinner, then the error banner above the fields. A clear refusal says `Your details were not saved. Nothing you entered is lost.`
+- 60 stays light only, like every auth screen.
