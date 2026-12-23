@@ -5,8 +5,8 @@ import { listMyGames, listOpenGames } from "@/lib/booking/reads";
 import type { GameSummary } from "@/lib/booking/types";
 import Home from "./page";
 
-vi.mock("@/lib/auth/session", () => ({
-  requireUser: vi.fn(async () => ({ id: "viewer", email: "viewer@example.com" })),
+vi.mock("@/lib/auth/guards", () => ({
+  requirePlayer: vi.fn(async () => ({ id: "viewer", email: "viewer@example.com" })),
 }));
 vi.mock("@/lib/booking/reads", () => ({
   getDisplayName: vi.fn(async () => "Farid"),

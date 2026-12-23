@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { requireUser } from "@/lib/auth/session";
+import { requirePlayer } from "@/lib/auth/guards";
 import { VenueError } from "@/lib/venues/errors";
 import { listVenues } from "@/lib/venues/reads";
 import type { VenueSummary } from "@/lib/venues/types";
 import VenuesPage from "./page";
 
-vi.mock("@/lib/auth/session", () => ({ requireUser: vi.fn(async () => ({ id: "viewer" })) }));
+vi.mock("@/lib/auth/guards", () => ({ requirePlayer: vi.fn(async () => ({ id: "viewer" })) }));
 vi.mock("@/lib/venues/reads", () => ({
   listVenues: vi.fn(),
   listCities: vi.fn(async () => [{ key: "baku", name: "Baku" }]),
@@ -39,7 +39,7 @@ beforeEach(() => {
 describe("VenuesPage", () => {
   it("counts a complete list and says its order", async () => {
     await show();
-    expect(requireUser).toHaveBeenCalled();
+    expect(requirePlayer).toHaveBeenCalled();
     expect(heading()).toBe("10 venues");
     expect(screen.getByText("A to Z")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Venue 3/ })).toHaveAttribute("href", "/app/venues/v3");

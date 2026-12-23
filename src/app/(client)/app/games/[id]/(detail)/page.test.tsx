@@ -4,7 +4,7 @@ import { getGameDetail } from "@/lib/booking/reads";
 import type { GameDetail } from "@/lib/booking/types";
 import GamePage from "./page";
 
-vi.mock("@/lib/auth/session", () => ({ requireUser: vi.fn(async () => ({ id: "o" })) }));
+vi.mock("@/lib/auth/guards", () => ({ requirePlayer: vi.fn(async () => ({ id: "o" })) }));
 vi.mock("@/lib/booking/reads", () => ({ getGameDetail: vi.fn() }));
 vi.mock("@/lib/booking/participations", () => ({ listRequestsForOrganizer: vi.fn() }));
 vi.mock("@/components/booking/detail-view", () => ({ DetailView: () => null }));

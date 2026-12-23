@@ -6,7 +6,7 @@ import { HomeHeader } from "@/components/booking/home-header";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { SportChip } from "@/components/ui/sport-chip";
-import { requireUser } from "@/lib/auth/session";
+import { requirePlayer } from "@/lib/auth/guards";
 import { getDisplayName, listMyGames, listOpenGames } from "@/lib/booking/reads";
 import { formatDayLong } from "@/lib/booking/time";
 import { SPORT_KEYS, type GameSummary } from "@/lib/booking/types";
@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 // Port of HomeActive / HomeEmpty (design/screens/core-loop/screens-home.jsx).
 export default async function Home() {
-  const user = await requireUser();
+  const user = await requirePlayer();
   const now = new Date().toISOString();
   const [name, hosting, playing, open] = await Promise.all([
     getDisplayName(user.id),

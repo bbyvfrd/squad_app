@@ -6,8 +6,8 @@ import { BookingError } from "@/lib/booking/errors";
 import type { GameSummary } from "@/lib/booking/types";
 import GamesPage from "./page";
 
-vi.mock("@/lib/auth/session", () => ({
-  requireUser: vi.fn(async () => ({ id: "viewer", email: "viewer@example.com" })),
+vi.mock("@/lib/auth/guards", () => ({
+  requirePlayer: vi.fn(async () => ({ id: "viewer", email: "viewer@example.com" })),
 }));
 vi.mock("@/lib/booking/reads", () => ({ listOpenGames: vi.fn() }));
 

@@ -4,7 +4,7 @@ import { GameCard } from "@/components/booking/game-card";
 import { SportChips } from "@/components/booking/sport-chips";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { requireUser } from "@/lib/auth/session";
+import { requirePlayer } from "@/lib/auth/guards";
 import { isBookingError } from "@/lib/booking/errors";
 import { listOpenGames } from "@/lib/booking/reads";
 import { sportParamSchema } from "@/lib/booking/schemas";
@@ -19,10 +19,10 @@ export default async function GamesPage({
 }: {
   searchParams: Promise<{ sport?: string | string[]; cursor?: string | string[] }>;
 }) {
+  const user = await requirePlayer();
   const params = await searchParams;
   const sport = sportParamSchema.safeParse(params.sport).data; // unknown = All
   const cursor = typeof params.cursor === "string" ? params.cursor : undefined;
-  const user = await requireUser();
   const now = new Date().toISOString();
   // A cursor counts only if it is accepted and still has games behind it. A stale,
   // hand-edited or exhausted one shows the first page.

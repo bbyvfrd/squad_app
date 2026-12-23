@@ -2,13 +2,13 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { requireUser } from "@/lib/auth/session";
+import { requirePlayer } from "@/lib/auth/guards";
 import { VenueError } from "@/lib/venues/errors";
 import { getVenue, hasLiveVenues } from "@/lib/venues/reads";
 import NewGamePage from "./page";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }) }));
-vi.mock("@/lib/auth/session", () => ({ requireUser: vi.fn(async () => ({ id: "u1" })) }));
+vi.mock("@/lib/auth/guards", () => ({ requirePlayer: vi.fn(async () => ({ id: "u1" })) }));
 vi.mock("@/lib/venues/reads", () => ({ getVenue: vi.fn(), hasLiveVenues: vi.fn() }));
 
 const ID = "0198f1b2-7c3a-7d4e-8f00-123456789abc";
@@ -55,7 +55,7 @@ describe("NewGamePage", () => {
   });
   it("fills in the venue it was opened for, and goes back there", async () => {
     await page(ID);
-    expect(requireUser).toHaveBeenCalled();
+    expect(requirePlayer).toHaveBeenCalled();
     expect(getVenue).toHaveBeenCalledWith(ID);
     expect(screen.getByText("12 Shore Street, Sabail, Baku")).toBeInTheDocument();
     expect(back()).toHaveAttribute("href", `/app/venues/${ID}`);

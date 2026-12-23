@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { ManageRequests } from "@/components/booking/manage-requests";
-import { requireUser } from "@/lib/auth/session";
+import { requirePlayer } from "@/lib/auth/guards";
 import { isBookingError } from "@/lib/booking/errors";
 import { listRequestsForOrganizer } from "@/lib/booking/participations";
 import { getGameDetail } from "@/lib/booking/reads";
@@ -11,9 +11,9 @@ export const dynamic = "force-dynamic";
 // Organizer only: a missing game and someone else's game both render not found, so
 // a non organizer never learns the page exists.
 export default async function ManageRequestsPage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requirePlayer();
   const { id } = await params;
   if (!idSchema.safeParse(id).success) notFound();
-  const user = await requireUser();
   const [game, requests] = await Promise.all([
     getGameDetail(user.id, id),
     listRequestsForOrganizer(user.id, id),

@@ -5,8 +5,8 @@ import { listMyGames } from "@/lib/booking/reads";
 import type { GameSummary } from "@/lib/booking/types";
 import MyGamesPage from "./page";
 
-vi.mock("@/lib/auth/session", () => ({
-  requireUser: vi.fn(async () => ({ id: "viewer", email: "viewer@example.com" })),
+vi.mock("@/lib/auth/guards", () => ({
+  requirePlayer: vi.fn(async () => ({ id: "viewer", email: "viewer@example.com" })),
 }));
 vi.mock("@/lib/booking/reads", () => ({ listMyGames: vi.fn() }));
 

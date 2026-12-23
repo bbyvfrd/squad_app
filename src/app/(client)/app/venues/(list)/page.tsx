@@ -1,7 +1,7 @@
 import { EmptyBlock } from "@/components/booking/empty-block";
 import { ButtonLink } from "@/components/ui/button";
 import { VenueCard } from "@/components/venues/venue-card";
-import { requireUser } from "@/lib/auth/session";
+import { requirePlayer } from "@/lib/auth/guards";
 import { isVenueError } from "@/lib/venues/errors";
 import { readVenueFilters, venuesHref } from "@/lib/venues/filters";
 import { listCities, listVenues } from "@/lib/venues/reads";
@@ -16,8 +16,8 @@ export default async function VenuesPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requirePlayer();
   const params = await searchParams;
-  await requireUser();
   const query = new URLSearchParams(
     Object.entries(params).flatMap(([name, value]) =>
       [value ?? []].flat().map((v): [string, string] => [name, v]),
