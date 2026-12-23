@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import { sportLabel } from "@/lib/ui/mappings";
 import { Banner } from "./banner";
 import { ConfirmSheet, type ConfirmKind } from "./confirm-sheet";
 import { RequestFlow } from "./request-flow";
+import { useFocusAfterWrite } from "./use-focus-after-write";
 
 // The destructive action each state offers, and the toast once it is done.
 const CONFIRM_FOR: Partial<Record<DetailState, Exclude<ConfirmKind, "remove">>> = {
@@ -52,7 +53,14 @@ export function DetailView({
   const confirmKind = CONFIRM_FOR[state];
   // The old action stays on screen until the refreshed data lands, so hold it.
   const [refreshing, startRefresh] = useTransition();
-  const refresh = () => startRefresh(() => router.refresh());
+  // the action area holds the new status, so a finished write lands there
+  const actionRef = useRef<HTMLDivElement>(null);
+  const actionId = useId();
+  const focusAfterWrite = useFocusAfterWrite(refreshing);
+  const refresh = () => {
+    focusAfterWrite(actionRef);
+    startRefresh(() => router.refresh());
+  };
 
   // A sheet belongs to the state it was opened in; it never comes back by itself.
   const [shownState, setShownState] = useState(state);
@@ -300,7 +308,17 @@ export function DetailView({
         </>
       )}
 
-      <div className="v1-action">{action}</div>
+      {/* named by its own content, so landing on it reads the new status */}
+      <div
+        ref={actionRef}
+        id={actionId}
+        role="group"
+        aria-labelledby={actionId}
+        tabIndex={-1}
+        className="v1-action"
+      >
+        {action}
+      </div>
 
       <RequestFlow
         game={game}

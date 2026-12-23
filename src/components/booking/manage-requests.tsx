@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -16,6 +16,7 @@ import { Banner } from "./banner";
 import { ConfirmSheet } from "./confirm-sheet";
 import { EmptyBlock } from "./empty-block";
 import { PageTopbar } from "./page-topbar";
+import { useFocusAfterWrite } from "./use-focus-after-write";
 
 const DONE = {
   approve: { message: "Player approved", variant: "success" },
@@ -42,6 +43,9 @@ export function ManageRequests({
   const [removingId, setRemovingId] = useState<string | null>(null);
   // The old rows stay on screen until the refreshed data lands, so hold them all.
   const held = running !== null || refreshing;
+  const pendingHeading = useRef<HTMLHeadingElement>(null);
+  const confirmedHeading = useRef<HTMLHeadingElement>(null);
+  const focusAfterWrite = useFocusAfterWrite(held);
 
   const cancelled = game.status === "cancelled";
   const readOnly = cancelled || game.started;
@@ -53,6 +57,7 @@ export function ManageRequests({
   const removing = readOnly ? undefined : confirmed.find((r) => r.id === removingId);
 
   async function act(id: string, action: Action) {
+    focusAfterWrite(action === "remove" ? confirmedHeading : pendingHeading);
     setRunning({ id, action });
     const { error, refresh } = await attemptWrite(() => bookingClient.act(id, action));
     toast(error ? { message: error, variant: "error" } : DONE[action]);
@@ -85,7 +90,9 @@ export function ManageRequests({
       <Summary game={game} />
 
       <div className="hm-sec">
-        <h2 className="hm-sec-title">Pending requests ({pending.length})</h2>
+        <h2 ref={pendingHeading} tabIndex={-1} className="hm-sec-title">
+          Pending requests ({pending.length})
+        </h2>
       </div>
       {pending.length === 0 ? (
         <EmptyBlock
@@ -152,7 +159,9 @@ export function ManageRequests({
       )}
 
       <div className="hm-sec">
-        <h2 className="hm-sec-title">Confirmed ({game.confirmedCount})</h2>
+        <h2 ref={confirmedHeading} tabIndex={-1} className="hm-sec-title">
+          Confirmed ({game.confirmedCount})
+        </h2>
       </div>
       <div className="v1-rows">
         {confirmed.map((r) => (
