@@ -17,3 +17,6 @@ Every venue, address and phone number in here is made up.
 ## Deviations the build applies
 
 Listed in Plan 10, "Differences from the boards". Add to this section when the build finds more.
+
+- The clear button in a field is 44px, not 36px, to meet the 44px target.
+- Sport tags and small header glyphs use the app's icon sizes (16 and 24px), and list sports in the app's order.

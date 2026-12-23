@@ -8,7 +8,7 @@ export default function VenueNotFound() {
   return (
     <div className="v1-scroll is-flush">
       <PageTopbar title="Venue" backHref="/app/venues" />
-      <div className="px-s4">
+      <div className="vv-gone">
         <EmptyBlock
           icon="stadium"
           title="This venue is not available"

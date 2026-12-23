@@ -70,9 +70,11 @@
   font-variant-numeric: tabular-nums;
 }
 /* the round back control (IconLink className="v1-back"); (0,2,0) beats the
-   canonical icon button radius whatever the stylesheet order */
+   canonical icon button's 40px and radius whatever the stylesheet order */
 .v1-topbar .v1-back,
 .v1-hero .v1-back {
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
 }
 

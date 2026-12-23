@@ -253,6 +253,11 @@ a.v1-infocard {
   color: var(--fg-primary);
 }
 
+/* the not available card, under the top bar */
+.vv-gone {
+  padding: 10px 22px 0;
+}
+
 /* ===== PICKER + CITY SHEETS ========================================= */
 .vv-sheetlist {
   display: flex;

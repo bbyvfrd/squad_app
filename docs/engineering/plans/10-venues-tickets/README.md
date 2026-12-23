@@ -7,7 +7,7 @@ All tickets land on one branch, `feat/venues`, and reach `main` together in one 
 | Ticket | Blocked by |
 | --- | --- |
 | [01: Player and venue accounts](01-accounts.md) (done) | None |
-| [02: Venue page with demo venues](02-venue-page.md) | 01 |
+| [02: Venue page with demo venues](02-venue-page.md) (done) | 01 |
 | [03: Venues tab](03-venues-tab.md) | 02 |
 | [04: Create a game at a venue](04-game-at-venue.md) | 03 |
 | [05: Venue setup](05-venue-setup.md) | 02 |
