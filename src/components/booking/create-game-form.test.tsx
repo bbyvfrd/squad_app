@@ -175,7 +175,7 @@ describe("CreateGameForm", () => {
     submit();
     expect(await screen.findByText("Start time is in the past.")).toBeInTheDocument();
     expect(screen.getByLabelText(/title/i)).toHaveValue("Tuesday Pickup");
-    expect(screen.getByLabelText(/start time/i)).toHaveFocus();
+    await waitFor(() => expect(screen.getByLabelText(/start time/i)).toHaveFocus());
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
   it("puts END_BEFORE_START under End time", async () => {
@@ -216,7 +216,7 @@ describe("CreateGameForm", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Something went wrong. Try again.");
     expect(alert).toHaveTextContent(line);
-    expect(alert).toHaveFocus();
+    await waitFor(() => expect(alert).toHaveFocus()); // moved by an effect
     expect(screen.getByLabelText(/title/i)).toHaveValue("Tuesday Pickup");
     expect(screen.getByRole("button", { name: /create game/i })).not.toHaveAttribute(
       "aria-disabled",
