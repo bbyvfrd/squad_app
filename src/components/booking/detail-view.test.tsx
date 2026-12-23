@@ -523,3 +523,15 @@ describe("focus after a write", () => {
     await landsOnAction(text);
   });
 });
+
+describe("ConfirmSheet while running", () => {
+  it("shows the spinner on the confirm button only", async () => {
+    const write = new Promise<void>(() => {});
+    render(<ConfirmSheet kind="leave" open onClose={vi.fn()} onConfirm={() => write} />);
+    const leave = screen.getByRole("button", { name: "Leave game" });
+    expect(leave.querySelector(".v1-spin")).toBeNull();
+    await act(async () => fireEvent.click(leave));
+    expect(leave.querySelector(".v1-spin")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Stay in" }).querySelector(".v1-spin")).toBeNull();
+  });
+});
