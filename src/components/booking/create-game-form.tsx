@@ -8,13 +8,21 @@ import { Icon } from "@/components/ui/icon";
 import { SportChip } from "@/components/ui/sport-chip";
 import { Stepper } from "@/components/ui/stepper";
 import { toast } from "@/components/ui/toast";
-import { BookingClientError, bookingClient, bookingErrorMessage } from "@/lib/booking/client";
+import {
+  BookingClientError,
+  bookingClient,
+  bookingErrorMessage,
+  newIdempotencyKey,
+} from "@/lib/booking/client";
 import { bakuLocalToIso, bakuToday } from "@/lib/booking/time";
 import {
   CAPACITY_MAX,
   CAPACITY_MIN,
+  LOCATION_MAX,
+  NOTES_MAX,
   SKILL_LEVELS,
   SPORT_KEYS,
+  TITLE_MAX,
   type SkillLevel,
   type SportKey,
 } from "@/lib/booking/types";
@@ -26,6 +34,8 @@ import { Banner } from "./banner";
 // The fields that can be invalid, in screen order: the first one takes the focus.
 const CHECKED = ["sport", "title", "date", "start", "end"] as const;
 type Errors = Partial<Record<(typeof CHECKED)[number], string>>;
+
+const HALF_TYPED_END = "Finish the end time or clear it";
 
 const NOT_SAVED = {
   title: "Something went wrong. Try again.",
@@ -56,7 +66,7 @@ function check(v: {
   if (!isBakuTime("2000-01-01", v.start)) errors.start = "Pick a start time";
   // a half typed time has an empty value, which would be sent as no end time
   if (v.endHalfTyped || (v.end && !isBakuTime("2000-01-01", v.end))) {
-    errors.end = "Finish the end time or clear it";
+    errors.end = HALF_TYPED_END;
   } else if (v.end && v.start && v.end <= v.start) {
     errors.end = "End time must be after the start"; // no games across midnight
   }
@@ -84,6 +94,9 @@ export function CreateGameForm() {
   // Set before React re-renders, and released only on failure: a second tap, also
   // during the navigation after success, must not create a second game.
   const sent = useRef(false);
+  // One per mounted form, made on the first submit and reused by every retry: if the
+  // server saved the game and the answer got lost, the retry returns that game.
+  const idempotencyKey = useRef<string | null>(null);
   const endInput = useRef<HTMLInputElement>(null);
 
   // After the render that shows the error, with the form enabled again.
@@ -112,18 +125,26 @@ export function CreateGameForm() {
 
     sent.current = true;
     setBusy(true);
+    idempotencyKey.current ??= newIdempotencyKey();
     try {
-      const { id } = await bookingClient.createGame({
-        sport,
-        title: title.trim(),
-        startsAt: bakuLocalToIso(date, start),
-        endsAt: end ? bakuLocalToIso(date, end) : null,
-        capacity,
-        locationText: location.trim() || null,
-        skillLevel: level,
-        notes: notes.trim() || null,
-      });
-      toast({ message: "Game created", variant: "success" });
+      const { id, replayed } = await bookingClient.createGame(
+        {
+          sport,
+          title: title.trim(),
+          startsAt: bakuLocalToIso(date, start),
+          endsAt: end ? bakuLocalToIso(date, end) : null,
+          capacity,
+          locationText: location.trim() || null,
+          skillLevel: level,
+          notes: notes.trim() || null,
+        },
+        idempotencyKey.current,
+      );
+      toast(
+        replayed
+          ? { message: "This game was already created", variant: "info" }
+          : { message: "Game created", variant: "success" },
+      );
       router.push(`/app/games/${id}`);
     } catch (err) {
       // no router.refresh(): offline it would navigate away and lose the input
@@ -183,7 +204,7 @@ export function CreateGameForm() {
                   clear("title");
                 }}
                 placeholder="Name your game"
-                maxLength={80}
+                maxLength={TITLE_MAX}
                 autoComplete="off"
                 required
               />
@@ -203,6 +224,7 @@ export function CreateGameForm() {
                 onChange={(e) => {
                   setDate(e.target.value);
                   clear("date");
+                  clear("start"); // the date can be what put the start in the past
                 }}
                 required
               />
@@ -222,6 +244,7 @@ export function CreateGameForm() {
                   onChange={(e) => {
                     setStart(e.target.value);
                     clear("start");
+                    clear("end"); // judged against the start
                   }}
                   required
                 />
@@ -240,6 +263,11 @@ export function CreateGameForm() {
                   onChange={(e) => {
                     setEnd(e.target.value);
                     clear("end");
+                  }}
+                  // emptying a half typed time changes no value, so React fires nothing
+                  onBlur={({ target }) => {
+                    const emptied = !target.value && !target.validity.badInput;
+                    if (emptied && errors.end === HALF_TYPED_END) clear("end");
                   }}
                 />
               </V1Box>
@@ -271,7 +299,7 @@ export function CreateGameForm() {
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="Where is it"
-                maxLength={120}
+                maxLength={LOCATION_MAX}
                 autoComplete="off"
               />
             </V1Box>
@@ -303,7 +331,7 @@ export function CreateGameForm() {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Rules, what to bring, how to find the pitch"
-                maxLength={1000}
+                maxLength={NOTES_MAX}
               />
             </V1Box>
           )}
@@ -362,9 +390,13 @@ function V1Field({
       >
         {label}
         {required ? (
-          <span className="req" aria-hidden>
-            *
-          </span>
+          <>
+            <span className="req" aria-hidden>
+              *
+            </span>
+            {/* an input says it with `required`; a group of buttons has no such state */}
+            {group && <span className="sr-only"> required</span>}
+          </>
         ) : (
           <>
             {" "}

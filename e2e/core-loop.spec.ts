@@ -75,8 +75,11 @@ test("a create whose answer is lost does not create a second game on retry", asy
   await expect(page).toHaveURL(/\/app\/games\/[0-9a-f-]{36}$/);
   await expect(page.getByText("This game was already created")).toBeVisible();
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
-  const res = await page.request.get("/api/v1/me/games?role=hosting&when=upcoming");
-  const { items } = (await res.json()) as { items: { id: string }[] };
+  // fetch in the page: page.request does not send the Secure session cookie over http
+  const { items } = await page.evaluate(async () => {
+    const res = await fetch("/api/v1/me/games?role=hosting&when=upcoming");
+    return (await res.json()) as { items: { id: string }[] };
+  });
   expect(items.map((g) => g.id)).toEqual([page.url().split("/").pop()]);
 
   await context.close();

@@ -30,6 +30,9 @@ export type ParticipationAction = "approve" | "decline" | "remove" | "cancel";
 
 export const CAPACITY_MIN = 2; // the organizer fills one spot (D9, D15)
 export const CAPACITY_MAX = 100;
+export const TITLE_MAX = 80;
+export const LOCATION_MAX = 120;
+export const NOTES_MAX = 1000;
 export const PAGE_SIZE = 20;
 
 export type Person = { id: string; name: string };

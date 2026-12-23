@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth/session";
 import { BookingError } from "@/lib/booking/errors";
 import { createGame } from "@/lib/booking/games";
 import { listOpenGames } from "@/lib/booking/reads";
-import { createGameSchema, listGamesQuerySchema } from "@/lib/booking/schemas";
+import { createGameSchema, idSchema, listGamesQuerySchema } from "@/lib/booking/schemas";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +26,11 @@ export async function POST(req: Request) {
     assertBrowserMutation(req, mutationContext(req));
     const body = createGameSchema.safeParse(await readJson(req));
     if (!body.success) throw new BookingError("INVALID_INPUT");
-    return NextResponse.json({ game: await createGame(user.id, body.data) }, { status: 201 });
+    const key = req.headers.get("idempotency-key");
+    if (key !== null && !idSchema.safeParse(key).success) throw new BookingError("INVALID_INPUT");
+    const { id, existing } = await createGame(user.id, body.data, key ?? undefined);
+    // 200 tells the caller this is a replay: the game was made by an earlier request
+    return NextResponse.json({ game: { id } }, { status: existing ? 200 : 201 });
   } catch (err) {
     return toApiErrorResponse(err, req);
   }

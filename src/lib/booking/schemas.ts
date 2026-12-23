@@ -1,7 +1,15 @@
 // src/lib/booking/schemas.ts
 // Request validation at the /api/v1 boundary (spec §5). Pure: the create form reuses it.
 import { z } from "zod";
-import { CAPACITY_MAX, CAPACITY_MIN, SKILL_LEVELS, SPORT_KEYS } from "./types";
+import {
+  CAPACITY_MAX,
+  CAPACITY_MIN,
+  LOCATION_MAX,
+  NOTES_MAX,
+  SKILL_LEVELS,
+  SPORT_KEYS,
+  TITLE_MAX,
+} from "./types";
 
 const optionalText = (max: number) =>
   z
@@ -13,19 +21,19 @@ const optionalText = (max: number) =>
 
 export const createGameSchema = z.object({
   sport: z.enum(SPORT_KEYS),
-  title: z.string().trim().min(1).max(80),
+  title: z.string().trim().min(1).max(TITLE_MAX),
   startsAt: z.iso.datetime({ offset: true }),
   endsAt: z.iso
     .datetime({ offset: true })
     .nullish()
     .transform((v) => v ?? null),
   capacity: z.number().int().min(CAPACITY_MIN).max(CAPACITY_MAX),
-  locationText: optionalText(120),
+  locationText: optionalText(LOCATION_MAX),
   skillLevel: z
     .enum(SKILL_LEVELS)
     .nullish()
     .transform((v) => v ?? null),
-  notes: optionalText(1000),
+  notes: optionalText(NOTES_MAX),
 });
 export type CreateGameInput = z.output<typeof createGameSchema>;
 export type CreateGameBody = z.input<typeof createGameSchema>;

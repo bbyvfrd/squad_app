@@ -1272,8 +1272,10 @@ button.v1-opt:disabled {
   justify-content: space-between;
   gap: 12px;
 }
-/* the design's taller stepper on the input surface, by element so that no rule here
-   selects a canonical class; (0,1,1) and up beat the vendored look */
+/* the design's taller stepper on the input surface, by element and attribute so that no
+   rule here selects a canonical class. Each must beat the vendored rule it replaces:
+   the box (0,1,1) over (0,1,0), the buttons (0,1,2) over (0,1,1), and the value (0,2,2)
+   over (0,2,0) */
 .v1-stepper > div {
   border-radius: 14px;
   background: var(--bg-input);
@@ -1286,7 +1288,7 @@ button.v1-opt:disabled {
   color: var(--fg-muted);
   cursor: default;
 }
-.v1-stepper > div > span {
+.v1-stepper > div > span[aria-live] {
   min-width: 56px;
   font-size: 18px;
 }

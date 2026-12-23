@@ -6,15 +6,40 @@ import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { games, participations, sports } from "@/lib/db/schema";
 import { BookingError } from "./errors";
-import { lockGameFacts } from "./facts";
+import { lockGameFacts, type Tx } from "./facts";
 import { checkCancelGame, checkSchedule } from "./rules";
 import type { CreateGameInput } from "./schemas";
 
+// The game a key already made, or null. Someone else's key gets the plain bad input
+// error: it says nothing about their game, not even that there is one.
+async function replayOf(
+  q: Pick<Tx, "select">,
+  id: string,
+  organizerId: string,
+): Promise<{ id: string; existing: true } | null> {
+  const [game] = await q
+    .select({ organizerId: games.organizerId })
+    .from(games)
+    .where(eq(games.id, id));
+  if (!game) return null;
+  if (game.organizerId !== organizerId) throw new BookingError("INVALID_INPUT");
+  return { id, existing: true };
+}
+
+// `idempotencyKey` (a UUID the caller keeps across retries) becomes the game's primary
+// key, so the database itself refuses a second game for it.
 export async function createGame(
   organizerId: string,
   input: CreateGameInput,
+  idempotencyKey?: string,
   now: Date = new Date(),
-): Promise<{ id: string }> {
+): Promise<{ id: string; existing: boolean }> {
+  const id = idempotencyKey?.toLowerCase() ?? newId(); // Postgres returns ids in lower case
+  // Before the schedule check: a replay stays a replay after the start time has passed.
+  if (idempotencyKey) {
+    const replay = await replayOf(db, id, organizerId);
+    if (replay) return replay;
+  }
   const startsAt = new Date(input.startsAt);
   const endsAt = input.endsAt ? new Date(input.endsAt) : null;
   checkSchedule(startsAt, endsAt, now);
@@ -25,20 +50,29 @@ export async function createGame(
     .where(eq(sports.key, input.sport));
   if (!sport) throw new BookingError("INVALID_INPUT");
 
-  const id = newId();
-  await db.transaction(async (tx) => {
-    await tx.insert(games).values({
-      id,
-      organizerId,
-      sportId: sport.id,
-      title: input.title,
-      startsAt,
-      endsAt,
-      capacity: input.capacity,
-      locationText: input.locationText,
-      skillLevel: input.skillLevel,
-      notes: input.notes,
-    });
+  return db.transaction(async (tx) => {
+    const inserted = await tx
+      .insert(games)
+      .values({
+        id,
+        organizerId,
+        sportId: sport.id,
+        title: input.title,
+        startsAt,
+        endsAt,
+        capacity: input.capacity,
+        locationText: input.locationText,
+        skillLevel: input.skillLevel,
+        notes: input.notes,
+      })
+      .onConflictDoNothing({ target: games.id })
+      .returning({ id: games.id });
+    // A concurrent call with the same key won: the insert waited for it to commit.
+    if (inserted.length === 0) {
+      const replay = await replayOf(tx, id, organizerId);
+      if (!replay) throw new Error("Conflicting game not found");
+      return replay;
+    }
     // D9: the organizer takes a spot, so their confirmed participation is born with the game.
     await tx.insert(participations).values({
       id: newId(),
@@ -48,8 +82,8 @@ export async function createGame(
       requestedAt: now,
       decidedAt: now,
     });
+    return { id, existing: false };
   });
-  return { id };
 }
 
 export async function cancelGame(
