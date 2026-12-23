@@ -99,6 +99,12 @@ dialog.sqapp-sheet-host {
   max-height: 100dvh;
   width: 100vw;
   height: 100dvh;
+  overflow-wrap: anywhere; /* long names in a sheet's title, subtitle and body */
+}
+/* the sheet's grids take the sheet's width, not their longest nowrap line's */
+.sqapp-sheet-host .sq-sheet,
+.sqapp-sheet-host .sq-sheet-body {
+  grid-template-columns: minmax(0, 1fr);
 }
 dialog.sqapp-sheet-host::backdrop {
   background: transparent; /* .sq-scrim carries the scrim look */
@@ -119,4 +125,151 @@ dialog.sqapp-sheet-host::backdrop {
 }
 .sq-tabbar .sq-tab.is-active .sq-icon {
   color: var(--accent-text);
+}
+
+/* 8. Plan 09 bridge: destructive confirm button (solid Signal Red). Upstream to the
+      SQUAD system later, then delete this rule. The error solids and --on-error do
+      not move in dark (4.8:1 label contrast in both themes). :not(:disabled) keeps
+      the canonical .sq-btn:disabled look when a busy confirm hovers. */
+.sq-btn-danger {
+  background: var(--error-500);
+  color: var(--on-error);
+}
+.sq-btn-danger:hover:not(:disabled) {
+  background: var(--error-600);
+}
+
+/* 9. Plan 09 bridge: dark mode for the vendored neutral buttons and badges, which
+      use raw --steel-700 / --linen-* and so do not flip under data-theme="dark".
+      Mirrors the design canon (core-loop v1.css .hm-btn-outline, dark
+      .hm-btn-secondary, .hm-btn:disabled, dark .sq-badge.is-full/.is-host) on role
+      tokens. Specificity: the outline rule is (0,1,0), so the vendored
+      .sq-btn:disabled and .sq-btn:focus-visible (0,2,0) still win over it; the dark
+      rules are (0,3,0)+, and :not(:disabled) leaves disabled buttons to the dark
+      disabled rule. Upstream to the SQUAD system later, then delete. */
+.sq-btn-outline {
+  color: var(--fg-primary); /* = --steel-700 in light: a no-op there */
+  box-shadow: inset 0 0 0 2px var(--fg-primary);
+}
+[data-theme="dark"] .sq-btn-outline:hover:not(:disabled) {
+  background: var(--bg-track);
+}
+[data-theme="dark"] .sq-btn-secondary:not(:disabled) {
+  background: var(--fg-primary);
+  color: var(--bg-page);
+}
+[data-theme="dark"] .sq-btn:disabled {
+  background: var(--bg-track);
+  color: var(--fg-caption);
+}
+[data-theme="dark"] .sq-badge.is-full,
+[data-theme="dark"] .sq-badge.is-jet {
+  background: var(--bg-track);
+  color: var(--fg-primary);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline-strong);
+}
+[data-theme="dark"] .sq-badge.is-host {
+  background: var(--fg-primary);
+  color: var(--bg-page);
+}
+
+/* 10. Plan 09 bridge: sport-tinted surfaces, SportTint (the game detail hero band)
+       and SportGlyph (its tile) in src/components/ui/sport-chip.tsx. The canonical
+       .sq-sport-* identity class on the same element sets --sport-h; these tint off
+       it at the design's tint and avatar lightness and chroma, light and dark
+       (design-handoff/core-loop/tokens.css --tint-* / --av-*). The canonical
+       .sq-sportchip tint is the band's lightness, so a SportChip would vanish on the
+       band. Identity, never status. Upstream to the SQUAD system later, then delete. */
+.sqapp-sport-tint {
+  background: oklch(0.95 0.045 var(--sport-h));
+}
+[data-theme="dark"] .sqapp-sport-tint {
+  background: oklch(0.34 0.055 var(--sport-h));
+}
+.sqapp-sport-glyph {
+  display: grid;
+  place-items: center;
+  background: oklch(0.9 0.07 var(--sport-h));
+  color: oklch(0.4 0.13 var(--sport-h));
+}
+[data-theme="dark"] .sqapp-sport-glyph {
+  background: oklch(0.42 0.075 var(--sport-h));
+  color: oklch(0.9 0.055 var(--sport-h));
+}
+
+/* 11. Plan 09 bridge: the "All levels" tag (SkillTag level={null}). Not a tier, so it
+       takes the input surface instead of a step on the skill ladder (design-handoff
+       core-loop v1.css .sq-skill.lv-0). (0,3,0) beats the dark .sq-skill ring. */
+.sq-skill.lv-0,
+[data-theme="dark"] .sq-skill.lv-0 {
+  background: var(--bg-input);
+  color: var(--fg-body);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+.sq-skill.lv-0 .dot {
+  background: var(--fg-muted);
+}
+
+/* 12. Plan 09 bridge: a selected chip takes the --fg-primary ring, not the vendored
+       terracotta wash: terracotta is the one primary action per screen (Create game),
+       never a selected state. Upstream to the SQUAD system later, then delete. */
+.sq-chip.is-active {
+  background: var(--bg-elevated);
+  color: var(--fg-primary);
+  box-shadow: inset 0 0 0 1.5px var(--fg-primary);
+}
+.sq-chip.is-active .sq-icon {
+  color: var(--fg-primary);
+}
+
+/* 13. Plan 09 bridge: neutral initials for the avatar stack. The vendored .sq-av has
+       no fill of its own, only the sport-identity one, and there is no per-person
+       tint yet. Upstream to the SQUAD system later, then delete. */
+.sq-avatars .sq-av:not([class*="sq-sport-"]) {
+  background: var(--bg-track);
+  color: var(--fg-primary);
+}
+
+/* 14. Plan 09 bridge: the vendored "Full" spots state is raw --steel-500, under
+       4.5:1 on the dark page. Upstream to the SQUAD system later, then delete. */
+[data-theme="dark"] .sq-spots-state.is-full {
+  color: var(--fg-body);
+}
+
+/* 15. Plan 09 bridge: the spots bar of a cancelled game (design-handoff core-loop
+       v1.css). The label takes --fg-body: the design's --fg-caption is under 4.5:1.
+       Upstream to the SQUAD system later, then delete. */
+.sq-spots-state.is-cancelled {
+  color: var(--fg-body);
+}
+.sq-spots-fill.is-cancelled {
+  background: var(--fg-muted);
+}
+
+/* 16. Plan 09 bridge: the segmented control as links (SegmentLinks, My games). The
+      vendored rules target <button> only. Full width with 40px targets, as the design's
+      v1-seg draws it. Upstream to the SQUAD system later, then delete. */
+.sq-segment.is-links {
+  display: flex;
+}
+.sq-segment.is-links a {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  border-radius: 4px;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--fg-body);
+}
+.sq-segment.is-links a:hover {
+  color: var(--fg-primary);
+}
+.sq-segment.is-links a.is-active {
+  background: var(--fg-primary);
+  color: var(--bg-surface);
 }

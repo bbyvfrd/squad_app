@@ -84,7 +84,7 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
-  # Core-loop placeholder: when signup → create game → request → approve routes exist, add one core-loop assertion to the health gate (Playwright with PLAYWRIGHT_BASE_URL=vars.PROD_URL).
+  # The staging smoke runs the full e2e suite, including e2e/core-loop.spec.ts (two users, create to confirmed). The production health gate stays read only on purpose: it must not write games to prod.
   production:
     needs: staging
     runs-on: ubuntu-latest

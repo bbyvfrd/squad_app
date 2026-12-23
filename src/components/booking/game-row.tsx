@@ -1,0 +1,53 @@
+import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { Icon } from "@/components/ui/icon";
+import { SportChip } from "@/components/ui/sport-chip";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { formatWhen } from "@/lib/booking/time";
+import type { GameSummary } from "@/lib/booking/types";
+import { nothingPending, viewerBadge } from "@/lib/booking/view";
+import { PARTICIPATION_BADGE } from "@/lib/ui/mappings";
+
+// Port of GameRow (design-handoff/core-loop/v1-shared.jsx): Home's Hosting and
+// Playing rows. A cancelled game says so, whatever the viewer's own status was.
+export function GameRow({ game, now }: { game: GameSummary; now: string }) {
+  return (
+    <Link href={`/app/games/${game.id}`} className="v1-row">
+      <SportChip sport={game.sport} />
+      <div className="v1-row-body">
+        <div className="v1-row-title">{game.title}</div>
+        <div className="v1-row-sub">
+          {formatWhen(game.startsAt, game.endsAt, now)}
+          {game.locationText ? ` · ${game.locationText}` : ""}
+        </div>
+        <div className="v1-row-badges">
+          <RowBadges game={game} />
+        </div>
+      </div>
+      <span className="v1-row-go">
+        <Icon name="chevron_right" size={24} />
+      </span>
+    </Link>
+  );
+}
+
+function RowBadges({ game }: { game: GameSummary }) {
+  const badge = viewerBadge(game.viewer);
+  const hosting = game.viewer.role === "organizer";
+  const cancelled = game.status === "cancelled";
+  const pending = game.pendingCount ?? 0;
+  return (
+    <>
+      {badge && (hosting || !cancelled) && <StatusBadge kind="viewer" status={badge} />}
+      {cancelled && <StatusBadge kind="game" status="cancelled" />}
+      {hosting && !cancelled && pending > 0 && (
+        <Badge variant={PARTICIPATION_BADGE.requested.className}>
+          {pending} pending {pending === 1 ? "request" : "requests"}
+        </Badge>
+      )}
+      {hosting && !cancelled && pending === 0 && (
+        <span className="v1-row-sub">{nothingPending(game)}</span>
+      )}
+    </>
+  );
+}

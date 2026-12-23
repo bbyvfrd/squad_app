@@ -1,0 +1,83 @@
+// src/lib/booking/types.ts
+// Core loop vocabulary (spec §5). Pure: safe in server and browser code.
+
+export const SPORT_KEYS = [
+  "football",
+  "basketball",
+  "tennis",
+  "volleyball",
+  "padel",
+  "running",
+  "gym",
+  "swimming",
+] as const;
+export type SportKey = (typeof SPORT_KEYS)[number];
+
+// Ordered low to high, mirroring the skill_level enum (schema.ts).
+export const SKILL_LEVELS = [
+  "beginner",
+  "intermediate",
+  "amateur",
+  "advanced",
+  "professional",
+] as const;
+export type SkillLevel = (typeof SKILL_LEVELS)[number];
+
+export type ParticipationStatus = "requested" | "approved" | "declined" | "cancelled";
+export type Actor = "player" | "organizer";
+export type GameDisplayStatus = "open" | "full" | "cancelled";
+export type ParticipationAction = "approve" | "decline" | "remove" | "cancel";
+
+export const CAPACITY_MIN = 2; // the organizer fills one spot (D9, D15)
+export const CAPACITY_MAX = 100;
+export const TITLE_MAX = 80;
+export const LOCATION_MAX = 120;
+export const NOTES_MAX = 1000;
+export const PAGE_SIZE = 20;
+
+export type Person = { id: string; name: string };
+
+export type Viewer = {
+  role: "organizer" | "player";
+  participationId: string | null;
+  status: ParticipationStatus | null; // null = no request yet
+  cancelledBy: Actor | null;
+};
+
+export type GameSummary = {
+  id: string;
+  sport: SportKey;
+  title: string;
+  startsAt: string; // ISO 8601 UTC
+  endsAt: string | null;
+  locationText: string | null;
+  skillLevel: SkillLevel | null; // null = all levels
+  capacity: number;
+  confirmedCount: number; // approved participations, organizer included
+  spotsLeft: number;
+  status: GameDisplayStatus;
+  started: boolean;
+  organizer: Person;
+  going: Person[]; // first 3 confirmed, organizer first
+  viewer: Viewer;
+  pendingCount: number | null; // only when the viewer is the organizer
+};
+
+export type GameDetail = GameSummary & {
+  notes: string | null;
+  roster: Person[]; // every confirmed player, organizer first
+  viewerLevel: SkillLevel | null; // the viewer's level for this game's sport
+};
+
+export type RequestRow = {
+  id: string;
+  player: Person;
+  isOrganizer: boolean;
+  status: ParticipationStatus;
+  cancelledBy: Actor | null;
+  level: SkillLevel | null; // the player's level for this game's sport
+  requestedAt: string;
+  decidedAt: string | null;
+};
+
+export type Page<T> = { items: T[]; nextCursor: string | null };

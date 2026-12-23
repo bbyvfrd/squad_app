@@ -40,15 +40,11 @@ describe("SignUpPage", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Create your account");
   });
 
-  it("swaps the email body for the phone field when Phone is selected", () => {
+  it("offers only email: phone, Google and Apple are hidden until they work", () => {
     render(<SignUpPage />);
-    expect(screen.getByLabelText("Password")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Phone number")).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /phone/i }));
-
-    expect(screen.getByLabelText("Phone number")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Email")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /phone|google|apple/i })).not.toBeInTheDocument();
+    expect(screen.queryByText("or")).not.toBeInTheDocument();
   });
 
   it("calls authClient.signUp and pushes /intent on success", async () => {
@@ -80,13 +76,5 @@ describe("SignUpPage", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/already registered/i);
     expect(push).not.toHaveBeenCalled();
-  });
-
-  it("the phone tab submit stays inert (navigates to /verify, no auth call)", () => {
-    render(<SignUpPage />);
-    fireEvent.click(screen.getByRole("button", { name: /phone/i }));
-    fireEvent.click(screen.getByRole("button", { name: /send code/i }));
-    expect(signUp).not.toHaveBeenCalled();
-    expect(push).toHaveBeenCalledWith("/verify?flow=signup");
   });
 });

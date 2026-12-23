@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import {
+  createGameSchema,
+  idSchema,
+  listGamesQuerySchema,
+  participationActionSchema,
+} from "./schemas";
+
+const VALID = {
+  sport: "football",
+  title: "  Tuesday Pickup  ",
+  startsAt: "2026-06-02T15:30:00.000Z",
+  capacity: 14,
+};
+
+describe("createGameSchema", () => {
+  it("accepts the required fields and fills optional ones with null", () => {
+    const r = createGameSchema.parse(VALID);
+    expect(r).toEqual({
+      sport: "football",
+      title: "Tuesday Pickup",
+      startsAt: "2026-06-02T15:30:00.000Z",
+      endsAt: null,
+      capacity: 14,
+      locationText: null,
+      skillLevel: null,
+      notes: null,
+    });
+  });
+  it("turns empty optional text into null", () => {
+    expect(createGameSchema.parse({ ...VALID, locationText: "   ", notes: "" })).toMatchObject({
+      locationText: null,
+      notes: null,
+    });
+  });
+  it("accepts an offset start time", () => {
+    expect(
+      createGameSchema.safeParse({ ...VALID, startsAt: "2026-06-02T19:30:00+04:00" }).success,
+    ).toBe(true);
+  });
+  it("rejects bad capacity, sport, title and zoneless times", () => {
+    expect(createGameSchema.safeParse({ ...VALID, capacity: 1 }).success).toBe(false);
+    expect(createGameSchema.safeParse({ ...VALID, capacity: 101 }).success).toBe(false);
+    expect(createGameSchema.safeParse({ ...VALID, sport: "cricket" }).success).toBe(false);
+    expect(createGameSchema.safeParse({ ...VALID, title: "   " }).success).toBe(false);
+    expect(createGameSchema.safeParse({ ...VALID, startsAt: "2026-06-02T19:30:00" }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe("createGameSchema, values the database cannot take", () => {
+  it.each(["title", "locationText", "notes"])("rejects a NUL character in %s", (field) => {
+    expect(createGameSchema.safeParse({ ...VALID, [field]: "Pitch\u0000two" }).success).toBe(false);
+  });
+  it.each(["startsAt", "endsAt"])("takes %s up to the end of 2099, in UTC", (field) => {
+    const ok = (at: string) => createGameSchema.safeParse({ ...VALID, [field]: at }).success;
+    expect(ok("0026-06-01T18:00:00Z")).toBe(true); // a mistyped year: the "in the past" rule answers
+    expect(ok("2099-12-31T23:59:59Z")).toBe(true);
+    expect(ok("2100-01-01T00:00:00Z")).toBe(false);
+    expect(ok("9999-12-31T23:59:59-12:00")).toBe(false); // the year 10000 in UTC
+  });
+});
+
+describe("small schemas", () => {
+  it("validates actions, sport filters and ids", () => {
+    expect(participationActionSchema.safeParse({ action: "approve" }).success).toBe(true);
+    expect(participationActionSchema.safeParse({ action: "join" }).success).toBe(false);
+    expect(listGamesQuerySchema.safeParse({ sport: "cricket" }).success).toBe(false);
+    expect(idSchema.safeParse("0198f1b2-7c3a-7d4e-8f00-123456789abc").success).toBe(true);
+    expect(idSchema.safeParse("not-a-uuid").success).toBe(false);
+  });
+});

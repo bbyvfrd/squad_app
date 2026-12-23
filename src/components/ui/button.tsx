@@ -1,22 +1,30 @@
+import Link from "next/link";
 import { cn } from "@/lib/ui/cn";
 
-type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "outline" | "ghost";
+type ButtonLook = {
+  variant?: "primary" | "secondary" | "outline" | "ghost" | "danger"; // danger: bridge rule in globals.css
   size?: "sm" | "lg";
 };
+type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & ButtonLook;
 
-export function Button({
-  variant = "primary",
+const buttonClass = ({ variant = "primary", size }: ButtonLook, className?: string) =>
+  cn("sq-btn", `sq-btn-${variant}`, size && `sq-btn-${size}`, className);
+
+export function Button({ variant, size, className, type = "button", ...rest }: ButtonProps) {
+  return <button type={type} className={buttonClass({ variant, size }, className)} {...rest} />;
+}
+
+// The same look as a link (calls to action that navigate).
+export function ButtonLink({
+  href,
+  variant,
   size,
   className,
-  type = "button",
-  ...rest
-}: ButtonProps) {
+  children,
+}: ButtonLook & { href: string; className?: string; children: React.ReactNode }) {
   return (
-    <button
-      type={type}
-      className={cn("sq-btn", `sq-btn-${variant}`, size && `sq-btn-${size}`, className)}
-      {...rest}
-    />
+    <Link href={href} className={buttonClass({ variant, size }, className)}>
+      {children}
+    </Link>
   );
 }

@@ -13,8 +13,9 @@ export function AvatarStack({
   const extra = names.length - shown.length;
   return (
     <div className={cn("sq-avatars", className)} aria-label={`${names.length} going`}>
-      {shown.map((n) => (
-        <div key={n} className="sq-av" title={n}>
+      {shown.map((n, i) => (
+        // two players can share a name; the list never reorders in place
+        <div key={`${i}-${n}`} className="sq-av" title={n}>
           {n
             .split(/\s+/)
             .map((p) => p[0])

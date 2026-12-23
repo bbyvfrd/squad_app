@@ -40,20 +40,17 @@ describe("SignInPage", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Welcome back");
   });
 
-  it("swaps the email body for the phone field when Phone is selected", () => {
+  it("offers only email: phone, Google and Apple are hidden until they work", () => {
     render(<SignInPage />);
-    expect(screen.getByLabelText("Password")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Phone number")).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /phone/i }));
-
-    expect(screen.getByLabelText("Phone number")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Email")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /phone|google|apple/i })).not.toBeInTheDocument();
+    expect(screen.queryByText("or")).not.toBeInTheDocument();
+    expect(screen.queryByText(/phone/i)).not.toBeInTheDocument();
   });
 
-  it("the Forgot link points at /forgot", () => {
+  it("does not offer a password reset, because none is sent yet", () => {
     render(<SignInPage />);
-    expect(screen.getByRole("link", { name: /forgot/i })).toHaveAttribute("href", "/forgot");
+    expect(screen.queryByRole("link", { name: /forgot/i })).not.toBeInTheDocument();
   });
 
   it("calls authClient.signIn with remember and pushes /app on success", async () => {

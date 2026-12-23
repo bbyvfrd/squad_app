@@ -1,0 +1,226 @@
+/* ───────────────────────────────────────────────────────────
+   SQUAD — Games screen styles. Builds on tokens.css + home.css
+   (reuses .hm-frame / .hm-status / .hm-tabs / .hm-badge / .hm-spots).
+   ─────────────────────────────────────────────────────────── */
+
+.gm-scroll{ padding:4px 22px 26px; }
+
+/* ===== HEADER ====================================================== */
+.gm-head{
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  padding:8px 2px 16px;
+}
+.gm-title{
+  margin:0; font-family:var(--font-sans); font-weight:800; font-size:27px;
+  letter-spacing:-0.02em; color:var(--fg-primary);
+}
+
+/* ===== HERO (bordered marketing banner) ============================ */
+.gm-hero{
+  position:relative; height:170px; border-radius:18px; overflow:hidden;
+  box-shadow:inset 0 0 0 1px var(--rule-hairline);
+}
+.gm-hero-slot{
+  position:absolute; inset:0; width:100%; height:100%; display:block;
+  background:var(--bg-elevated);
+}
+
+/* ===== DAY RAIL (clean: month chip + circled day) ================== */
+.gm-cal{
+  display:flex; align-items:stretch; gap:2px; overflow-x:auto; scroll-snap-type:x proximity;
+  margin:22px -22px 4px; padding:2px 22px 10px;
+  -ms-overflow-style:none; scrollbar-width:none;
+}
+.gm-cal::-webkit-scrollbar{ display:none; }
+.gm-month{
+  flex:0 0 auto; align-self:center; width:42px; height:62px; border-radius:13px; margin-right:8px;
+  background:var(--accent-wash); display:flex; align-items:center; justify-content:center;
+}
+.gm-month span{
+  font-family:var(--font-sans); font-weight:800; font-size:12px; letter-spacing:.2em;
+  color:var(--accent-strong); transform:rotate(-90deg); white-space:nowrap;
+}
+.gm-day{
+  flex:0 0 auto; min-width:52px; scroll-snap-align:start;
+  display:flex; flex-direction:column; align-items:center; gap:9px;
+  border:none; background:none; cursor:pointer; padding:6px 6px 2px;
+}
+.gm-day-wd{
+  font-family:var(--font-sans); font-weight:600; font-size:13.5px; color:var(--fg-body);
+  white-space:nowrap;
+}
+.gm-day-num{
+  width:42px; height:42px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-sans); font-weight:700; font-size:18px; color:var(--fg-primary);
+  font-variant-numeric:tabular-nums;
+  transition:background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.gm-day:hover:not(.is-sel) .gm-day-num{ background:var(--bg-elevated); }
+.gm-day.is-sel .gm-day-wd{ color:var(--accent-strong); font-weight:700; }
+.gm-day.is-sel .gm-day-num{ background:var(--terra-500); color:var(--steel-800); }
+
+/* ===== FILTER RAIL ================================================= */
+.gm-filters{
+  display:flex; align-items:center; gap:8px; overflow-x:auto;
+  margin:0 -22px 2px; padding:2px 22px 16px;
+  -ms-overflow-style:none; scrollbar-width:none;
+}
+.gm-filters::-webkit-scrollbar{ display:none; }
+.gm-ftune{
+  flex:0 0 auto; width:40px; height:40px; border-radius:50%; border:none; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--bg-input); box-shadow:inset 0 0 0 1px var(--rule-hairline); color:var(--fg-body);
+}
+.gm-fchip{
+  flex:0 0 auto; display:inline-flex; align-items:center; gap:7px; height:40px; padding:0 14px;
+  border:none; border-radius:var(--r-pill); cursor:pointer;
+  background:var(--bg-input); box-shadow:inset 0 0 0 1px var(--rule-hairline);
+  font-family:var(--font-sans); font-weight:700; font-size:13px; color:var(--fg-body);
+  transition:background var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.gm-fchip .sq-icon{ color:var(--fg-caption); }
+.gm-fchip .gm-fchip-ch{ color:var(--fg-caption); margin-left:-1px; }
+.gm-fchip.is-active{
+  background:var(--accent-wash); color:var(--accent-wash-text);
+  box-shadow:inset 0 0 0 1.5px var(--terra-500);
+}
+.gm-fchip.is-active .sq-icon{ color:var(--accent-strong); }
+
+/* ===== LIST HEAD =================================================== */
+.gm-listhead{
+  display:flex; align-items:baseline; justify-content:space-between; gap:12px;
+  margin:6px 2px 14px;
+}
+.gm-listhead-title{
+  font-family:var(--font-sans); font-weight:800; font-size:18px; letter-spacing:-0.015em;
+  color:var(--fg-primary);
+}
+.gm-listhead-count{
+  font-family:var(--font-body); font-size:13px; color:var(--fg-body); font-variant-numeric:tabular-nums;
+}
+
+/* ===== GAME CARDS ================================================== */
+.gm-list{ display:flex; flex-direction:column; gap:12px; }
+.gm-card{
+  display:flex; flex-direction:column; gap:12px; width:100%; text-align:left;
+  padding:15px 16px; border:none; border-radius:16px; cursor:pointer;
+  background:var(--bg-card); box-shadow:inset 0 0 0 1px var(--rule-hairline);
+  transition:transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.gm-card:hover{ transform:translateY(-1px);
+  box-shadow:inset 0 0 0 1px var(--rule-hairline-strong), var(--shadow-card-lift); }
+.gm-card-top{ display:flex; align-items:center; gap:13px; }
+.gm-card-head{ flex:1; min-width:0; }
+.gm-card-title{
+  font-family:var(--font-sans); font-weight:800; font-size:16px; letter-spacing:-0.01em;
+  color:var(--fg-primary); line-height:1.1;
+}
+.gm-card-fmt{ font-family:var(--font-body); font-size:12.5px; color:var(--fg-body); margin-top:2px; }
+/* time-highlight pill */
+.gm-card-bar{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.gm-time{
+  display:inline-flex; align-items:center; gap:6px; height:29px; padding:0 11px; border-radius:8px;
+  background:var(--accent-wash); color:var(--accent-wash-text);
+  font-family:var(--font-sans); font-weight:800; font-size:13px; letter-spacing:.01em;
+  font-variant-numeric:tabular-nums;
+}
+.gm-time .sq-icon{ color:var(--accent-strong); }
+/* skill row — bottom of card, under the goings */
+.gm-card-skill{ display:flex; align-items:center; gap:10px; }
+.gm-skill-cap{
+  font-family:var(--font-label); font-weight:600; font-size:11px; letter-spacing:.14em;
+  text-transform:uppercase; color:var(--fg-caption);
+}
+.gm-skill-tag{
+  display:inline-flex; align-items:center; gap:7px; height:27px; padding:0 13px;
+  border-radius:var(--r-pill); box-shadow:inset 0 0 0 1px var(--rule-hairline);
+  font-family:var(--font-sans); font-weight:700; font-size:12.5px;
+}
+.gm-skill-tag .dot{ width:7px; height:7px; border-radius:50%; flex:0 0 auto; }
+.gm-card-meta{ display:flex; flex-wrap:wrap; gap:6px 15px; }
+.gm-meta-item{
+  display:inline-flex; align-items:center; gap:5px;
+  font-family:var(--font-body); font-size:12.5px; color:var(--fg-body);
+  font-variant-numeric:tabular-nums;
+}
+.gm-meta-item .sq-icon{ color:var(--fg-caption); }
+.gm-card-foot{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding-top:13px; border-top:1px solid var(--rule-hairline);
+}
+
+/* joined-players avatar stack */
+.gm-going{ display:flex; align-items:center; gap:11px; min-width:0; }
+.gm-stack{ display:flex; }
+.gm-stack .gm-av{
+  flex:0 0 auto; width:31px; height:31px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-sans); font-weight:800; font-size:10.5px;
+  box-shadow:0 0 0 2.5px var(--bg-card); margin-left:-10px;
+}
+.gm-stack .gm-av:first-child{ margin-left:0; }
+.gm-going-count{ font-family:var(--font-body); font-size:13px; color:var(--fg-body); white-space:nowrap; }
+.gm-going-count b{ color:var(--fg-primary); font-weight:700; }
+
+.gm-join{
+  flex:0 0 auto; display:inline-flex; align-items:center; gap:6px; height:40px; padding:0 18px;
+  border:none; border-radius:12px; cursor:pointer;
+  background:var(--terra-500); color:var(--steel-800);
+  font-family:var(--font-sans); font-weight:800; font-size:12px; letter-spacing:.06em; text-transform:uppercase;
+  box-shadow:0 1px 0 rgba(255,255,255,.4) inset, 0 -2px 6px rgba(157,44,20,.28) inset, 0 6px 14px rgba(238,71,33,.22);
+  transition:background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.gm-join:hover{ background:var(--terra-300); }
+.gm-join:active{ transform:translateY(1px); }
+.gm-join.is-wait{
+  background:transparent; color:var(--fg-primary); box-shadow:inset 0 0 0 2px var(--fg-primary);
+}
+.gm-join.is-wait:hover{ background:rgba(19,34,44,.06); }
+
+/* ===== FLOATING CREATE BUTTON ====================================== */
+.gm-fab{
+  position:absolute; right:20px; bottom:92px; z-index:35;
+  display:inline-flex; align-items:center; gap:8px;
+  height:52px; padding:0 22px 0 16px;
+  border:none; border-radius:14px; cursor:pointer;
+  background:var(--terra-500); color:var(--steel-800);
+  font-family:var(--font-sans); font-weight:800; font-size:13px;
+  letter-spacing:.06em; text-transform:uppercase; white-space:nowrap;
+  box-shadow:0 1px 0 rgba(255,255,255,.4) inset, 0 -2px 6px rgba(157,44,20,.28) inset,
+    0 10px 24px rgba(238,71,33,.34), 0 2px 6px rgba(19,34,44,.16);
+  transition:background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.gm-fab:hover{ background:var(--terra-300); transform:translateY(-1px); }
+.gm-fab:active{ background:var(--terra-400); transform:translateY(0); }
+
+/* full badge (jet) — extends home.css badge set */
+.hm-badge.is-full{ background:var(--steel-700); color:var(--linen-100); }
+.hm-spots-fill.is-full{ background:var(--steel-500); }
+
+/* skill ladder classes (mirror canonical .sq-skill; steel ramp = identity) */
+.gm-skill-tag.lv-1{ background:var(--linen-100); color:var(--steel-500); }
+.gm-skill-tag.lv-1 .dot{ background:var(--steel-300); }
+.gm-skill-tag.lv-2{ background:var(--linen-200); color:var(--steel-600); }
+.gm-skill-tag.lv-2 .dot{ background:var(--steel-400); }
+.gm-skill-tag.lv-3{ background:var(--steel-100); color:var(--steel-700); }
+.gm-skill-tag.lv-3 .dot{ background:var(--steel-500); }
+.gm-skill-tag.lv-4{ background:var(--steel-200); color:var(--steel-800); }
+.gm-skill-tag.lv-4 .dot{ background:var(--steel-600); }
+.gm-skill-tag.lv-5{ background:var(--steel-700); color:var(--linen-100); }
+.gm-skill-tag.lv-5 .dot{ background:var(--linen-300); }
+
+/* ===== DARK-THEME ADAPTERS ========================================= */
+[data-theme="dark"] .gm-skill-tag{ box-shadow:inset 0 0 0 1px var(--rule-hairline); }
+[data-theme="dark"] .gm-skill-tag.lv-1{ background:rgba(255,255,255,0.05); color:var(--steel-300); }
+[data-theme="dark"] .gm-skill-tag.lv-1 .dot{ background:var(--steel-400); }
+[data-theme="dark"] .gm-skill-tag.lv-2{ background:rgba(255,255,255,0.08); color:var(--steel-200); }
+[data-theme="dark"] .gm-skill-tag.lv-2 .dot{ background:var(--steel-300); }
+[data-theme="dark"] .gm-skill-tag.lv-3{ background:rgba(255,255,255,0.12); color:var(--linen-300); }
+[data-theme="dark"] .gm-skill-tag.lv-3 .dot{ background:var(--steel-200); }
+[data-theme="dark"] .gm-skill-tag.lv-4{ background:rgba(255,255,255,0.20); color:var(--linen-100); }
+[data-theme="dark"] .gm-skill-tag.lv-4 .dot{ background:var(--linen-200); }
+[data-theme="dark"] .gm-skill-tag.lv-5{ background:var(--linen-100); color:var(--steel-800); box-shadow:none; }
+[data-theme="dark"] .gm-skill-tag.lv-5 .dot{ background:var(--steel-600); }
+[data-theme="dark"] .hm-badge.is-full{ background:rgba(245,242,233,.16); color:var(--linen-200); }
+[data-theme="dark"] .hm-spots-fill.is-full{ background:var(--steel-300); }
+[data-theme="dark"] .gm-join.is-wait:hover{ background:rgba(245,242,233,.08); }

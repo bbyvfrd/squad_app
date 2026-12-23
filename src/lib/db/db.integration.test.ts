@@ -244,3 +244,31 @@ describe("skill is advisory (no DB gate)", () => {
     expect(n).toBe(1);
   });
 });
+
+describe("participations.cancelled_by (migration 0006)", () => {
+  it("is set exactly when the status is cancelled", async () => {
+    const organizerId = await createAuthUser("Organizer 0006");
+    await db.insert(clientProfiles).values({ profileId: organizerId });
+    const gameId = newId();
+    await db.insert(games).values({
+      id: gameId,
+      organizerId,
+      sportId: await footballId(),
+      title: "Migration 0006",
+      startsAt: new Date(Date.now() + 86_400_000),
+      capacity: 4,
+    });
+    const playerId = await createAuthUser("Player 0006");
+    const id = newId();
+
+    await expect(
+      db.insert(participations).values({ id, gameId, playerId, status: "cancelled" }),
+    ).rejects.toThrow();
+    await db
+      .insert(participations)
+      .values({ id, gameId, playerId, status: "cancelled", cancelledBy: "player" });
+    await expect(
+      db.update(participations).set({ status: "requested" }).where(eq(participations.id, id)),
+    ).rejects.toThrow();
+  });
+});

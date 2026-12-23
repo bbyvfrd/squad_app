@@ -1,0 +1,1508 @@
+/* ───────────────────────────────────────────────────────────
+   SQUAD — core loop screen styles (Plan 09)
+   Port of docs/design-handoff/core-loop/v1.css plus the home.css, games.css and
+   detail.css rules it depends on. The design's class names are kept (v1-*, hm-*,
+   gm-*, gd-*). Ported with the README's agreed deviations:
+   - Role tokens only. Raw ramps map to roles: --steel-700/--linen-100 pairs to
+     --fg-primary/--bg-surface, --steel-500 icon fills to --fg-body. Terracotta
+     selection rings become a --fg-primary ring on --bg-elevated (terracotta is the
+     one primary action per screen, never a selected state), and the create form's
+     required asterisk and focus ring are not terracotta.
+   - No selectors over the canonical SQUAD classes: canonical looks come from
+     src/components/ui/ (Button, Badge, Chip, Stepper, Segmented, SportChip,
+     SportTint, AvatarStack); bridge rules over the vendored system live in
+     src/app/globals.css.
+   - Not ported: device chrome (hm-frame, hm-screen, hm-status, hm-island,
+     hm-home-ind, hm-tabs), the inline oklch sport/avatar tints, .hm-btn*.
+   ─────────────────────────────────────────────────────────── */
+
+/* ===== PAGE SCROLL (tab roots padded, pushed screens flush) ======== */
+.v1-scroll {
+  overflow-wrap: anywhere; /* links and long words must not widen the phone */
+  padding: 4px 22px 26px;
+}
+.v1-scroll.is-flush {
+  padding: 0 0 26px;
+}
+/* room for the floating Create game link under the last card */
+.v1-scroll.has-fab {
+  padding-bottom: 96px;
+}
+/* flex and grid text columns may shrink below their longest word */
+.v1-host > div,
+.v1-opt-title,
+.v1-titleblock > *,
+.v1-summary,
+.v1-summary-line > * {
+  min-width: 0;
+}
+.v1-scroll.is-flush .hm-sec {
+  margin-left: 22px;
+  margin-right: 22px;
+  margin-top: 26px;
+}
+
+/* ===== TOP BAR (pushed screens) ===================================== */
+.v1-topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 12px;
+}
+.v1-topbar-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+  color: var(--fg-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v1-topbar-sub {
+  margin: -8px 22px 14px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--fg-body);
+  font-variant-numeric: tabular-nums;
+}
+/* the round back control (IconLink className="v1-back"); (0,2,0) beats the
+   canonical icon button radius whatever the stylesheet order */
+.v1-topbar .v1-back,
+.v1-hero .v1-back {
+  border-radius: 50%;
+}
+
+/* ===== PAGE HEAD (tab roots) ======================================== */
+.v1-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 2px 16px;
+}
+.v1-head h1 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 27px;
+  letter-spacing: -0.02em;
+  color: var(--fg-primary);
+  line-height: 1.05;
+}
+.hm-sub {
+  margin: 5px 0 0;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  color: var(--fg-body);
+}
+
+/* ===== SECTION HEADER ============================================== */
+.hm-sec {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 30px 2px 13px;
+}
+.hm-sec-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 19px;
+  letter-spacing: -0.015em;
+  color: var(--fg-primary);
+}
+
+/* ===== SPORT RAIL (Home) =========================================== */
+.hm-srail {
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  margin: 0 -22px;
+  padding: 2px 22px 6px;
+  scroll-padding-inline: 22px; /* or snapping eats the left gutter */
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.hm-srail::-webkit-scrollbar {
+  display: none;
+}
+.hm-sport {
+  flex: 0 0 auto;
+  width: 74px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 84px;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+/* the tile's SportChip, resized to the design's 40px disc; (0,2,0) as above */
+.hm-sport .hm-sport-ic {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.hm-sport .hm-sport-name {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.01em;
+  color: var(--fg-body);
+}
+
+/* ===== CHIPS RAIL (Games) ========================================== */
+.v1-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 -22px;
+  padding: 2px 22px 16px;
+  scroll-padding-inline: 22px;
+  scrollbar-width: none;
+}
+.v1-chips::-webkit-scrollbar {
+  display: none;
+}
+.v1-chips > * {
+  flex: 0 0 auto;
+}
+/* a direct load of ?sport=swimming starts with its chip in view */
+.v1-chips > [aria-current="page"] {
+  scroll-initial-target: nearest;
+}
+
+/* ===== LIST HEAD + SECTION LINK ==================================== */
+.v1-listhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 2px 2px 12px;
+}
+.v1-listhead-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+  color: var(--fg-primary);
+}
+.v1-listhead-count {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--fg-body);
+  font-variant-numeric: tabular-nums;
+}
+.v1-sec-link {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-primary);
+}
+
+/* ===== GAME CARD (Games list, Home open games, My games) =========== */
+.v1-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.v1-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px 16px;
+}
+/* A past card recedes without fading its text, which would fall under AA: no card
+   fill, a quieter title, and the graphics (sport chip, spots bar) dimmed. Avatar initials are text too. */
+.v1-card.is-past {
+  background: transparent;
+}
+.v1-card.is-past .v1-card-title {
+  color: var(--fg-body);
+}
+.v1-card.is-past .v1-card-top > :first-child,
+.v1-card.is-past [role="img"] {
+  opacity: 0.55;
+}
+.v1-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.v1-card-head {
+  flex: 1;
+  min-width: 0;
+}
+.v1-card-title {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+  color: var(--fg-primary);
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v1-card-when {
+  margin-top: 3px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--fg-body);
+  font-variant-numeric: tabular-nums;
+}
+.v1-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.v1-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--fg-body);
+}
+.v1-meta.is-unset {
+  /* design: --fg-caption, under 4.5:1 on the light card (axe color-contrast) */
+  color: var(--fg-body);
+}
+.v1-meta .v1-meta-ic {
+  color: var(--fg-caption);
+}
+.v1-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule-hairline);
+}
+.v1-going {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.v1-going-n {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--fg-body);
+  white-space: nowrap;
+}
+.v1-going-n b {
+  color: var(--fg-primary);
+  font-weight: 700;
+}
+.v1-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* ===== COMPACT ROW (Home hosting / playing, organizer pending row) == */
+.v1-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.v1-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  padding: 14px 16px;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+.v1-row:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 0 0 1px var(--rule-hairline-strong),
+    var(--shadow-card-lift);
+}
+.v1-row.is-static {
+  cursor: default;
+}
+.v1-row.is-static:hover {
+  transform: none;
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+.v1-row-body {
+  flex: 1;
+  min-width: 0;
+}
+.v1-row-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 15.5px;
+  letter-spacing: -0.01em;
+  color: var(--fg-primary);
+  line-height: 1.1;
+}
+.v1-row-sub {
+  margin-top: 3px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--fg-body);
+  font-variant-numeric: tabular-nums;
+}
+.v1-row-badges {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 9px;
+  flex-wrap: wrap;
+}
+.v1-row-go {
+  flex: 0 0 auto;
+  color: var(--fg-muted);
+  display: flex;
+}
+.v1-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 7px;
+  background: var(--warning-50);
+  color: var(--warning-700);
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== DETAIL · HERO BAND ==========================================
+   Layout only: the band is a SportTint and the glyph a SportGlyph, whose sport
+   tints are the Plan 09 bridge in globals.css. */
+.v1-hero {
+  position: relative;
+  padding: 14px 16px 20px;
+  min-height: 216px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+}
+.v1-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.v1-hero-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 6px;
+}
+.v1-hero-glyph {
+  width: 76px;
+  height: 76px;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+}
+.v1-hero-kicker {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--fg-primary);
+  opacity: 0.75;
+  padding-bottom: 4px;
+}
+.v1-hero.is-muted {
+  filter: saturate(0.15);
+}
+
+/* ===== DETAIL · TITLE + INFO ======================================= */
+.v1-titleblock {
+  padding: 20px 22px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+}
+.v1-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 27px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--fg-primary);
+}
+.v1-info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 22px 0;
+}
+.v1-infocard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+.v1-info-ic {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  color: var(--fg-body);
+}
+.v1-info-body {
+  flex: 1;
+  min-width: 0;
+}
+.v1-info-title {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  color: var(--fg-primary);
+}
+.v1-info-title.is-unset {
+  /* design: --fg-caption, under 4.5:1 on the light card (axe color-contrast) */
+  color: var(--fg-body);
+  font-weight: 700;
+}
+.v1-info-sub {
+  margin-top: 3px;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  color: var(--fg-body);
+  font-variant-numeric: tabular-nums;
+}
+.gd-about {
+  margin: 12px 22px 0;
+}
+.gd-about p {
+  white-space: pre-line; /* the organizer's line breaks */
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--fg-body);
+}
+.gd-about strong {
+  color: var(--fg-primary);
+  font-weight: 700;
+}
+
+/* ===== DETAIL · ROSTER ============================================= */
+.v1-roster {
+  margin: 14px 22px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.v1-people {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px 6px;
+}
+.v1-person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.v1-person-av {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 13.5px;
+  /* neutral initials until a per-person identity tint exists */
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline-strong);
+  color: var(--fg-primary);
+}
+.v1-person-av .host-tick {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--fg-primary);
+  color: var(--bg-surface);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 2.5px var(--bg-page);
+}
+.v1-person-nm {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--fg-body);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v1-person-nm.is-host {
+  color: var(--fg-primary);
+  font-weight: 700;
+}
+.v1-person.is-more .v1-person-av {
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  color: var(--fg-body);
+}
+.v1-person.is-empty .v1-person-av {
+  border: 1.5px dashed var(--rule-hairline-strong);
+  color: var(--fg-muted);
+  background: transparent;
+  box-shadow: none;
+}
+.v1-person.is-empty .v1-person-nm {
+  /* design: --fg-muted, under 4.5:1 on the linen page (axe color-contrast) */
+  color: var(--fg-body);
+}
+
+/* ===== DETAIL · ORGANIZER ========================================== */
+.v1-host {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 12px 22px 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+.v1-host-av {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 16px;
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline-strong);
+  color: var(--fg-primary);
+}
+.v1-host-name {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 15.5px;
+  color: var(--fg-primary);
+}
+.v1-host-role {
+  margin-top: 3px;
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  /* design: --fg-caption, under 4.5:1 on the light card (axe color-contrast) */
+  color: var(--fg-body);
+}
+.v1-reqrow {
+  width: auto; /* .v1-row's 100% plus this margin overflows the column */
+  margin: 14px 22px 0;
+}
+
+/* ===== DETAIL · ACTION BAR + BANNERS =============================== */
+.v1-action {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 26px;
+  padding: 14px 22px 14px;
+  border-top: 1px solid var(--rule-hairline);
+  background: var(--bg-page);
+}
+/* focus lands here after a booking write (detail-view.tsx) */
+.v1-action:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.v1-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  color: var(--fg-body);
+}
+.v1-status b {
+  color: var(--fg-primary);
+  font-weight: 700;
+}
+.v1-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  /* design: --fg-caption, under 4.5:1 on the linen page (axe color-contrast) */
+  color: var(--fg-body);
+}
+.v1-banner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--error-50);
+  font-family: var(--font-body);
+}
+.v1-banner-ic {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--error-500);
+  color: var(--on-error);
+}
+.v1-banner-title {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--error-700);
+}
+.v1-banner-msg {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--fg-body);
+}
+.v1-banner.is-neutral {
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+.v1-banner.is-neutral .v1-banner-ic {
+  background: var(--fg-body);
+  color: var(--bg-surface);
+}
+.v1-banner.is-neutral .v1-banner-title {
+  color: var(--fg-primary);
+}
+.v1-pagebanner {
+  margin: 16px 22px 0;
+}
+
+/* ===== REQUEST SHEETS · LEVEL PICKER + SUMMARY ===================== */
+.gd-skill-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 18px 0 14px;
+}
+.gd-skill-opt {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  transition:
+    box-shadow var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
+}
+.gd-skill-opt:hover {
+  box-shadow: inset 0 0 0 1px var(--rule-hairline-strong);
+}
+.gd-skill-opt.is-sel {
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1.5px var(--fg-primary);
+}
+/* level meter: five rising bars, filled to the level */
+.gd-lvl {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 22px;
+}
+.gd-lvl i {
+  width: 4px;
+  border-radius: 2px;
+  background: var(--bg-track);
+}
+.gd-lvl i:nth-child(1) {
+  height: 8px;
+}
+.gd-lvl i:nth-child(2) {
+  height: 11px;
+}
+.gd-lvl i:nth-child(3) {
+  height: 14px;
+}
+.gd-lvl i:nth-child(4) {
+  height: 18px;
+}
+.gd-lvl i:nth-child(5) {
+  height: 22px;
+}
+.gd-skill-opt:not(.is-sel) .gd-lvl i.on {
+  background: var(--fg-body);
+}
+.gd-skill-opt.is-sel .gd-lvl i.on {
+  background: var(--fg-primary);
+}
+.gd-skill-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gd-skill-name {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 14.5px;
+  letter-spacing: -0.01em;
+  color: var(--fg-primary);
+}
+.gd-skill-desc {
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--fg-body);
+}
+.gd-radio {
+  flex: 0 0 auto;
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--rule-hairline-strong);
+}
+.gd-skill-opt.is-sel .gd-radio {
+  box-shadow: inset 0 0 0 1.5px var(--fg-primary);
+}
+.gd-skill-opt.is-sel .gd-radio::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: var(--fg-primary);
+}
+/* the radio itself is visually hidden; the option shows its focus */
+.gd-skill-opt {
+  position: relative;
+}
+.gd-skill-opt:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+.v1-sheet-foot.is-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* element selector: the sheet foot stretches buttons, which in a column would
+   collapse their height */
+.v1-sheet-foot.is-col > button {
+  flex: 0 0 auto;
+}
+/* two confirm buttons share the row; long labels may not widen the sheet */
+.v1-sheet-foot.is-row {
+  flex: 1;
+  display: flex;
+  gap: 10px;
+}
+.v1-sheet-foot.is-row > button {
+  flex: 1;
+  min-width: 0;
+  padding: 0 10px;
+}
+.v1-skip {
+  align-self: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 8px 14px;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-body);
+}
+.v1-skip:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+.v1-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+.v1-summary-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.v1-summary-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule-hairline);
+}
+.v1-summary-line {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  color: var(--fg-body);
+  font-variant-numeric: tabular-nums;
+}
+.v1-summary-line b {
+  color: var(--fg-primary);
+  font-weight: 700;
+}
+.v1-summary-line .v1-summary-ic {
+  flex: 0 0 auto; /* a long line must not squash it */
+  color: var(--fg-caption);
+}
+
+/* ===== ACCOUNT SHEET OPTION ROWS =================================== */
+.v1-opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+button.v1-opt {
+  width: 100%;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+}
+button.v1-opt:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+button.v1-opt:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+.v1-opt-ic {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  color: var(--fg-body);
+}
+.v1-opt-title {
+  flex: 1;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--fg-primary);
+}
+.v1-opt.is-danger .v1-opt-title,
+.v1-opt.is-danger .v1-opt-ic {
+  color: var(--error-600);
+}
+[data-theme="dark"] .v1-opt.is-danger .v1-opt-title,
+[data-theme="dark"] .v1-opt.is-danger .v1-opt-ic {
+  color: var(--error-700);
+}
+
+/* ===== MANAGE REQUESTS ============================================= */
+.v1-sumcard {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.v1-sumcard-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.v1-sumcard-big {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+  color: var(--fg-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.v1-sumcard-big small {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--fg-body);
+  letter-spacing: 0;
+  margin-left: 4px;
+}
+.v1-sumcard-sub {
+  margin-top: 6px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--fg-body);
+  font-variant-numeric: tabular-nums;
+}
+.v1-req {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+.v1-req-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.v1-req-av {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 13px;
+  /* neutral initials until a per-person identity tint exists */
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  color: var(--fg-body);
+}
+.v1-req-body {
+  flex: 1;
+  min-width: 0;
+}
+.v1-req-name {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--fg-primary);
+}
+.v1-req-sub {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  color: var(--fg-body);
+}
+.v1-req-sub .sep {
+  width: 3px;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--fg-muted);
+}
+.v1-req-actions {
+  display: flex;
+  gap: 8px;
+}
+.v1-req-actions > * {
+  flex: 1;
+}
+.v1-req-hint {
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  /* design: --fg-caption, under 4.5:1 on the light card (axe color-contrast) */
+  color: var(--fg-body);
+  text-align: center;
+}
+.v1-conf {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+/* Remove is the design's danger text button: (0,2,0) beats the ghost look */
+.v1-conf .v1-remove:not(:disabled) {
+  color: var(--error-700);
+}
+.v1-conf .v1-remove:hover:not(:disabled) {
+  background: var(--error-50);
+}
+.v1-spin {
+  flex: 0 0 auto; /* a narrow button must not squash it */
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  animation: v1-spin 0.8s linear infinite;
+}
+@keyframes v1-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v1-spin {
+    animation: none;
+  }
+}
+
+/* ===== CREATE FORM =================================================
+   The design pads the form, foot and alert by 22px inside the already padded
+   .v1-scroll. Not ported: the screen's one gutter lines up with the other screens. */
+.v1-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 4px 0 0;
+}
+.v1-form.is-disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.v1-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.v1-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-body);
+}
+.v1-label .req {
+  color: var(--fg-caption);
+}
+.v1-label .opt {
+  /* design: --fg-caption, under 4.5:1 on the linen page (axe color-contrast) */
+  color: var(--fg-body);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+/* the input's visual box; the native control inside it carries no chrome */
+.v1-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--fg-primary);
+  font-variant-numeric: tabular-nums;
+}
+.v1-input.is-area {
+  height: auto;
+  min-height: 96px;
+  align-items: flex-start;
+  padding: 15px 18px;
+  line-height: 1.5;
+}
+.v1-input:focus-within {
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1.5px var(--fg-primary);
+}
+.v1-input.is-error {
+  box-shadow: inset 0 0 0 1.5px var(--error-500);
+}
+/* the focus ring still shows on an invalid field */
+.v1-input.is-error:focus-within {
+  box-shadow: inset 0 0 0 2.5px var(--error-500);
+}
+.v1-input .v1-input-ic {
+  flex: 0 0 auto;
+  color: var(--fg-muted);
+}
+.v1-input > textarea {
+  resize: none;
+}
+.v1-input > input,
+.v1-input > textarea {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  border: none;
+  background: transparent;
+  outline: none;
+  font: inherit;
+  color: inherit;
+}
+.v1-input > input::placeholder,
+.v1-input > textarea::placeholder {
+  color: var(--fg-muted);
+}
+.v1-hint {
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--fg-caption);
+}
+.v1-hint.is-error {
+  color: var(--error-600);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+[data-theme="dark"] .v1-hint.is-error {
+  color: var(--error-700);
+}
+.v1-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.v1-sportgrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.v1-sporttile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 78px;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+/* the tile's SportChip (className="v1-sporttile-ic"); (0,2,0) resizes it to the
+   design's 36px disc whatever the stylesheet order */
+.v1-sporttile .v1-sporttile-ic {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.v1-sporttile-nm {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 10.5px;
+  color: var(--fg-body);
+}
+.v1-sporttile.is-sel {
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1.5px var(--fg-primary);
+}
+.v1-sporttile.is-sel .v1-sporttile-nm {
+  color: var(--fg-primary);
+}
+.v1-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.v1-levels > button {
+  height: 36px;
+  padding: 0 13px;
+  font-size: 12.5px;
+}
+.v1-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+/* the design's taller stepper on the input surface, by element and attribute so that no
+   rule here selects a canonical class. Each must beat the vendored rule it replaces:
+   the box (0,1,1) over (0,1,0), the buttons (0,1,2) over (0,1,1), and the value (0,2,2)
+   over (0,2,0) */
+.v1-stepper > div {
+  border-radius: 14px;
+  background: var(--bg-input);
+}
+.v1-stepper > div > button {
+  width: 48px;
+  height: 52px;
+}
+.v1-stepper > div > button:disabled {
+  color: var(--fg-muted);
+  cursor: default;
+}
+.v1-stepper > div > span[aria-live] {
+  min-width: 56px;
+  font-size: 18px;
+}
+.v1-stepper-cap {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--fg-body);
+}
+.v1-formfoot {
+  padding: 26px 0 0;
+}
+.v1-alert {
+  margin: 0 0 18px;
+}
+
+/* ===== MY GAMES ==================================================== */
+.v1-subtabs {
+  display: flex;
+  gap: 22px;
+  margin: 0 2px 16px;
+  border-bottom: 1px solid var(--rule-hairline);
+}
+.v1-subtab {
+  padding: 4px 2px 11px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--fg-caption);
+  position: relative;
+}
+.v1-subtab.is-active {
+  color: var(--fg-primary);
+}
+.v1-subtab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--fg-primary);
+  border-radius: 2px;
+}
+
+/* ===== EMPTY STATE ================================================= */
+.hm-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 38px 26px 34px;
+  border-radius: 16px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+.hm-empty-ic {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  color: var(--fg-caption);
+  margin-bottom: 18px;
+}
+.hm-empty-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 21px;
+  letter-spacing: -0.015em;
+  color: var(--fg-primary);
+}
+.hm-empty-sub {
+  margin: 8px 0 22px;
+  max-width: 30ch;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg-body);
+}
+.hm-empty-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+/* ===== SKELETON CARD =============================================== */
+.v1-skel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 15px 16px;
+  border-radius: 16px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+.v1-skel-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.v1-skel-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ===== FLOATING CREATE GAME (Games) ================================
+   Fixed to the viewport, inside the centered max-w-md (28rem) column, above
+   the tab bar. Same terracotta CTA as the primary button, via role tokens. */
+.gm-fab {
+  position: fixed;
+  right: max(20px, calc(50vw - 14rem + 20px));
+  bottom: 74px;
+  z-index: 35;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 22px 0 16px;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  background: var(--accent);
+  color: var(--fg-on-spike);
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: var(--track-button);
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow:
+    0 10px 24px color-mix(in srgb, var(--accent) 34%, transparent),
+    var(--shadow-card-lift);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.gm-fab:hover {
+  transform: translateY(-1px);
+}
+.gm-fab:active {
+  transform: translateY(0);
+}
+.gm-fab:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* ===== MY GAMES ===================================================== */
+.v1-subtabs {
+  display: flex;
+  gap: 22px;
+  margin: 14px 2px 16px;
+  border-bottom: 1px solid var(--rule-hairline);
+}
+.v1-subtab {
+  position: relative;
+  padding: 4px 2px 11px;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 13.5px;
+  text-decoration: none;
+  color: var(--fg-body);
+}
+.v1-subtab.is-active {
+  color: var(--fg-primary);
+}
+.v1-subtab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--fg-primary);
+}
+/* the line under a cut off list */
+.v1-more {
+  margin: 14px 0 0;
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--fg-body);
+}

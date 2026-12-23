@@ -18,9 +18,20 @@ describe("Spots", () => {
     expect(fill.style.width).toBe("57%");
     expect(fill).toHaveClass("is-open");
   });
+  it("says 1 spot left in the singular", () => {
+    render(<Spots taken={13} capacity={14} />);
+    expect(screen.getByText("1 spot left")).toBeInTheDocument();
+  });
   it("reads full at capacity", () => {
     render(<Spots taken={14} capacity={14} />);
     expect(screen.getByText("Full")).toBeInTheDocument();
     expect(document.querySelector(".sq-spots-fill")).toHaveClass("is-full");
+  });
+  it("says Cancelled instead of counting spots on a cancelled game", () => {
+    render(<Spots taken={8} capacity={14} cancelled />);
+    expect(screen.getByText("Cancelled")).toHaveClass("is-cancelled");
+    expect(screen.queryByText(/spots? left|Full/)).toBeNull();
+    expect(document.querySelector(".sq-spots-fill")).toHaveClass("is-cancelled");
+    expect(screen.getByText("8/14 players")).toBeInTheDocument();
   });
 });

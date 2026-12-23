@@ -20,7 +20,7 @@ export function Stepper({
 }) {
   const clamp = (v: number) => Math.min(max, Math.max(min, v));
   return (
-    <div className={cn("sq-stepper", className)} aria-label={label}>
+    <div className={cn("sq-stepper", className)} role="group" aria-label={label}>
       <button
         type="button"
         aria-label={`Decrease ${label}`}

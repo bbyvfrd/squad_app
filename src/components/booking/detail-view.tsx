@@ -1,0 +1,442 @@
+"use client";
+
+import { useId, useRef, useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
+import { IconLink } from "@/components/ui/icon-button";
+import { SkillTag } from "@/components/ui/skill-tag";
+import { SportGlyph, SportTint } from "@/components/ui/sport-chip";
+import { Spots } from "@/components/ui/spots";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { toast } from "@/components/ui/toast";
+import { attemptWrite, bookingClient } from "@/lib/booking/client";
+import { formatDayLong, formatTimeRange } from "@/lib/booking/time";
+import type { GameDetail } from "@/lib/booking/types";
+import { detailState, type DetailState, nothingPending } from "@/lib/booking/view";
+import { cn } from "@/lib/ui/cn";
+import { initials } from "@/lib/ui/initials";
+import { sportLabel } from "@/lib/ui/mappings";
+import { Banner } from "./banner";
+import { ConfirmSheet, type ConfirmKind } from "./confirm-sheet";
+import { RequestFlow } from "./request-flow";
+import { useFocusAfterWrite } from "./use-focus-after-write";
+
+// The destructive action each state offers, and the toast once it is done.
+const CONFIRM_FOR: Partial<Record<DetailState, Exclude<ConfirmKind, "remove">>> = {
+  pending: "cancelRequest",
+  confirmed: "leave",
+  orgActive: "cancelGame",
+};
+const DONE = {
+  cancelRequest: { message: "Request cancelled", variant: "warning" },
+  leave: { message: "You left the game", variant: "warning" },
+  cancelGame: { message: "Game cancelled", variant: "error" },
+} as const;
+
+// Port of GameDetail (design-handoff/core-loop/screens-detail.jsx). The hero band and
+// glyph take the sport hue through the ui SportTint and SportGlyph.
+export function DetailView({
+  game,
+  pendingNames,
+  now,
+}: {
+  game: GameDetail;
+  pendingNames?: string[]; // organizer only: who is waiting for an answer
+  now: string; // the server's render time, ISO 8601
+}) {
+  const router = useRouter();
+  const [requesting, setRequesting] = useState(false);
+  const [confirming, setConfirming] = useState<ConfirmKind | null>(null);
+  const state = detailState(game);
+  const organizing = game.viewer.role === "organizer";
+  const organizer = game.organizer.name;
+  const confirmKind = CONFIRM_FOR[state];
+  // The old action stays on screen until the refreshed data lands, so hold it.
+  const [refreshing, startRefresh] = useTransition();
+  // the action area holds the new status, so a finished write lands there
+  const actionRef = useRef<HTMLDivElement>(null);
+  const statusId = useId();
+  // the two states with only a button have no status text to be named by
+  const hasStatus = state !== "request" && state !== "orgActive";
+  const focusAfterWrite = useFocusAfterWrite(refreshing);
+  const refresh = () => {
+    focusAfterWrite(actionRef);
+    startRefresh(() => router.refresh());
+  };
+
+  // A sheet belongs to the state it was opened in; it never comes back by itself.
+  const [shownState, setShownState] = useState(state);
+  if (shownState !== state) {
+    setShownState(state);
+    setConfirming(null);
+    setRequesting(false);
+  }
+
+  async function confirmAction(kind: keyof typeof DONE) {
+    const result = await attemptWrite(() =>
+      // the participation on screen now, not the one from when the sheet opened
+      kind === "cancelGame"
+        ? bookingClient.cancelGame(game.id)
+        : bookingClient.act(game.viewer.participationId!, "cancel"),
+    );
+    toast(result.error ? { message: result.error, variant: "error" } : DONE[kind]);
+    setConfirming(null);
+    if (result.refresh) refresh();
+  }
+
+  const requestButton = (
+    <Button disabled={refreshing} onClick={() => setRequesting(true)}>
+      Request spot
+    </Button>
+  );
+  let action: React.ReactNode;
+  switch (state) {
+    case "request":
+      action = requestButton;
+      break;
+    case "pending":
+      action = (
+        <>
+          <div id={statusId} className="v1-status">
+            <StatusBadge kind="viewer" status="pending" />
+            <span>
+              Waiting for <b>{organizer}</b> to respond
+            </span>
+          </div>
+          <Button
+            disabled={refreshing}
+            variant="outline"
+            onClick={() => setConfirming("cancelRequest")}
+          >
+            Cancel request
+          </Button>
+        </>
+      );
+      break;
+    case "confirmed":
+      action = (
+        <>
+          <div id={statusId} className="v1-status">
+            <StatusBadge kind="viewer" status="confirmed" />
+            <span>
+              <b>You&apos;re in.</b> See you there.
+            </span>
+          </div>
+          <Button disabled={refreshing} variant="outline" onClick={() => setConfirming("leave")}>
+            Leave game
+          </Button>
+        </>
+      );
+      break;
+    case "declined":
+      action = (
+        <div id={statusId} className="v1-status">
+          <StatusBadge kind="viewer" status="declined" />
+          <span>{organizer} declined your request.</span>
+        </div>
+      );
+      break;
+    case "cancelledByYou":
+      action = (
+        <>
+          <div id={statusId} className="v1-status">
+            <StatusBadge kind="viewer" status="cancelled" />
+            <span>You cancelled your request.</span>
+          </div>
+          {requestButton}
+        </>
+      );
+      break;
+    case "removed":
+      action = (
+        <div id={statusId} className="v1-status">
+          <StatusBadge kind="viewer" status="removed" />
+          <span>{organizer} removed you from this game.</span>
+        </div>
+      );
+      break;
+    case "full":
+      action = (
+        <>
+          <Button disabled>Request spot</Button>
+          <div id={statusId} className="v1-note">
+            <Icon name="groups" size={16} />
+            This game is full
+          </div>
+        </>
+      );
+      break;
+    case "gameCancelled":
+      action = (
+        <Banner
+          id={statusId}
+          tone="error"
+          icon="event_busy"
+          title="This game was cancelled"
+          msg={`${organizer} cancelled it. Nothing more to do here.`}
+        />
+      );
+      break;
+    case "started":
+      action = (
+        <Banner
+          id={statusId}
+          tone="neutral"
+          icon="schedule"
+          title="This game has started"
+          msg="Requests are closed."
+        />
+      );
+      break;
+    case "orgActive":
+      action = (
+        <Button disabled={refreshing} variant="danger" onClick={() => setConfirming("cancelGame")}>
+          Cancel game
+        </Button>
+      );
+      break;
+    case "orgCancelled":
+      action = (
+        <Banner
+          id={statusId}
+          tone="error"
+          icon="event_busy"
+          title="You cancelled this game"
+          msg="Everyone sees it as cancelled."
+        />
+      );
+      break;
+    case "orgStarted":
+      action = (
+        <Banner
+          id={statusId}
+          tone="neutral"
+          icon="schedule"
+          title="This game has started"
+          msg="Requests and changes are closed."
+        />
+      );
+      break;
+  }
+
+  return (
+    <div className="v1-scroll is-flush">
+      <SportTint
+        sport={game.sport}
+        className={cn("v1-hero", game.status === "cancelled" && "is-muted")}
+      >
+        <div className="v1-hero-top">
+          <IconLink href="/app/games" icon="arrow_back" label="Back" className="v1-back" />
+          <div className="v1-badges">
+            {organizing && <StatusBadge kind="viewer" status="hosting" />}
+            <StatusBadge kind="game" status={game.status} />
+          </div>
+        </div>
+        <div className="v1-hero-bottom">
+          <SportGlyph sport={game.sport} className="v1-hero-glyph" />
+          <span className="v1-hero-kicker">{sportLabel(game.sport)}</span>
+        </div>
+      </SportTint>
+
+      <div className="v1-titleblock">
+        <h1 className="v1-title">{game.title}</h1>
+        <SkillTag level={game.skillLevel} />
+      </div>
+
+      {game.status === "cancelled" && (
+        <div className="v1-pagebanner">
+          <Banner
+            tone="error"
+            icon="event_busy"
+            title="Cancelled"
+            msg="This game is not happening."
+          />
+        </div>
+      )}
+
+      <div className="v1-info">
+        <div className="v1-infocard">
+          <span className="v1-info-ic">
+            <Icon name="event" size={24} />
+          </span>
+          <div className="v1-info-body">
+            <div className="v1-info-title">{formatDayLong(game.startsAt, now)}</div>
+            <div className="v1-info-sub">
+              {formatTimeRange(game.startsAt, game.endsAt)}
+              {game.endsAt ? "" : " · No end time"}
+            </div>
+          </div>
+        </div>
+        <div className="v1-infocard">
+          <span className="v1-info-ic">
+            <Icon name="location_on" size={24} />
+          </span>
+          <div className="v1-info-body">
+            <div className={cn("v1-info-title", !game.locationText && "is-unset")}>
+              {game.locationText || "Location not set"}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {organizing && <PendingRow game={game} names={pendingNames} />}
+
+      <div className="hm-sec">
+        <h2 className="hm-sec-title">Who&apos;s going</h2>
+      </div>
+      <Roster game={game} />
+
+      {!organizing && (
+        <>
+          <div className="hm-sec">
+            <h2 className="hm-sec-title">Organizer</h2>
+          </div>
+          <div className="v1-host">
+            <span className="v1-host-av" aria-hidden>
+              {initials(organizer)}
+            </span>
+            <div>
+              <div className="v1-host-name">{organizer}</div>
+              <div className="v1-host-role">Organizer</div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {game.notes && (
+        <>
+          <div className="hm-sec">
+            <h2 className="hm-sec-title">About this game</h2>
+          </div>
+          <div className="gd-about">
+            <p>{game.notes}</p>
+          </div>
+        </>
+      )}
+
+      {/* named by the status text, so landing on it reads that and not the buttons */}
+      <div
+        ref={actionRef}
+        role="group"
+        aria-labelledby={hasStatus ? statusId : undefined}
+        aria-label={hasStatus ? undefined : organizing ? "This game" : "Your spot"}
+        tabIndex={-1}
+        className="v1-action"
+      >
+        {action}
+      </div>
+
+      <RequestFlow
+        game={game}
+        now={now}
+        open={requesting}
+        onClose={() => setRequesting(false)}
+        refresh={refresh}
+      />
+      {confirmKind && (
+        <ConfirmSheet
+          kind={confirmKind}
+          open={confirming === confirmKind}
+          onClose={() => setConfirming(null)}
+          onConfirm={() => confirmAction(confirmKind)}
+          subject={organizer}
+        />
+      )}
+    </div>
+  );
+}
+
+// Seven faces, then "+N more", then dashed open spots up to eight tiles.
+function Roster({ game }: { game: GameDetail }) {
+  const shown = game.roster.slice(0, 7);
+  const extra = game.confirmedCount - shown.length;
+  const open = Math.max(0, Math.min(8 - shown.length - (extra > 0 ? 1 : 0), game.spotsLeft));
+  return (
+    <div className="v1-roster">
+      <Spots
+        taken={game.confirmedCount}
+        capacity={game.capacity}
+        cancelled={game.status === "cancelled"}
+      />
+      <div className="v1-people">
+        {shown.map((p) => (
+          <div key={p.id} className="v1-person">
+            <span className="v1-person-av" aria-hidden>
+              {initials(p.name)}
+            </span>
+            <span className={cn("v1-person-nm", p.id === game.organizer.id && "is-host")}>
+              {p.name}
+            </span>
+          </div>
+        ))}
+        {extra > 0 && (
+          <div className="v1-person is-more">
+            <span className="v1-person-av">+{extra}</span>
+            <span className="v1-person-nm">more</span>
+          </div>
+        )}
+        {Array.from({ length: open }, (_, i) => (
+          <div key={i} className="v1-person is-empty">
+            <span className="v1-person-av" aria-hidden>
+              <Icon name="add" size={20} />
+            </span>
+            <span className="v1-person-nm">Open</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// "Farid, Orxan and Leyla asked to play"; past three names, the rest are counted.
+function whoAsked(count: number, names: string[] = []) {
+  if (names.length === 0) return `${count} ${count === 1 ? "player" : "players"} asked to play`;
+  const listed = names.slice(0, 3);
+  const rest = count - listed.length;
+  const tail = rest > 0 ? `${rest} more` : listed.pop();
+  return `${listed.length ? `${listed.join(", ")} and ` : ""}${tail} asked to play`;
+}
+
+// The organizer's way into Manage requests (PendingRow in screens-detail.jsx). It
+// stays a link with nothing pending while there is a player who can be removed.
+function PendingRow({ game, names }: { game: GameDetail; names?: string[] }) {
+  const closed = game.status === "cancelled" || game.started;
+  const count = closed ? 0 : (game.pendingCount ?? 0);
+  const others = game.confirmedCount > 1;
+  const idle = nothingPending(game);
+  let sub: string;
+  if (closed) sub = "Requests are closed.";
+  else if (count > 0) {
+    sub = whoAsked(count, names);
+    if (game.status === "full") sub += " · Approve opens when someone leaves.";
+  } else if (others) sub = idle;
+  else sub = `${idle}. Players who request a spot appear here.`;
+
+  const body = (
+    <>
+      <span className="v1-info-ic">
+        <Icon name="inbox" size={24} />
+      </span>
+      <div className="v1-row-body">
+        <div className="v1-row-title">
+          Pending requests
+          {count > 0 && <span className="v1-count">{count}</span>}
+        </div>
+        <div className="v1-row-sub">{sub}</div>
+      </div>
+    </>
+  );
+  if (closed || (count === 0 && !others)) {
+    return <div className="v1-row v1-reqrow is-static">{body}</div>;
+  }
+  return (
+    <Link href={`/app/games/${game.id}/requests`} className="v1-row v1-reqrow">
+      {body}
+      <span className="v1-row-go">
+        <Icon name="chevron_right" size={24} />
+      </span>
+    </Link>
+  );
+}

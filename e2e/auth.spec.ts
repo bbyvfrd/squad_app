@@ -1,10 +1,10 @@
 // e2e/auth.spec.ts
 // Smoke + axe gate for the Plan 07 auth/first-run screens (app/(auth)/, light-only
 // Direction B). These routes are static (no DB), so they render under `pnpm start`
-// without Supabase. Mirrors the zero-serious/critical axe bar from theme.spec.ts;
+// without Supabase. Uses the zero-serious/critical axe bar in helpers/axe.ts;
 // the auth screens are light-only, so there is no theme loop here.
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { expectAccessible } from "./helpers/axe";
 
 // Each route + a stable bit of copy that proves the screen rendered. `/boot` now
 // probes the session on mount and redirects immediately (anon → /welcome), so its
@@ -44,17 +44,17 @@ test.describe("auth screens render", () => {
   });
 });
 
-test("signup method toggle swaps email <-> phone fields", async ({ page }) => {
-  await page.goto("/signup");
-  // Email is the default method: the email field is present, no phone field yet.
-  await expect(page.getByLabel("Email")).toBeVisible();
-  await expect(page.getByLabel("Phone number")).toHaveCount(0);
-
-  // Toggle to Phone: the phone-number field appears and the email field is gone.
-  await page.getByRole("button", { name: "Phone" }).click();
-  await expect(page.getByLabel("Phone number")).toBeVisible();
-  await expect(page.getByLabel("Email")).toHaveCount(0);
-});
+// Phone codes, Google, Apple and password reset have no backend yet, so neither screen
+// offers them.
+for (const path of ["/signup", "/signin"]) {
+  test(`${path} offers only email and password`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByLabel("Email")).toBeVisible();
+    await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /phone|google|apple/i })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /forgot/i })).toHaveCount(0);
+  });
+}
 
 // Short-viewport scroll guard (Plan 07 review fix 1). The screens used to pin each
 // page to the viewport (`position:absolute; inset:0` inside a 100dvh column), so on a
@@ -81,7 +81,7 @@ test("intent CTA is reachable by scrolling on a short mobile viewport", async ({
   await expect(continueBtn).toBeInViewport();
 });
 
-// Same zero-serious/critical contract as the /app proof page (theme.spec.ts), run on
+// The zero-serious/critical bar from helpers/axe.ts, run on
 // the four content-heavy auth screens. Light-only, so no theme loop. /boot is excluded
 // (it self-redirects); /verify is covered by the render smoke above.
 for (const path of ["/welcome", "/signup", "/signin", "/intent"]) {
@@ -91,10 +91,6 @@ for (const path of ["/welcome", "/signup", "/signin", "/intent"]) {
     // (terra-600 at ~81% opacity = 3.63:1). Reduced motion only drops the animations.
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(path);
-    const results = await new AxeBuilder({ page }).analyze();
-    const serious = results.violations.filter(
-      (v) => v.impact === "serious" || v.impact === "critical",
-    );
-    expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
+    await expectAccessible(page, path);
   });
 }
