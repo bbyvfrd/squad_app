@@ -60,7 +60,7 @@ test("organizer creates, player requests, organizer approves, player is confirme
     await expectStatus(player, /confirmed/i);
 
     // Both find it again under My games.
-    const listed = { name: new RegExp(title) };
+    const listed = { name: title };
     await player.goto("/app/my-games?role=playing");
     await expect(player.getByRole("link", listed)).toContainText("Confirmed");
     await organizer.goto("/app/my-games?role=hosting");
@@ -306,8 +306,7 @@ test("every core loop screen passes axe in light and dark", async ({ browser, ba
     const asked = await createGame(organizer, { startsAt });
     const fresh = await createGame(organizer); // still to be requested
     await requestSpot(player, asked.id);
-    const listed = (page: Page) =>
-      page.getByRole("link", { name: new RegExp(asked.title) }).first();
+    const listed = (page: Page) => page.getByRole("link", { name: asked.title }).first();
     const heading = (page: Page, name: string | RegExp) => page.getByRole("heading", { name });
 
     try {
@@ -323,7 +322,7 @@ test("every core loop screen passes axe in light and dark", async ({ browser, ba
         };
 
         await audit(organizer, "/app", listed(organizer));
-        await expect(organizer.getByRole("link", { name: new RegExp(asked.title) })).toHaveCount(2);
+        await expect(organizer.getByRole("link", { name: asked.title })).toHaveCount(2);
         await audit(organizer, "/app/games", heading(organizer, /open game/i));
         await audit(organizer, "/app/games/new", button(organizer, "Create game"));
         await audit(organizer, asked.url, heading(organizer, asked.title), "organizer detail");
