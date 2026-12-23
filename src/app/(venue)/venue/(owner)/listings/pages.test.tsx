@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
     throw NOT_FOUND;
   },
 }));
-vi.mock("@/lib/auth/session", () => ({ requireUser: vi.fn(async () => ({ id: "u1" })) }));
+vi.mock("@/lib/auth/guards", () => ({ requireOwner: vi.fn(async () => ({ id: "u1" })) }));
 vi.mock("@/lib/venues/reads", () => ({
   getMyVenue: vi.fn(),
   getVenueProfile: vi.fn(),

@@ -2,10 +2,11 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, use, useEffect, useRef, useState } from "react";
 import { SportChips } from "@/components/booking/sport-chips";
 import { V1Box } from "@/components/booking/v1-field";
 import { Icon } from "@/components/ui/icon";
+import { Skeleton } from "@/components/ui/skeleton";
 import { readVenueFilters, searchText } from "@/lib/venues/filters";
 import { SEARCH_MAX, type City } from "@/lib/venues/types";
 import { CityFilter } from "./city-filter";
@@ -16,10 +17,13 @@ const TYPING_PAUSE = 300; // ms
 // search and the sports. All three live in the URL, so Back and a shared link keep them.
 // The search box is the exception while someone types: it runs ahead of the URL, and the
 // code below keeps the two from undoing each other on a slow connection.
-export function VenueFilters({ cities }: { cities: City[] }) {
+// Only the city button waits for the cities, so the rest never starts over when they come.
+export function VenueFilters({ cities }: { cities: Promise<City[]> }) {
   const router = useRouter();
   const search = useSearchParams().toString();
-  const filters = readVenueFilters(new URLSearchParams(search), cities);
+  const params = new URLSearchParams(search);
+  const filters = readVenueFilters(params, []); // sport and search; a city needs the list
+  const cityKeys = params.getAll("city");
   const q = filters.q ?? "";
 
   const root = useRef<HTMLDivElement>(null);
@@ -102,8 +106,9 @@ export function VenueFilters({ cities }: { cities: City[] }) {
     <div ref={root}>
       <div className="v1-head">
         <h1>Venues</h1>
-        {/* no cities = they could not be read */}
-        {cities.length > 0 && <CityFilter cities={cities} filters={filters} />}
+        <Suspense fallback={<Skeleton style={{ width: 128, height: 44, borderRadius: 99 }} />}>
+          <LoadedCityFilter cities={cities} search={search} />
+        </Suspense>
       </div>
       <form
         role="search"
@@ -144,8 +149,14 @@ export function VenueFilters({ cities }: { cities: City[] }) {
       <SportChips
         active={filters.sport}
         basePath="/app/venues"
-        keep={{ city: filters.city?.key, q: filters.q }}
+        keep={{ city: cityKeys.length === 1 ? cityKeys[0] : undefined, q: filters.q }}
       />
     </div>
   );
+}
+
+function LoadedCityFilter({ cities, search }: { cities: Promise<City[]>; search: string }) {
+  const list = use(cities);
+  if (list.length === 0) return null; // they could not be read
+  return <CityFilter cities={list} filters={readVenueFilters(new URLSearchParams(search), list)} />;
 }

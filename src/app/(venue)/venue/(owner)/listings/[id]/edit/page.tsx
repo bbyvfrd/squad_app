@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { ListingForm } from "@/components/venues/listing-form";
-import { requireUser } from "@/lib/auth/session";
+import { requireOwner } from "@/lib/auth/guards";
 import { idSchema } from "@/lib/booking/schemas";
 import { isVenueError } from "@/lib/venues/errors";
 import { getMyVenue, listCities } from "@/lib/venues/reads";
@@ -14,9 +14,9 @@ export default async function EditListingPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ view?: string | string[] }>;
 }) {
+  const user = await requireOwner();
   const { id } = await params;
   if (!idSchema.safeParse(id).success) notFound();
-  const user = await requireUser();
   const [cities, venue, { view }] = await Promise.all([
     listCities(),
     getMyVenue(user.id, id).catch((e: unknown) => {

@@ -12,10 +12,10 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(query),
 }));
 
-const CITIES = [
+const CITIES = Promise.resolve([
   { key: "baku", name: "Baku" },
   { key: "ganja", name: "Ganja" },
-];
+]);
 const screenAt = (q: string) => {
   query = q;
   return (
@@ -154,8 +154,18 @@ describe("sport chips", () => {
 describe("city filter", () => {
   const open = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
-  it("opens a sheet with every city, marks the current one, and keeps the sport and search", () => {
-    render(screenAt("sport=padel&city=baku&q=sah&cursor=abc"));
+  it("holds its place while the cities load, and leaves what is typed alone", async () => {
+    query = "";
+    let arrive = (_: { key: string; name: string }[]) => {};
+    render(<VenueFilters cities={new Promise((done) => (arrive = done))} />);
+    expect(screen.queryByRole("button", { name: /City/ })).toBeNull();
+    type("sah");
+    await act(async () => arrive(await CITIES));
+    expect(screen.getByRole("button", { name: "City: All cities" })).toBeInTheDocument();
+    expect(box()).toHaveValue("sah");
+  });
+  it("opens a sheet with every city, marks the current one, and keeps the sport and search", async () => {
+    await act(async () => render(screenAt("sport=padel&city=baku&q=sah&cursor=abc")));
     open("City: Baku");
     const sheet = within(screen.getByRole("dialog", { name: "City" }));
     expect(sheet.getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
@@ -165,14 +175,14 @@ describe("city filter", () => {
     ]);
     expect(sheet.getByRole("link", { current: "page" })).toHaveTextContent("Baku");
   });
-  it("says All cities for none, and closes once a city is chosen", () => {
-    render(screenAt(""));
+  it("says All cities for none, and closes once a city is chosen", async () => {
+    await act(async () => render(screenAt("")));
     open("City: All cities");
     follow(screen.getByRole("link", { name: "Ganja" }));
     expect(screen.queryByRole("link", { name: "Ganja" })).toBeNull();
   });
-  it("is left out when the cities could not be read", () => {
-    render(<VenueFilters cities={[]} />);
+  it("is left out when the cities could not be read", async () => {
+    await act(async () => render(<VenueFilters cities={Promise.resolve([])} />));
     expect(screen.queryByRole("button", { name: /City/ })).toBeNull();
     expect(box()).toBeInTheDocument();
   });
