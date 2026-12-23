@@ -4,6 +4,7 @@ import {
   bakuToday,
   formatAsked,
   formatDayLong,
+  formatDayShort,
   formatTime,
   formatTimeRange,
   formatWhen,
@@ -11,6 +12,7 @@ import {
 
 const START = "2026-06-02T15:30:00.000Z"; // 19:30 in Baku
 const END = "2026-06-02T17:00:00.000Z"; // 21:00 in Baku
+const NOW = "2026-05-01T08:00:00.000Z";
 
 describe("Baku time", () => {
   it("joins a Baku date and time into a UTC instant", () => {
@@ -35,13 +37,29 @@ describe("Baku time", () => {
   });
   it("formats days and times in Baku", () => {
     expect(formatTime(START)).toBe("19:30");
-    expect(formatDayLong(START)).toBe("Tuesday, 2 June");
+    expect(formatDayLong(START, NOW)).toBe("Tuesday, 2 June");
     expect(formatTimeRange(START, END)).toBe("19:30 to 21:00");
     expect(formatTimeRange(START, null)).toBe("19:30");
-    expect(formatWhen(START, END)).toBe("Tue 2 Jun · 19:30 to 21:00");
+    expect(formatWhen(START, END, NOW)).toBe("Tue 2 Jun · 19:30 to 21:00");
   });
   it("knows today's Baku date across the UTC midnight boundary", () => {
     expect(bakuToday(new Date("2026-06-01T21:00:00.000Z"))).toBe("2026-06-02");
+  });
+});
+
+describe("the year on a date", () => {
+  const NEXT = "2027-06-02T15:30:00.000Z";
+  it("is shown only when it is not the current year in Baku", () => {
+    expect(formatDayShort(START, NOW)).toBe("Tue 2 Jun");
+    expect(formatDayShort(NEXT, NOW)).toBe("Wed 2 Jun 2027");
+    expect(formatDayLong(NEXT, NOW)).toBe("Wednesday, 2 June 2027");
+    expect(formatWhen(NEXT, null, NOW)).toBe("Wed 2 Jun 2027 · 19:30");
+    expect(formatDayShort(START, "2027-01-05T08:00:00.000Z")).toBe("Tue 2 Jun 2026");
+  });
+  it("takes both years from the Baku calendar, not the UTC one", () => {
+    const newYear = "2026-12-31T20:30:00.000Z"; // Fri 1 Jan 2027, 00:30 in Baku
+    expect(formatDayShort(newYear, "2026-12-31T19:00:00.000Z")).toBe("Fri 1 Jan 2027");
+    expect(formatDayShort(newYear, "2026-12-31T20:00:00.000Z")).toBe("Fri 1 Jan");
   });
 });
 
