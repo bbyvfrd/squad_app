@@ -1,44 +1,119 @@
-import { asc } from "drizzle-orm";
-import { db } from "@/lib/db/client";
-import { sports } from "@/lib/db/schema";
-import { AvatarStack } from "@/components/ui/avatar-stack";
-import { Card } from "@/components/ui/card";
-import { SkillTag } from "@/components/ui/skill-tag";
+import Link from "next/link";
+import { EmptyBlock } from "@/components/booking/empty-block";
+import { GameCard } from "@/components/booking/game-card";
+import { GameRow } from "@/components/booking/game-row";
+import { HomeHeader } from "@/components/booking/home-header";
+import { ButtonLink } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
 import { SportChip } from "@/components/ui/sport-chip";
-import { Spots } from "@/components/ui/spots";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { Text } from "@/components/ui/text";
-import { SPORT_UI, type SportKey } from "@/lib/ui/mappings";
+import { requireUser } from "@/lib/auth/session";
+import { getDisplayName, listMyGames, listOpenGames } from "@/lib/booking/reads";
+import { formatDayLong } from "@/lib/booking/time";
+import { SPORT_KEYS, type GameSummary } from "@/lib/booking/types";
+import { sportLabel } from "@/lib/ui/mappings";
 
-// Render per-request, not at build: this page queries the DB for the seeded sport
-// rail, and the production Docker image builds with a placeholder DATABASE_URL that
-// is never dialed at build (postgres() is lazy). Static prerender would dial it and
-// fail the no-DB image build. The DB is reached at request time (CI e2e + prod).
 export const dynamic = "force-dynamic";
 
+// Port of HomeActive / HomeEmpty (design-handoff/core-loop/screens-home.jsx).
 export default async function Home() {
-  const rows = await db.select().from(sports).orderBy(asc(sports.displayOrder));
+  const user = await requireUser();
+  const [name, hosting, playing, open] = await Promise.all([
+    getDisplayName(user.id),
+    listMyGames(user.id, { role: "hosting", when: "upcoming", limit: 2 }),
+    listMyGames(user.id, { role: "playing", when: "upcoming", limit: 2 }),
+    listOpenGames(user.id, { limit: 2 }),
+  ]);
+  const newUser = hosting.length === 0 && playing.length === 0;
+
   return (
-    <div className="flex flex-col gap-s3">
-      <Text role="headline">FIND YOUR GAME</Text>
+    <div className="v1-scroll">
+      <HomeHeader name={name} email={user.email} today={formatDayLong(new Date().toISOString())} />
 
-      <section aria-label="Browse by sport" className="flex gap-s1 overflow-x-auto">
-        {rows.map((s) => (
-          <SportChip key={s.key} sport={s.key as SportKey} />
+      <nav className="hm-srail" aria-label="Browse by sport">
+        {SPORT_KEYS.map((k) => (
+          <Link
+            key={k}
+            href={`/app/games?sport=${k}`}
+            className="hm-sport"
+            aria-label={sportLabel(k)}
+          >
+            <SportChip sport={k} className="hm-sport-ic" />
+            <span className="hm-sport-name">{sportLabel(k)}</span>
+          </Link>
         ))}
-      </section>
+      </nav>
 
-      <section aria-label="Upcoming game">
-        <Card href="/app">
-          <div className="flex items-center justify-between">
-            <strong>{SPORT_UI.football.label} · 7v7 · Sahil Park</strong>
-            <StatusBadge kind="game" status="open" />
+      {newUser ? (
+        <>
+          <SectionHead title="Your games" />
+          <EmptyBlock
+            icon="sports"
+            title="No games yet"
+            sub="Create a game, or find an open one and request a spot."
+          >
+            <CreateGameLink />
+            <ButtonLink href="/app/games" variant="outline">
+              Browse games
+            </ButtonLink>
+          </EmptyBlock>
+        </>
+      ) : (
+        <>
+          <div className="mt-s3 grid">
+            <CreateGameLink />
           </div>
-          <SkillTag level="intermediate" />
-          <Spots taken={8} capacity={14} />
-          <AvatarStack names={["Farid B", "Aysel M", "Tural H", "Nigar K", "Elvin Q"]} />
-        </Card>
-      </section>
+          <Rows title="Hosting" href="/app/my-games?role=hosting" games={hosting} />
+          <Rows title="Playing" href="/app/my-games?role=playing" games={playing} />
+        </>
+      )}
+
+      {open.items.length > 0 && (
+        <>
+          <SectionHead title="Open games soon" href="/app/games" />
+          <div className="v1-list">
+            {open.items.map((g) => (
+              <GameCard key={g.id} game={g} />
+            ))}
+          </div>
+        </>
+      )}
     </div>
+  );
+}
+
+function CreateGameLink() {
+  return (
+    <ButtonLink href="/app/games/new">
+      <Icon name="add" size={20} />
+      Create game
+    </ButtonLink>
+  );
+}
+
+function SectionHead({ title, href }: { title: string; href?: string }) {
+  return (
+    <div className="hm-sec">
+      <h2 className="hm-sec-title">{title}</h2>
+      {href && (
+        <Link href={href} className="v1-sec-link" aria-label={`See all: ${title}`}>
+          See all
+          <Icon name="chevron_right" size={16} />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function Rows({ title, href, games }: { title: string; href: string; games: GameSummary[] }) {
+  if (games.length === 0) return null;
+  return (
+    <>
+      <SectionHead title={title} href={href} />
+      <div className="v1-rows">
+        {games.map((g) => (
+          <GameRow key={g.id} game={g} />
+        ))}
+      </div>
+    </>
   );
 }

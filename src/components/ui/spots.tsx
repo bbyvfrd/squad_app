@@ -19,7 +19,7 @@ export function Spots({
           {taken}/{capacity} players
         </span>
         <span className={cn("sq-spots-state", state)}>
-          {left === 0 ? "Full" : `${left} spots left`}
+          {left === 0 ? "Full" : `${left} ${left === 1 ? "spot" : "spots"} left`}
         </span>
       </div>
       <div className="sq-spots-track" role="img" aria-label={`${taken} of ${capacity} spots taken`}>

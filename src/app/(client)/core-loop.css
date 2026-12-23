@@ -23,6 +23,10 @@
 .v1-scroll.is-flush {
   padding: 0 0 26px;
 }
+/* room for the floating Create game link under the last card */
+.v1-scroll.has-fab {
+  padding-bottom: 96px;
+}
 .v1-scroll.is-flush .hm-sec {
   margin-left: 22px;
   margin-right: 22px;
@@ -112,6 +116,7 @@
   scroll-snap-type: x proximity;
   margin: 0 -22px;
   padding: 2px 22px 6px;
+  scroll-padding-inline: 22px; /* or snapping eats the left gutter */
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
@@ -134,13 +139,11 @@
   background: var(--bg-input);
   box-shadow: inset 0 0 0 1px var(--rule-hairline);
 }
-.hm-sport-ic {
+/* the tile's SportChip, resized to the design's 40px disc; (0,2,0) as above */
+.hm-sport .hm-sport-ic {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 .hm-sport .hm-sport-name {
   font-family: var(--font-sans);
@@ -157,6 +160,7 @@
   overflow-x: auto;
   margin: 0 -22px;
   padding: 2px 22px 16px;
+  scroll-padding-inline: 22px;
   scrollbar-width: none;
 }
 .v1-chips::-webkit-scrollbar {
@@ -164,6 +168,10 @@
 }
 .v1-chips > * {
   flex: 0 0 auto;
+}
+/* a direct load of ?sport=swimming starts with its chip in view */
+.v1-chips > [aria-current="page"] {
+  scroll-initial-target: nearest;
 }
 
 /* ===== LIST HEAD + SECTION LINK ==================================== */
@@ -175,6 +183,7 @@
   margin: 2px 2px 12px;
 }
 .v1-listhead-title {
+  margin: 0;
   font-family: var(--font-sans);
   font-weight: 800;
   font-size: 16px;
@@ -263,6 +272,10 @@
   color: var(--fg-body);
 }
 .v1-meta.is-unset {
+  /* design: --fg-caption, under 4.5:1 on the light card (axe color-contrast) */
+  color: var(--fg-body);
+}
+.v1-meta .v1-meta-ic {
   color: var(--fg-caption);
 }
 .v1-card-foot {

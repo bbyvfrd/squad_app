@@ -45,3 +45,6 @@ Out of scope here: `screens-venues.jsx` / `venues.css` (a later plan), and the a
 - Added: a Hosting badge on your own games in the Games list, a "Show more" button for paging.
 - The game detail hero band and its glyph tile take the canonical sport hue through the ui-owned `SportTint` and `SportGlyph` (`src/components/ui/sport-chip.tsx`), in light and dark. This replaces the design's inline oklch math, and `SportChip`, which is invisible on the band (same tint lightness). The tint rules are a bridge in `src/app/globals.css`, to upstream to SQUAD.
 - "Location not set" on game detail uses `--fg-body`, because `--fg-caption` fails AA contrast on the light card.
+- A selected sport chip takes the `--fg-primary` ring, not the canonical terracotta wash (terracotta is the one primary action per screen). Bridge in `src/app/globals.css`.
+- Spots bars keep the canonical `Spots` copy ("8/14 players"), not "8 of 14 confirmed".
+- Home shows only the sections that have games; a cancelled game's row says Cancelled in place of the pending count or the viewer's status.

@@ -34,11 +34,18 @@ describe("GameCard", () => {
   });
   it("badges the viewer: Hosting for the organizer, Removed after a removal", () => {
     const { rerender } = render(
-      <GameCard game={{ ...base, viewer: { ...base.viewer, role: "organizer" }, pendingCount: 2 }} />,
+      <GameCard
+        game={{ ...base, viewer: { ...base.viewer, role: "organizer" }, pendingCount: 2 }}
+      />,
     );
     expect(screen.getByText("Hosting")).toBeInTheDocument();
     rerender(
-      <GameCard game={{ ...base, viewer: { ...base.viewer, status: "cancelled", cancelledBy: "organizer" } }} />,
+      <GameCard
+        game={{
+          ...base,
+          viewer: { ...base.viewer, status: "cancelled", cancelledBy: "organizer" },
+        }}
+      />,
     );
     expect(screen.getByText("Removed")).toBeInTheDocument();
   });

@@ -190,3 +190,36 @@ dialog.sqapp-sheet-host::backdrop {
   background: oklch(0.42 0.075 var(--sport-h));
   color: oklch(0.9 0.055 var(--sport-h));
 }
+
+/* 11. Plan 09 bridge: the "All levels" tag (SkillTag level={null}). Not a tier, so it
+       takes the input surface instead of a step on the skill ladder (design-handoff
+       core-loop v1.css .sq-skill.lv-0). (0,3,0) beats the dark .sq-skill ring. */
+.sq-skill.lv-0,
+[data-theme="dark"] .sq-skill.lv-0 {
+  background: var(--bg-input);
+  color: var(--fg-body);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+.sq-skill.lv-0 .dot {
+  background: var(--fg-muted);
+}
+
+/* 12. Plan 09 bridge: a selected chip takes the --fg-primary ring, not the vendored
+       terracotta wash: terracotta is the one primary action per screen (Create game),
+       never a selected state. Upstream to the SQUAD system later, then delete. */
+.sq-chip.is-active {
+  background: var(--bg-elevated);
+  color: var(--fg-primary);
+  box-shadow: inset 0 0 0 1.5px var(--fg-primary);
+}
+.sq-chip.is-active .sq-icon {
+  color: var(--fg-primary);
+}
+
+/* 13. Plan 09 bridge: neutral initials for the avatar stack. The vendored .sq-av has
+       no fill of its own, only the sport-identity one, and there is no per-person
+       tint yet. Upstream to the SQUAD system later, then delete. */
+.sq-avatars .sq-av:not([class*="sq-sport-"]) {
+  background: var(--bg-track);
+  color: var(--fg-primary);
+}

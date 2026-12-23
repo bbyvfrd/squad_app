@@ -9,11 +9,12 @@ const LABEL: Record<SkillLevel, string> = {
   professional: "Professional",
 };
 
-export function SkillTag({ level, className }: { level: SkillLevel; className?: string }) {
+// level null = the game is open to all levels (lv-0: bridge rule in globals.css).
+export function SkillTag({ level, className }: { level: SkillLevel | null; className?: string }) {
   return (
-    <span className={cn("sq-skill", SKILL_UI[level], className)}>
+    <span className={cn("sq-skill", level ? SKILL_UI[level] : "lv-0", className)}>
       <span className="dot" aria-hidden />
-      {LABEL[level]}
+      {level ? LABEL[level] : "All levels"}
     </span>
   );
 }
