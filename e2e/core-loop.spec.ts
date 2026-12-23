@@ -290,6 +290,7 @@ test("a cancelled game says so to its players", async ({ browser, baseURL }) => 
 });
 
 test("Home shows a new game and a new name without a reload", async ({ browser, baseURL }) => {
+  test.slow(); // one account, several journeys
   await withUsers(browser, baseURL, 1, async (page) => {
     const title = `Back home ${Date.now()}`;
     await page.goto("/app");
