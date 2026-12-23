@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useFilterGo } from "@/components/ui/filter-scope";
+import { useFilterGo, useFilterParams } from "@/components/ui/filter-scope";
 import { searchText } from "@/lib/search/text";
 import { oneParam } from "@/lib/ui/list-url";
 
@@ -39,11 +39,13 @@ export function useTypedSearch({
     setSent(arrived < 0 ? [] : sent.slice(arrived + 1));
   }
 
-  // The query last asked for, which the URL shows only once its page has loaded.
-  const asked = useRef(search);
+  // The query last asked for, here or by another filter in the same FilterScope. The URL
+  // shows it only once its page has loaded.
+  const latest = useFilterParams().toString();
+  const asked = useRef(latest);
   useEffect(() => {
-    asked.current = search;
-  }, [search]);
+    asked.current = latest;
+  }, [latest]);
 
   function withSearch(from: string, value: string): string {
     const query = new URLSearchParams(from);

@@ -2,7 +2,9 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import Link from "next/link";
+import { use, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FilterScope } from "@/components/ui/filter-scope";
 import { VenueFilters } from "./venue-filters";
 
 let query = "";
@@ -48,7 +50,10 @@ beforeEach(() => {
     this.open = false;
   };
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe("venue search", () => {
   it("changes the URL once, 300 ms after the last key, and keeps the other filters", () => {
@@ -125,7 +130,7 @@ describe("a link followed while the search is not in the URL yet", () => {
     fireEvent.click(screen.getByRole("link", { name: "Padel" }));
     wait(1000);
     expect(router.replace).not.toHaveBeenCalled();
-    expect(router.push).toHaveBeenCalledExactlyOnceWith("/app/venues?city=baku&sport=padel&q=sah");
+    expect(router.push).toHaveBeenCalledExactlyOnceWith("/app/venues?sport=padel&city=baku&q=sah");
   });
   it("keeps a filter that is still loading when a search follows it", () => {
     render(screenAt("city=baku"));
@@ -133,9 +138,65 @@ describe("a link followed while the search is not in the URL yet", () => {
     type("sah");
     wait(300);
     expect(router.replace).toHaveBeenCalledExactlyOnceWith(
-      "/app/venues?city=baku&sport=padel&q=sah",
+      "/app/venues?sport=padel&city=baku&q=sah",
       { scroll: false },
     );
+  });
+});
+
+// On the Venues page the filters share a scope with the list, so a change shows before its
+// list has arrived.
+describe("while a changed list is on its way", () => {
+  // The list, which never arrives once someone goes anywhere.
+  function SlowList() {
+    const [coming, setComing] = useState<Promise<void> | null>(null);
+    router.push.mockImplementation(() => setComing(new Promise(() => {})));
+    router.replace.mockImplementation(() => setComing(new Promise(() => {})));
+    if (coming) use(coming);
+    return null;
+  }
+  const scoped = (q: string) => {
+    query = q;
+    render(
+      <FilterScope>
+        <VenueFilters cities={CITIES} />
+        <SlowList />
+      </FilterScope>,
+    );
+  };
+  // awaited, because a component is suspended meanwhile
+  const run = (does: () => void) => act(async () => does());
+  const tap = (name: string) => run(() => screen.getByRole("button", { name }).click());
+  beforeEach(() => {
+    vi.stubGlobal("fetch", () => new Promise(() => {})); // the count
+  });
+
+  it("adds a search to what the sheet has just applied, and keeps the text and focus", async () => {
+    scoped("city=baku");
+    await tap("Filters");
+    await tap("Per hour");
+    await tap("Lowest price");
+    await tap("Show venues");
+    expect(screen.getByRole("button", { name: "Filters, 1 on" })).toBeInTheDocument();
+    box().focus();
+    await run(() => type("sah"));
+    await run(() => vi.advanceTimersByTime(300));
+    expect(router.replace).toHaveBeenCalledExactlyOnceWith(
+      "/app/venues?city=baku&unit=hour&sort=price&q=sah",
+      { scroll: false },
+    );
+    expect(box()).toHaveValue("sah");
+    expect(box()).toHaveFocus();
+  });
+  it("keeps a search that is still loading when the sheet is applied", async () => {
+    scoped("");
+    await run(() => type("sah"));
+    await run(() => vi.advanceTimersByTime(300));
+    await tap("Filters");
+    await tap("Has upcoming games");
+    await tap("Show venues");
+    expect(router.push).toHaveBeenCalledExactlyOnceWith("/app/venues?q=sah&games=1");
+    expect(box()).toHaveValue("sah");
   });
 });
 
@@ -146,7 +207,7 @@ describe("sport chips", () => {
     expect(chips.getByRole("link", { name: "Padel" })).toHaveAttribute("aria-current", "page");
     expect(chips.getByRole("link", { name: "Tennis" })).toHaveAttribute(
       "href",
-      "/app/venues?city=baku&q=sah&sport=tennis",
+      "/app/venues?sport=tennis&city=baku&q=sah",
     );
   });
 });
