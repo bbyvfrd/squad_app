@@ -105,31 +105,34 @@ describe("POST /api/v1/games", () => {
     }
     expect(createGame).not.toHaveBeenCalled();
   });
-  const KEY = "0198f1b2-7c3a-7d4e-8f00-123456789abc";
+  const GAME_ID = "0198f1b2-7c3a-7d4e-8f00-123456789abc";
   const keyed = (key: string, body: unknown = BODY) => {
     const req = post(body);
     req.headers.set("idempotency-key", key);
     return req;
   };
   it("passes the Idempotency-Key on and answers 201 for a new game", async () => {
-    vi.mocked(createGame).mockResolvedValue({ id: KEY, existing: false });
-    const res = await POST(keyed(KEY));
+    vi.mocked(createGame).mockResolvedValue({ id: GAME_ID, existing: false });
+    const res = await POST(keyed(GAME_ID));
     expect(res.status).toBe(201);
-    await expect(res.json()).resolves.toEqual({ game: { id: KEY } });
-    expect(createGame).toHaveBeenCalledWith("u1", expect.anything(), KEY);
+    await expect(res.json()).resolves.toEqual({ game: { id: GAME_ID } });
+    expect(createGame).toHaveBeenCalledWith("u1", expect.anything(), GAME_ID);
   });
   it("answers 200 with the same shape for a replay", async () => {
-    vi.mocked(createGame).mockResolvedValue({ id: KEY, existing: true });
-    const res = await POST(keyed(KEY));
+    vi.mocked(createGame).mockResolvedValue({ id: GAME_ID, existing: true });
+    const res = await POST(keyed(GAME_ID));
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({ game: { id: KEY } });
+    await expect(res.json()).resolves.toEqual({ game: { id: GAME_ID } });
   });
-  it.each(["", "abc", `${KEY}0`])("rejects the key %j with 400 before any write", async (key) => {
-    const res = await POST(keyed(key));
-    expect(res.status).toBe(400);
-    await expect(res.json()).resolves.toMatchObject({ error: { code: "INVALID_INPUT" } });
-    expect(createGame).not.toHaveBeenCalled();
-  });
+  it.each(["", "abc", `${GAME_ID}0`])(
+    "rejects the key %j with 400 before any write",
+    async (key) => {
+      const res = await POST(keyed(key));
+      expect(res.status).toBe(400);
+      await expect(res.json()).resolves.toMatchObject({ error: { code: "INVALID_INPUT" } });
+      expect(createGame).not.toHaveBeenCalled();
+    },
+  );
   it("checks auth and CSRF before the key", async () => {
     vi.mocked(assertBrowserMutation).mockImplementation(() => {
       throw new AuthError("CSRF", 403);
