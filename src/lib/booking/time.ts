@@ -3,13 +3,19 @@
 // converts form input exactly; display goes through Intl so it stays correct anyway.
 export const APP_TIME_ZONE = "Asia/Baku";
 const BAKU_OFFSET = "+04:00";
+const BAKU_OFFSET_MS = 4 * 3_600_000;
 
 export function bakuLocalToIso(date: string, time: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) {
     throw new RangeError("Expected YYYY-MM-DD and HH:mm");
   }
   const d = new Date(`${date}T${time}:00${BAKU_OFFSET}`);
-  if (Number.isNaN(d.getTime())) throw new RangeError("Invalid date or time");
+  // Date rolls 30 February or 24:00 over to the next day, so the instant has to read
+  // back as the input.
+  const exists =
+    !Number.isNaN(d.getTime()) &&
+    new Date(d.getTime() + BAKU_OFFSET_MS).toISOString().startsWith(`${date}T${time}`);
+  if (!exists) throw new RangeError("Invalid date or time");
   return d.toISOString();
 }
 

@@ -1102,12 +1102,14 @@ button.v1-opt:disabled {
   }
 }
 
-/* ===== CREATE FORM ================================================= */
+/* ===== CREATE FORM =================================================
+   The design pads the form, foot and alert by 22px inside the already padded
+   .v1-scroll. Not ported: the screen's one gutter lines up with the other screens. */
 .v1-form {
   display: flex;
   flex-direction: column;
   gap: 22px;
-  padding: 4px 22px 0;
+  padding: 4px 0 0;
 }
 .v1-form.is-disabled {
   opacity: 0.6;
@@ -1133,7 +1135,8 @@ button.v1-opt:disabled {
   color: var(--fg-caption);
 }
 .v1-label .opt {
-  color: var(--fg-caption);
+  /* design: --fg-caption, under 4.5:1 on the linen page (axe color-contrast) */
+  color: var(--fg-body);
   font-weight: 500;
   letter-spacing: 0.04em;
 }
@@ -1167,9 +1170,16 @@ button.v1-opt:disabled {
 .v1-input.is-error {
   box-shadow: inset 0 0 0 1.5px var(--error-500);
 }
+/* the focus ring still shows on an invalid field */
+.v1-input.is-error:focus-within {
+  box-shadow: inset 0 0 0 2.5px var(--error-500);
+}
 .v1-input .v1-input-ic {
   flex: 0 0 auto;
   color: var(--fg-muted);
+}
+.v1-input > textarea {
+  resize: none;
 }
 .v1-input > input,
 .v1-input > textarea {
@@ -1251,11 +1261,34 @@ button.v1-opt:disabled {
   flex-wrap: wrap;
   gap: 8px;
 }
+.v1-levels > button {
+  height: 36px;
+  padding: 0 13px;
+  font-size: 12.5px;
+}
 .v1-stepper {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+/* the design's taller stepper on the input surface, by element so that no rule here
+   selects a canonical class; (0,1,1) and up beat the vendored look */
+.v1-stepper > div {
+  border-radius: 14px;
+  background: var(--bg-input);
+}
+.v1-stepper > div > button {
+  width: 48px;
+  height: 52px;
+}
+.v1-stepper > div > button:disabled {
+  color: var(--fg-muted);
+  cursor: default;
+}
+.v1-stepper > div > span {
+  min-width: 56px;
+  font-size: 18px;
 }
 .v1-stepper-cap {
   font-family: var(--font-body);
@@ -1263,10 +1296,10 @@ button.v1-opt:disabled {
   color: var(--fg-body);
 }
 .v1-formfoot {
-  padding: 26px 22px 0;
+  padding: 26px 0 0;
 }
 .v1-alert {
-  margin: 0 22px 18px;
+  margin: 0 0 18px;
 }
 
 /* ===== MY GAMES ==================================================== */

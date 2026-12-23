@@ -55,3 +55,5 @@ Out of scope here: `screens-venues.jsx` / `venues.css` (a later plan), and the a
 - The organizer's Pending requests row stays a link with nothing pending while there is a confirmed player, so Remove player stays reachable ("No pending requests."). With only the organizer in, it is static, as designed.
 - Manage requests: the waiting rows are not dimmed while an action runs (the design's 55% opacity takes their text under AA); the disabled buttons carry the state. "Game is full" uses `--fg-body` for the same reason.
 - Manage requests on a cancelled game (not drawn): the neutral banner says "You cancelled this game", and the summary drops the spots left line.
+- Create game: the form, foot and banner drop the design's extra 22px inside the padded scroll, so the screen keeps the same gutter as the others.
+- Create game: date and times are native inputs (spec D13), so their empty text and picker icon are the browser's, with no "Pick a date" text or chevron. "· Optional" uses `--fg-body`, because `--fg-caption` fails AA on the linen page. Capacity cannot go below 2, so the design's "At least 1 spot" error cannot happen.
