@@ -1,20 +1,22 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { requirePlayer } from "@/lib/auth/guards";
+import { listBehind } from "@/lib/ui/list-return";
 import { VenueError } from "@/lib/venues/errors";
-import { listVenues } from "@/lib/venues/reads";
+import { countVenues, listVenues } from "@/lib/venues/reads";
 import type { VenueSummary } from "@/lib/venues/types";
 import VenuesPage from "./page";
 
 vi.mock("@/lib/auth/guards", () => ({ requirePlayer: vi.fn(async () => ({ id: "viewer" })) }));
 vi.mock("@/lib/venues/reads", () => ({
   listVenues: vi.fn(),
+  countVenues: vi.fn(),
   listCities: vi.fn(async () => [{ key: "baku", name: "Baku" }]),
 }));
 
 const list = vi.mocked(listVenues);
-const NO_FILTER = { sport: undefined, city: undefined, q: undefined };
+const total = vi.mocked(countVenues);
 
 const venue = (n: number): VenueSummary => ({
   id: `v${n}`,
@@ -33,46 +35,57 @@ const heading = () => screen.getByRole("heading", { level: 2 }).textContent;
 
 beforeEach(() => {
   list.mockReset();
+  total.mockReset();
   list.mockResolvedValue({ items: venues(10), nextCursor: null });
+  total.mockResolvedValue(10);
 });
 
 describe("VenuesPage", () => {
-  it("counts a complete list and says its order", async () => {
+  it("counts the venues, says so to a screen reader, and says their order", async () => {
     await show();
     expect(requirePlayer).toHaveBeenCalled();
     expect(heading()).toBe("10 venues");
+    expect(screen.getByRole("status")).toHaveTextContent("10 venues");
     expect(screen.getByText("A to Z")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Venue 3/ })).toHaveAttribute("href", "/app/venues/v3");
     expect(screen.queryByRole("link", { name: "Show more" })).toBeNull();
   });
   it("counts one venue in the singular", async () => {
     list.mockResolvedValue({ items: venues(1), nextCursor: null });
+    total.mockResolvedValue(1);
     await show();
     expect(heading()).toBe("1 venue");
   });
-  it("gives no number when there is a next page, and keeps the filters on the way there", async () => {
-    list.mockResolvedValue({ items: venues(2), nextCursor: "next" });
-    await show({ sport: "padel", city: "baku", q: "a&b" });
-    expect(list).toHaveBeenCalledExactlyOnceWith({ sport: "padel", city: "baku", q: "a&b" });
-    expect(heading()).toBe("Venues");
+  it("counts what the filters leave, and keeps them on the way to the next page", async () => {
+    list.mockResolvedValue({ items: venues(20), nextCursor: "next" });
+    total.mockResolvedValue(34);
+    const query = { sport: "padel", city: "baku", q: "a&b", unit: "hour", maxPrice: "40" };
+    await show({ ...query, games: "1", sort: "price" });
+    const asked = { ...query, maxPrice: 40, games: true };
+    expect(list).toHaveBeenCalledExactlyOnceWith({ ...asked, sort: "price" });
+    expect(total).toHaveBeenCalledExactlyOnceWith(asked);
+    expect(heading()).toBe("34 venues");
+    expect(screen.getByText("Lowest price")).toBeInTheDocument();
+    expect(screen.queryByText("A to Z")).toBeNull();
     expect(screen.getByRole("link", { name: "Show more" })).toHaveAttribute(
       "href",
-      "/app/venues?sport=padel&city=baku&q=a%26b&cursor=next",
+      "/app/venues?sport=padel&city=baku&q=a%26b&unit=hour&maxPrice=40&games=1&sort=price&cursor=next",
     );
   });
-  it("gives no number on a later page, even the last one", async () => {
+  it("gives the whole number on a later page too", async () => {
+    total.mockResolvedValue(30);
     await show({ cursor: "abc" });
-    expect(heading()).toBe("Venues");
-    expect(list).toHaveBeenCalledExactlyOnceWith({ ...NO_FILTER, cursor: "abc" });
+    expect(heading()).toBe("30 venues");
+    expect(list).toHaveBeenCalledExactlyOnceWith({ cursor: "abc" });
   });
   it("counts an unknown or repeated filter as all", async () => {
-    await show({ sport: "cricket", city: "atlantis", q: ["a", "b"] });
-    expect(list).toHaveBeenCalledExactlyOnceWith(NO_FILTER);
+    await show({ sport: "cricket", city: "atlantis", q: ["a", "b"], unit: "day", maxPrice: "40" });
+    expect(list).toHaveBeenCalledExactlyOnceWith({});
   });
   it("shows the first page, with its count, for a stale cursor", async () => {
     list.mockRejectedValueOnce(new VenueError("INVALID_INPUT"));
     await show({ cursor: "garbage" });
-    expect(list).toHaveBeenLastCalledWith(NO_FILTER);
+    expect(list).toHaveBeenLastCalledWith({});
     expect(heading()).toBe("10 venues");
   });
   it("shows the first page when nothing is left behind the cursor", async () => {
@@ -87,28 +100,42 @@ describe("VenuesPage", () => {
   });
 });
 
+it("remembers the list for the venue that is opened from it", async () => {
+  history.replaceState(null, "", "/app/venues?unit=hour&sort=price");
+  await show({ unit: "hour", sort: "price" });
+  const link = screen.getByRole("link", { name: /Venue 3/ });
+  link.addEventListener("click", (e) => e.preventDefault());
+  fireEvent.click(link);
+  expect(listBehind("/app/venues/v3")).toBe("/app/venues?unit=hour&sort=price");
+});
+
 describe("VenuesPage without a venue to show", () => {
   beforeEach(() => {
     list.mockResolvedValue({ items: [], nextCursor: null });
+    total.mockResolvedValue(0);
   });
-  it.each<Record<string, string>>([{ sport: "gym" }, { city: "baku" }, { q: "zzz" }])(
-    "offers to clear the filters for %o",
+  it.each<Record<string, string>>([
+    { sport: "gym" },
+    { city: "baku" },
+    { q: "zzz" },
+    { unit: "hour" },
+    { games: "1", sort: "price" },
+  ])("offers to clear the filters for %o", async (params) => {
+    await show(params);
+    expect(heading()).toBe("No venues match");
+    expect(screen.getByText("Try a shorter search or fewer filters.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Clear filters" })).toHaveAttribute(
+      "href",
+      "/app/venues",
+    );
+  });
+  it.each<Record<string, string>>([{}, { sort: "price" }])(
+    "says there are none yet for %o",
     async (params) => {
       await show(params);
-      expect(heading()).toBe("No venues match");
-      expect(
-        screen.getByText("Try another sport or city, or a shorter search."),
-      ).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "Clear filters" })).toHaveAttribute(
-        "href",
-        "/app/venues",
-      );
+      expect(heading()).toBe("No venues yet");
+      expect(screen.getByText("Nothing is listed here so far.")).toBeInTheDocument();
+      expect(screen.queryByRole("link")).toBeNull();
     },
   );
-  it("says there are none yet when nothing is filtered", async () => {
-    await show();
-    expect(heading()).toBe("No venues yet");
-    expect(screen.getByText("Nothing is listed here so far.")).toBeInTheDocument();
-    expect(screen.queryByRole("link")).toBeNull();
-  });
 });

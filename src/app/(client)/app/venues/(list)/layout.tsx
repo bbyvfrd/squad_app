@@ -1,3 +1,4 @@
+import { FilteredList, FilterScope } from "@/components/ui/filter-scope";
 import { VenueFilters } from "@/components/venues/venue-filters";
 import { requirePlayer } from "@/lib/auth/guards";
 import { listCities } from "@/lib/venues/reads";
@@ -13,8 +14,10 @@ export default function VenuesLayout({ children }: { children: React.ReactNode }
     .catch(() => []);
   return (
     <div className="v1-scroll">
-      <VenueFilters cities={cities} />
-      {children}
+      <FilterScope>
+        <VenueFilters cities={cities} />
+        <FilteredList>{children}</FilteredList>
+      </FilterScope>
     </div>
   );
 }

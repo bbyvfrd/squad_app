@@ -429,3 +429,60 @@ a:has(> [data-pending]) {
   position: absolute;
   inset: -5px 0 -5px -10px;
 }
+
+/* 20. Range (the price slider). The vendored .sq-range is 4px high with a terracotta thumb.
+       Here the whole 44px is the target, and it takes the neutral selected look, because a
+       sheet has one terracotta element already. --at is the value's place, 0 to 1; the
+       filled part ends under the middle of the thumb. */
+.sq-range {
+  --thumb: 26px;
+  --fill: calc(var(--thumb) / 2 + var(--at) * (100% - var(--thumb)));
+  --track: linear-gradient(
+    to right,
+    var(--fg-primary) var(--fill),
+    var(--rule-hairline-strong) var(--fill)
+  );
+  display: block;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.sq-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--track);
+}
+.sq-range::-moz-range-track {
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--track);
+}
+.sq-range::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((4px - var(--thumb)) / 2);
+  border: 2px solid var(--fg-primary);
+  background: var(--bg-elevated);
+  box-shadow: none;
+}
+.sq-range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 2px solid var(--fg-primary);
+  background: var(--bg-elevated);
+  box-shadow: none;
+}
+.sq-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px var(--rule-hairline-strong);
+}
+.sq-range:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 4px var(--rule-hairline-strong);
+}
+/* off, it shows no amount */
+.sq-range:disabled {
+  --fill: 0%;
+  opacity: 0.4;
+  cursor: default;
+}
