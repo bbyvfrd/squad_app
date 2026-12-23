@@ -11,6 +11,17 @@ export function SportChip({ sport, className }: { sport: SportKey; className?: s
   );
 }
 
+// A venue's cover: its first sport on its tint (.sqapp-sport-cover in globals.css), sized
+// by the caller's class. Decorative: the card names the sport.
+export function SportCover({ sport, className }: { sport: SportKey; className?: string }) {
+  const ui = SPORT_UI[sport];
+  return (
+    <span className={cn("sqapp-sport-cover", ui.className, className)}>
+      <Icon name={ui.icon} size={32} />
+    </span>
+  );
+}
+
 // A surface washed in the sport's identity hue (the game detail hero band). The
 // canonical sport class carries the hue; the tint itself is a Plan 09 bridge rule
 // in globals.css (.sqapp-sport-tint). Identity, never status.

@@ -274,9 +274,9 @@ dialog.sqapp-sheet-host::backdrop {
   color: var(--bg-surface);
 }
 
-/* 17. Plan 10 bridge: a sport's name on its own tint (SportTag, the venue page). The same
-       hue and lightness steps as section 10; the text stays --fg-primary. Identity, never
-       status. Upstream to the SQUAD system later, then delete. */
+/* 17. Plan 10 bridge: a sport's name on its own tint (SportTag, the venue page) and a
+       venue's cover (SportCover, the venue card). The same hue and lightness steps as
+       section 10; the tag's text stays --fg-primary. Identity, never status. Upstream to the SQUAD system later, then delete. */
 .sqapp-sport-tag {
   display: inline-flex;
   align-items: center;
@@ -287,15 +287,21 @@ dialog.sqapp-sheet-host::backdrop {
   font-family: var(--font-sans);
   font-weight: 700;
   font-size: 12px;
-  background: oklch(0.95 0.045 var(--sport-h));
   color: var(--fg-primary);
 }
-.sqapp-sport-tag .sq-icon {
+.sqapp-sport-tag,
+.sqapp-sport-cover {
+  background: oklch(0.95 0.045 var(--sport-h));
+}
+.sqapp-sport-tag .sq-icon,
+.sqapp-sport-cover {
   color: oklch(0.56 0.13 var(--sport-h));
 }
-[data-theme="dark"] .sqapp-sport-tag {
+[data-theme="dark"] .sqapp-sport-tag,
+[data-theme="dark"] .sqapp-sport-cover {
   background: oklch(0.34 0.055 var(--sport-h));
 }
-[data-theme="dark"] .sqapp-sport-tag .sq-icon {
+[data-theme="dark"] .sqapp-sport-tag .sq-icon,
+[data-theme="dark"] .sqapp-sport-cover {
   color: oklch(0.83 0.085 var(--sport-h));
 }

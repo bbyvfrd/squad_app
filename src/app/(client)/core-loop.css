@@ -1221,7 +1221,8 @@ button.v1-opt:disabled {
 }
 .v1-input > input::placeholder,
 .v1-input > textarea::placeholder {
-  color: var(--fg-muted);
+  /* design: --fg-muted, under 4.5:1; the venues boards use this one */
+  color: var(--fg-body);
 }
 .v1-hint {
   font-family: var(--font-body);

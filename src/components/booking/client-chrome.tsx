@@ -5,23 +5,32 @@ import { cn } from "@/lib/ui/cn";
 import { Tabbar, type TabItem } from "@/components/ui/tabbar";
 import { Toaster } from "@/components/ui/toast";
 
-// The two tab shell (design/screens/core-loop/v1-shared.jsx AppFrame). Only the tab
-// roots show the tab bar; pushed screens (detail, create, manage) navigate back
-// through their own top bar.
+// The tab shell (design/screens/core-loop/v1-shared.jsx AppFrame, and Frame in
+// design/screens/venues). Only the tab roots show the tab bar; pushed screens (detail,
+// create, manage) navigate back through their own top bar.
 const TABS: TabItem[] = [
   { href: "/app", icon: "home", label: "Home" },
   { href: "/app/games", icon: "sports_soccer", label: "Games" },
 ];
+const VENUES: TabItem = { href: "/app/venues", icon: "stadium", label: "Venues" };
 
-export function ClientChrome({ children }: { children: React.ReactNode }) {
+export function ClientChrome({
+  showVenues,
+  children,
+}: {
+  showVenues: boolean; // there is a venue to see
+  children: React.ReactNode;
+}) {
   const pathname = usePathname();
-  const tabRoot = TABS.some((t) => t.href === pathname);
+  const tabs = showVenues ? [...TABS, VENUES] : TABS;
+  // The list keeps the bar even without its own tab: it has no Back button.
+  const tabRoot = [...TABS, VENUES].some((t) => t.href === pathname);
   return (
     <>
       {children}
       {tabRoot && (
         <div className="sticky bottom-0 z-30">
-          <Tabbar items={TABS} />
+          <Tabbar items={tabs} />
         </div>
       )}
       {/* Toasts float over the column bottom, above the tab bar when it shows. */}
