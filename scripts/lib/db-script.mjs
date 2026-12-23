@@ -9,12 +9,35 @@ export const STAGING_REF = "dvhehmjttbvznvpxjmwj";
 
 const LOCAL_HOSTS = ["127.0.0.1", "localhost"];
 
-export function parseArgs(argv) {
-  const { values } = parse({
+/**
+ * `names` are the values given without a flag, in order. All of them are required.
+ * @param {string[]} argv
+ * @param {{ names?: string[], options?: Record<string, { type: "string" | "boolean" }> }} [accepts]
+ */
+export function parseArgs(argv, { names = [], options = { target: { type: "string" } } } = {}) {
+  const { values, positionals } = parse({
     args: argv,
-    options: { target: { type: "string" }, yes: { type: "boolean", default: false } },
+    options: { ...options, yes: { type: "boolean", default: false } },
+    allowPositionals: names.length > 0,
   });
-  return values;
+  if (positionals.length !== names.length) {
+    throw new Error(`Expected ${names.map((n) => `<${n}>`).join(" ")}`);
+  }
+  return { ...values, ...Object.fromEntries(names.map((n, i) => [n, positionals[i]])) };
+}
+
+// A venue account's details, as venueProfileSchema in src/lib/venues/schemas.ts stores them.
+// A test keeps the two the same.
+export function venueProfile(businessName, phone) {
+  const name = (businessName ?? "").normalize("NFC").trim();
+  if (name.length < 1 || name.length > 80) {
+    throw new Error("A venue needs --business-name, up to 80 characters");
+  }
+  const contactPhone = (phone ?? "").replace(/[\s()[\]\p{Pd}]/gu, "");
+  if (!/^\+?\d{4,15}$/.test(contactPhone)) {
+    throw new Error("A venue needs --phone, 4 to 15 digits");
+  }
+  return { businessName: name, contactPhone };
 }
 
 // Never puts the address in the message: it holds the password.

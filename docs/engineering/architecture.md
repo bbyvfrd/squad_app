@@ -259,3 +259,27 @@ this script too, so on a machine where they ran first, the local password is the
 
 The venues and their fixed ids are in `scripts/lib/demo-venues.mjs`. Sahil Park is
 `/app/venues/019b4a00-0000-7000-8000-000000000001`.
+
+## Founder scripts (Plan 10)
+
+Two things the app has no screen for. Both write to the database in `DATABASE_URL`, print
+its host and what they would change, and write only with `--yes`. Unlike the demo venues they
+work on production, so read the host before adding `--yes`.
+
+```bash
+# take a listing down; the id is the end of its address, /app/venues/<id>
+pnpm dotenv -e .env.local -- node scripts/remove-venue.mjs <id>
+
+# switch an account's type
+pnpm dotenv -e .env.local -- node scripts/set-account-type.mjs <email> player
+pnpm dotenv -e .env.local -- node scripts/set-account-type.mjs <email> venue --business-name "Sahil Sports" --phone "+994 ..."
+```
+
+`-e .env.local` is the local database. For a hosted one, put its `DATABASE_URL` in a file git
+ignores, such as `.env.production.local`, and name that file instead.
+
+A removed listing can't be put back from the app. Games planned there keep the place.
+`set-account-type` refuses an account that has a game or a request, cancelled ones included,
+or a live listing. Switching to `venue` deletes the player profile and skill levels, and
+switching to `player` deletes the business name and phone.
+

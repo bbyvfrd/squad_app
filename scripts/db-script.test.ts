@@ -1,9 +1,9 @@
 // scripts/db-script.test.ts
 import { describe, expect, it } from "vitest";
 import { SPORT_KEYS } from "@/lib/booking/types";
-import { venueSchema } from "@/lib/venues/schemas";
-import { VENUE_CAP } from "@/lib/venues/types";
-import { checkTarget, parseArgs } from "./lib/db-script.mjs";
+import { venueProfileSchema, venueSchema } from "@/lib/venues/schemas";
+import { BUSINESS_MAX, VENUE_CAP } from "@/lib/venues/types";
+import { checkTarget, parseArgs, venueProfile } from "./lib/db-script.mjs";
 import { DEMO_OWNERS, DEMO_VENUES } from "./lib/demo-venues.mjs";
 
 const REF = "stagingstagingstagin";
@@ -63,6 +63,52 @@ describe("parseArgs", () => {
   });
   it("refuses a flag it does not know, so a typo is not ignored", () => {
     expect(() => parseArgs(["--traget", "local"])).toThrow();
+  });
+
+  const account = { names: ["email", "type"], options: { phone: { type: "string" as const } } };
+  it("names the values that have no flag", () => {
+    expect(parseArgs(["a@b.az", "venue", "--phone", "1234"], account)).toEqual({
+      email: "a@b.az",
+      type: "venue",
+      phone: "1234",
+      yes: false,
+    });
+  });
+  it.each([
+    ["one too few", ["a@b.az"]],
+    ["one too many", ["a@b.az", "venue", "extra"]],
+    ["another script's flag", ["a@b.az", "venue", "--target", "local"]],
+  ])("refuses %s", (_, argv) => {
+    expect(() => parseArgs(argv, account)).toThrow();
+  });
+  it("refuses a value the seed script has no use for", () => {
+    expect(() => parseArgs(["local", "--yes"])).toThrow();
+  });
+});
+
+// The script can't import the app's schema, so this keeps the two rules the same.
+describe("venueProfile", () => {
+  it.each([
+    ["Sahil Sports", "+994 (00) 555-01-01"],
+    ["  Sahil Sports  ", "1234"],
+    ["Go\u0308yc\u0327ay", "+99400 555 01 01"],
+    ["x".repeat(BUSINESS_MAX), "123456789012345"],
+  ])("stores %j and %j as the app would", (businessName, contactPhone) => {
+    expect(venueProfile(businessName, contactPhone)).toEqual(
+      venueProfileSchema.parse({ businessName, contactPhone }),
+    );
+  });
+  it.each([
+    [undefined, "1234"],
+    ["  ", "1234"],
+    ["x".repeat(BUSINESS_MAX + 1), "1234"],
+    ["Sahil Sports", undefined],
+    ["Sahil Sports", "123"],
+    ["Sahil Sports", "1234567890123456"],
+    ["Sahil Sports", "call me"],
+  ])("refuses %j and %j, as the app would", (businessName, contactPhone) => {
+    expect(venueProfileSchema.safeParse({ businessName, contactPhone }).success).toBe(false);
+    expect(() => venueProfile(businessName, contactPhone)).toThrow(/--business-name|--phone/);
   });
 });
 
