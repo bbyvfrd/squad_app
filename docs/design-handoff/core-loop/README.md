@@ -47,4 +47,5 @@ Out of scope here: `screens-venues.jsx` / `venues.css` (a later plan), and the a
 - "Location not set" on game detail uses `--fg-body`, because `--fg-caption` fails AA contrast on the light card.
 - A selected sport chip takes the `--fg-primary` ring, not the canonical terracotta wash (terracotta is the one primary action per screen). Bridge in `src/app/globals.css`.
 - Spots bars keep the canonical `Spots` copy ("8/14 players"), not "8 of 14 confirmed".
+- The Games list head counts only a complete list ("12 open games"). With more pages, or on a later page, it says "Open games": there is no total to show.
 - Home shows only the sections that have games; a cancelled game's row says Cancelled in place of the pending count or the viewer's status.

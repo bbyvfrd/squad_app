@@ -1,3 +1,4 @@
+import { UrlSportChips } from "@/components/booking/url-sport-chips";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // Port of the loading state and SkeletonCard (design-handoff/core-loop).
@@ -7,8 +8,10 @@ export default function Loading() {
       <div className="v1-head">
         <h1>Games</h1>
       </div>
+      <UrlSportChips />
       <div className="v1-listhead">
-        <Skeleton shape="line" style={{ width: 120, height: 16 }} />
+        {/* 16px bar + margins = the 24px heading, so the list does not jump */}
+        <Skeleton shape="line" style={{ width: 120, height: 16, margin: "4px 0" }} />
         <Skeleton shape="line" style={{ width: 72 }} />
       </div>
       <div className="v1-list">

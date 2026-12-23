@@ -37,7 +37,10 @@ export function GameCard({ game, past }: { game: GameSummary; past?: boolean }) 
       <Spots taken={game.confirmedCount} capacity={game.capacity} />
       <div className="v1-card-foot">
         <div className="v1-going">
-          <AvatarStack names={game.going.map((p) => p.name)} />
+          {/* going is only the first 3, so the stack would announce its own count */}
+          <span aria-hidden>
+            <AvatarStack names={game.going.map((p) => p.name)} />
+          </span>
           <span className="v1-going-n">
             <b>{game.confirmedCount}</b> going
           </span>
