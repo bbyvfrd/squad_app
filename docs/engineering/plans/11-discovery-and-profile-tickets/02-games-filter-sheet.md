@@ -17,4 +17,4 @@
 - [x] The filter button shows and announces how many groups are on
 - [x] A new count is announced without moving the focus
 - [x] The day slider fades days by these filters too
-- [ ] The founder has seen the top of Games and agreed to it
+- [x] The founder has seen the top of Games and agreed to it
