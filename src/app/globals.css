@@ -106,6 +106,12 @@ dialog.sqapp-sheet-host {
 .sqapp-sheet-host .sq-sheet-body {
   grid-template-columns: minmax(0, 1fr);
 }
+/* a long list (the venue picker) scrolls inside the sheet instead of leaving the screen */
+.sqapp-sheet-host .sq-sheet {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 dialog.sqapp-sheet-host::backdrop {
   background: transparent; /* .sq-scrim carries the scrim look */
 }
