@@ -46,7 +46,12 @@ const current = (nav: string) =>
     .getAllByRole("link")
     .filter((a) => a.getAttribute("aria-current") === "page")
     .map((a) => a.textContent);
-const card = (title: string) => screen.getByRole("link", { name: new RegExp(`${title}\\b`) });
+// the title followed by something other than a digit, so "Game 1" is not "Game 10"
+const card = (title: string) =>
+  screen.getByRole("link", {
+    name: (name) =>
+      name.split(title).some((after, i) => i > 0 && !"0123456789".includes(after[0] ?? " ")),
+  });
 
 beforeEach(() => {
   list.mockReset();
@@ -97,14 +102,14 @@ describe("MyGamesPage cards", () => {
     await show();
     expect(card("Game 1")).toHaveTextContent("Hosting");
     expect(card("Game 1")).toHaveTextContent("3 pending");
-    expect(card("Game 1")).not.toHaveTextContent("No requests");
-    expect(card("Game 2")).toHaveTextContent("No requests");
+    expect(card("Game 1")).not.toHaveTextContent(/No (pending )?requests/);
+    expect(card("Game 2")).toHaveTextContent("No requests yet");
   });
 
   it("says nothing about requests on a cancelled game", async () => {
     list.mockResolvedValue([game(1, { status: "cancelled", pendingCount: 2 })]);
     await show();
-    expect(card("Game 1")).not.toHaveTextContent(/pending|No requests/);
+    expect(card("Game 1")).not.toHaveTextContent(/pending|No requests/i);
   });
 
   it("offers nothing to act on for a past hosting card", async () => {
@@ -127,7 +132,7 @@ describe("MyGamesPage cards", () => {
     expect(card("Game 1")).toHaveTextContent("Pending");
     expect(card("Game 2")).toHaveTextContent("Confirmed");
     expect(card("Game 3")).toHaveTextContent("Declined");
-    expect(screen.queryByText("No requests")).toBeNull();
+    expect(screen.queryByText(/No (pending )?requests/)).toBeNull();
   });
 });
 

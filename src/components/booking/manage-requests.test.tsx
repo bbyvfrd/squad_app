@@ -124,10 +124,13 @@ describe("ManageRequests content", () => {
     render(<ManageRequests game={game()} requests={rows} now="2026-06-01T10:05:00.000Z" />);
     expect(screen.getByText("Asked 5 min ago")).toBeInTheDocument();
   });
-  it("shows the empty state with nothing pending", () => {
-    render(screenFor(game(), requests.slice(2)));
+  it.each([
+    [8, "No pending requests."],
+    [1, "No requests yet"], // only the organizer
+  ])("with %i confirmed and nothing pending says %s", (confirmedCount, title) => {
+    render(screenFor(game({ confirmedCount }), requests.slice(2)));
     expect(screen.getByRole("heading", { name: "Pending requests (0)" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "No requests yet" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
     expect(screen.getByText("Players who request a spot appear here.")).toBeInTheDocument();
   });
   it("is read only once the game is cancelled", () => {
