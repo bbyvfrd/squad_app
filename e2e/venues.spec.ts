@@ -174,7 +174,7 @@ async function findByFilters(player: Page, venueId: string) {
   await link(player, game.title).click();
   await expect(heading(player, game.title)).toBeVisible();
   await player.reload();
-  // the server can't know the list, so the link is right once the browser has taken over
+  // The server can't know the list: Back in its placeholder leads to the plain one.
   await expect(link(player, "Back")).toHaveAttribute("href", filtered);
   await link(player, "Back").click();
   await expect(player).toHaveURL(filtered);
@@ -248,6 +248,7 @@ async function findBySearch(player: Page, venue: { id: string; name: string }) {
   await games.last().click();
   await expect(player).toHaveURL(/\/app\/games\//);
   await player.reload();
+  await expect(link(player, "Back")).toHaveAttribute("href", `${found}&games=10`);
   await link(player, "Back").click();
   await expect(player).toHaveURL(`${found}&games=10`);
   await expect(box).toHaveValue(venue.name.toUpperCase());
