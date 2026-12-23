@@ -201,7 +201,9 @@ describe("CreateGameForm", () => {
   it.each([
     ["offline", new TypeError("Failed to fetch"), UNCONFIRMED],
     ["a 2xx without our body", new Error("Unexpected response"), UNCONFIRMED],
-    ["an unmapped server error", new BookingClientError("UNEXPECTED", 500, "boom"), REFUSED],
+    ["a server error", new BookingClientError("UNEXPECTED", 500, "boom"), UNCONFIRMED],
+    ["a gateway error", new BookingClientError("UNEXPECTED", 504, "boom"), UNCONFIRMED],
+    ["a refusal", new BookingClientError("FORBIDDEN", 403, "No."), REFUSED],
   ])("on %s shows the banner, keeps the input and does not refresh", async (_, error, line) => {
     create().mockRejectedValue(error);
     render(<CreateGameForm />);

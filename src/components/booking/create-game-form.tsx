@@ -41,7 +41,8 @@ const NOT_SAVED = {
   title: "Something went wrong. Try again.",
   msg: "Your game was not saved. Nothing you entered is lost.",
 };
-// No answer from our server: it may have saved the game. The retry reuses the key.
+// No answer from our server, or a 5xx (a gateway, or a failure after the commit): the
+// game may have been saved. The retry reuses the key.
 const UNCONFIRMED = {
   ...NOT_SAVED,
   msg: "We could not confirm it was saved. It is safe to try again.",
@@ -159,7 +160,7 @@ export function CreateGameForm() {
       const code = answered ? err.code : null;
       if (code === "START_IN_PAST") return showErrors({ start: bookingErrorMessage(err) });
       if (code === "END_BEFORE_START") return showErrors({ end: bookingErrorMessage(err) });
-      if (!answered) setBanner(UNCONFIRMED);
+      if (!answered || err.status >= 500) setBanner(UNCONFIRMED);
       else if (code === "INVALID_INPUT") {
         setBanner({ ...NOT_SAVED, title: bookingErrorMessage(err) });
       } else setBanner(NOT_SAVED);

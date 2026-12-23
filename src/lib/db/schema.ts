@@ -219,7 +219,8 @@ export const venues = pgTable(
 export const games = pgTable(
   "games",
   {
-    id: uuid("id").primaryKey().notNull(), // app-supplied UUIDv7 (newId)
+    // app-supplied: newId (UUIDv7), or the client's Idempotency-Key, any UUID
+    id: uuid("id").primaryKey().notNull(),
     organizerId: uuid("organizer_id")
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),

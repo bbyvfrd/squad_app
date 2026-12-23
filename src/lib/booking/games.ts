@@ -11,7 +11,8 @@ import { checkCancelGame, checkSchedule } from "./rules";
 import type { CreateGameInput } from "./schemas";
 
 // The game a key already made, or null. Someone else's key gets the plain bad input
-// error: it says nothing about their game, not even that there is one.
+// error: it reveals none of that game's details (ids are readable by signed in users
+// anyway).
 async function replayOf(
   q: Pick<Tx, "select">,
   id: string,

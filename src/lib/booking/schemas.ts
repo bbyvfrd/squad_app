@@ -53,7 +53,8 @@ export const myGamesQuerySchema = z.object({
 export const sportSkillSchema = z.object({ level: z.enum(SKILL_LEVELS) });
 export const sportParamSchema = z.enum(SPORT_KEYS);
 
-// App ids are UUIDv7 (lib/db/id.ts); a plain shape check keeps malformed path params
+// App ids are UUIDv7 (lib/db/id.ts), except a game made with an Idempotency-Key, which
+// takes the client's UUID. A plain shape check keeps malformed path params
 // away from Postgres (which would raise 22P02 and surface as a 500).
 export const idSchema = z
   .string()

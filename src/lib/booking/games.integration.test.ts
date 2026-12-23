@@ -1,13 +1,13 @@
 // src/lib/booking/games.integration.test.ts
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, TransactionRollbackError } from "drizzle-orm";
 
 // bootstrap.ts and games.ts start with import "server-only"; stub it for the node env.
 vi.mock("server-only", () => ({}));
 
 import { client, db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
-import { clientProfiles, games, participations } from "@/lib/db/schema";
+import { clientProfiles, games, participations, sports } from "@/lib/db/schema";
 import { createUser, gameInput, hoursFromNow } from "./booking.fixtures";
 import { BookingError } from "./errors";
 import { cancelGame, createGame } from "./games";
@@ -23,6 +23,19 @@ async function codeOf(p: Promise<unknown>): Promise<string | null> {
   } catch (e) {
     return e instanceof BookingError ? e.code : String(e);
   }
+}
+
+// Resolves once a second insert of the same game id is waiting on the first one's lock.
+async function waitForBlockedGameInsert(): Promise<void> {
+  for (let i = 0; i < 100; i++) {
+    const rows = await client`
+      select 1 from pg_stat_activity
+      where wait_event_type = 'Lock' and query ilike 'insert into "games"%'
+    `;
+    if (rows.length > 0) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error("the racing insert never blocked on the primary key");
 }
 
 describe("createGame", () => {
@@ -110,6 +123,43 @@ describe("createGame with an idempotency key", () => {
     ]);
     expect(both.map((r) => r.id)).toEqual([key, key]);
     expect(both.map((r) => r.existing).sort()).toEqual([false, true]);
+    expect(await gamesOf(org)).toHaveLength(1);
+    expect(await spotsOf(key)).toHaveLength(1);
+  });
+
+  it("creates the game itself when the call it waited for rolls back", async () => {
+    const org = await createUser("Organizer K7");
+    const key = newId();
+    const [sport] = await db.select({ id: sports.id }).from(sports).limit(1);
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let inserted!: () => void;
+    const holding = new Promise<void>((resolve) => (inserted = resolve));
+    const rolledBack = db
+      .transaction(async (tx) => {
+        await tx.insert(games).values({
+          id: key,
+          organizerId: org,
+          sportId: sport!.id,
+          title: "Never committed",
+          startsAt: new Date(hoursFromNow(48)),
+          capacity: 4,
+        });
+        inserted();
+        await held;
+        tx.rollback();
+      })
+      .catch((e: unknown) => e);
+    let call: ReturnType<typeof createGame>;
+    try {
+      await holding;
+      call = createGame(org, gameInput(), key);
+      await waitForBlockedGameInsert();
+    } finally {
+      release();
+    }
+    expect(await rolledBack).toBeInstanceOf(TransactionRollbackError);
+    expect(await call).toEqual({ id: key, existing: false });
     expect(await gamesOf(org)).toHaveLength(1);
     expect(await spotsOf(key)).toHaveLength(1);
   });
