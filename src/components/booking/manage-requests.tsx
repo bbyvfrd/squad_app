@@ -71,22 +71,15 @@ export function ManageRequests({
         {game.title} · {formatDayShort(game.startsAt)} · {formatTime(game.startsAt)}
       </p>
 
-      {cancelled ? (
-        <Banner
-          tone="neutral"
-          icon="event_busy"
-          title="You cancelled this game"
-          msg="Requests are closed and the roster is final."
-        />
-      ) : (
-        game.started && (
+      {readOnly && (
+        <div className="mb-[14px]">
           <Banner
             tone="neutral"
-            icon="schedule"
-            title="This game has started"
+            icon={cancelled ? "event_busy" : "schedule"}
+            title={cancelled ? "You cancelled this game" : "This game has started"}
             msg="Requests are closed and the roster is final."
           />
-        )
+        </div>
       )}
 
       <Summary game={game} />

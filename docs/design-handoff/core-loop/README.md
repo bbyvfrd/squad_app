@@ -53,3 +53,5 @@ Out of scope here: `screens-venues.jsx` / `venues.css` (a later plan), and the a
 - Send request is inert for half a second after the level step, so a double tap on "Skip for now" cannot send. A level that could not be saved is said inside the sheet, not by toast.
 - Roster and organizer avatars show neutral initials until there is a per-person identity tint.
 - The organizer's Pending requests row stays a link with nothing pending while there is a confirmed player, so Remove player stays reachable ("No pending requests."). With only the organizer in, it is static, as designed.
+- Manage requests: the waiting rows are not dimmed while an action runs (the design's 55% opacity takes their text under AA); the disabled buttons carry the state. "Game is full" uses `--fg-body` for the same reason.
+- Manage requests on a cancelled game (not drawn): the neutral banner says "You cancelled this game", and the summary drops the spots left line.

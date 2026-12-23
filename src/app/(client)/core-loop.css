@@ -1077,7 +1077,7 @@ button.v1-opt:disabled {
   box-shadow: inset 0 0 0 1px var(--rule-hairline);
 }
 /* Remove is the design's danger text button: (0,2,0) beats the ghost look */
-.v1-conf .v1-remove {
+.v1-conf .v1-remove:not(:disabled) {
   color: var(--error-700);
 }
 .v1-conf .v1-remove:hover:not(:disabled) {
