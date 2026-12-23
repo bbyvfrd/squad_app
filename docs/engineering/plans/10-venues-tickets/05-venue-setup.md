@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-**Detail:** [10-venues.md](../10-venues.md). Task 5: `getVenueProfile`, `createVenueProfile`, `createOwner`. Task 6: `POST /me/venue-profile`, `venuesClient.createProfile`. Task 13, whole, except that success goes to `/venue` until ticket 06 adds the listing form.
+**Detail:** [10-venues.md](../10-venues.md). Task 5: `createVenueProfile` (`getVenueProfile` exists since ticket 01), `createOwner`. Task 6: `POST /me/venue-profile`, `venuesClient.createProfile`. Task 13, whole, except that success goes to `/venue` until ticket 06 adds the listing form.
 
 - [ ] Leaving with Back keeps the account undecided
 - [ ] Two quick taps send once, and repeating setup keeps the first details
