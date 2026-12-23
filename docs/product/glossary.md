@@ -1,6 +1,6 @@
 # Glossary
 
-> Domain vocabulary and market benchmarks. Deeper competitor profiles and pattern write-ups live in the brainstorm vault.
+> The words we use. Competitor detail is in [competitors.md](../research/competitors.md).
 
 ## Domain terms
 

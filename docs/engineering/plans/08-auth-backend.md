@@ -14,7 +14,7 @@
 
 - Runs on branch `feat/auth-backend`.
 - Plan 06 (design-system foundation) and Plan 07 (auth screens) are already on `main`.
-- The design spec at `/Users/faridbabayev/projects/personal/squad_app/docs/superpowers/specs/2026-06-14-auth-backend-design.md` is the source of truth; section references (e.g. §3, §8, §11.4) point into it.
+- The design spec at `/Users/faridbabayev/projects/personal/squad_app/docs/engineering/specs/2026-06-14-auth-backend-design.md` is the source of truth; section references (e.g. §3, §8, §11.4) point into it.
 
 ---
 
@@ -4178,7 +4178,7 @@ Three doc edits (§8 deliverable, plus the CLAUDE.md auth note and the §0 vault
 
 - [ ] **Step 1: Correct the RLS "holds even if app code has a bug" overstatement.**
 
-  In `docs/context/db-schema-and-backend-design.md`, the §5 lede (line 214) currently reads: *"RLS is a second layer that holds even if app code has a bug or PostgREST is exposed."* The `/api/v1` path reaches Postgres as the owning `postgres` role over Drizzle/postgres-js, which **bypasses RLS** (no `FORCE ROW LEVEL SECURITY`), and `auth.uid()` reads a GUC the postgres-js session never sets → `NULL`. RLS is inert there. Make the doc tell one story with `rls.integration.test.ts`.
+  In `docs/engineering/db-schema-and-backend-design.md`, the §5 lede (line 214) currently reads: *"RLS is a second layer that holds even if app code has a bug or PostgREST is exposed."* The `/api/v1` path reaches Postgres as the owning `postgres` role over Drizzle/postgres-js, which **bypasses RLS** (no `FORCE ROW LEVEL SECURITY`), and `auth.uid()` reads a GUC the postgres-js session never sets → `NULL`. RLS is inert there. Make the doc tell one story with `rls.integration.test.ts`.
 
   Replace line 214:
 
@@ -4199,12 +4199,12 @@ Three doc edits (§8 deliverable, plus the CLAUDE.md auth note and the §0 vault
   Insert after the auth-screens bullet:
 
   ```
-  - **Auth backend is wired (Plan 08).** Email+password only for the demo; phone OTP / OAuth / password-reset are reserved seams (inert UI). `@supabase/ssr` is imported in **exactly three** files — `src/lib/auth/{server-client,update-session,session}.ts` — each starting `import "server-only"`; **the browser never imports `@supabase/*`** (screens call `src/lib/auth/client.ts` → `/api/v1/auth/*`). One resolver `getCurrentUser(req?)` reads either an httpOnly cookie (web) or an `Authorization: Bearer` (native seam, verified locally via JWKS). Endpoints: `POST /api/v1/auth/{signup,signin,signout}` + `GET /api/v1/auth/session`; **no token is ever returned in a response body** (web = cookies only), **no `/refresh`**. Every cookie-auth POST runs `assertBrowserMutation` (fail-closed Origin/Referer + `x-squad-csrf` header). Route guarding lives in `src/proxy.ts` (Next 16 middleware→proxy rename). **RLS is inert over the Drizzle owner connection** — app-layer ownership checks (`requireUser` + per-query filters) are the only enforcement on `/api/v1`; see `docs/context/db-schema-and-backend-design.md` §5 + `rls.integration.test.ts`. Email confirmations are **OFF for the demo** (must be re-enabled before public launch). Lazy client-surface bootstrap (`ensureClientProfile`) fires once in the `/app` layout guard, never from a GET.
+  - **Auth backend is wired (Plan 08).** Email+password only for the demo; phone OTP / OAuth / password-reset are reserved seams (inert UI). `@supabase/ssr` is imported in **exactly three** files — `src/lib/auth/{server-client,update-session,session}.ts` — each starting `import "server-only"`; **the browser never imports `@supabase/*`** (screens call `src/lib/auth/client.ts` → `/api/v1/auth/*`). One resolver `getCurrentUser(req?)` reads either an httpOnly cookie (web) or an `Authorization: Bearer` (native seam, verified locally via JWKS). Endpoints: `POST /api/v1/auth/{signup,signin,signout}` + `GET /api/v1/auth/session`; **no token is ever returned in a response body** (web = cookies only), **no `/refresh`**. Every cookie-auth POST runs `assertBrowserMutation` (fail-closed Origin/Referer + `x-squad-csrf` header). Route guarding lives in `src/proxy.ts` (Next 16 middleware→proxy rename). **RLS is inert over the Drizzle owner connection** — app-layer ownership checks (`requireUser` + per-query filters) are the only enforcement on `/api/v1`; see `docs/engineering/db-schema-and-backend-design.md` §5 + `rls.integration.test.ts`. Email confirmations are **OFF for the demo** (must be re-enabled before public launch). Lazy client-surface bootstrap (`ensureClientProfile`) fires once in the `/app` layout guard, never from a GET.
   ```
 
 - [ ] **Step 3: Flag the decisions.md web-only-vs-pivot discrepancy for vault re-sync.**
 
-  `docs/context/decisions.md` line 17 still reads *"Responsive **web** for v1 (native mobile is a v1 non-goal)."* That contradicts the recorded multi-client pivot (native is the real goal; web/PWA MVP first — per project memory + the spec §0). **Direction is one-way:** the repo must not re-decide product scope here; it flags the stale slice so the vault gets re-synced. Do **not** silently rewrite the decision — annotate it inline as needing reconciliation.
+  `docs/product/decisions.md` line 17 still reads *"Responsive **web** for v1 (native mobile is a v1 non-goal)."* That contradicts the recorded multi-client pivot (native is the real goal; web/PWA MVP first — per project memory + the spec §0). **Direction is one-way:** the repo must not re-decide product scope here; it flags the stale slice so the vault gets re-synced. Do **not** silently rewrite the decision — annotate it inline as needing reconciliation.
 
   Replace line 17:
 
@@ -4225,7 +4225,7 @@ Three doc edits (§8 deliverable, plus the CLAUDE.md auth note and the §0 vault
   git diff --stat
   ```
 
-  Expected: prettier reports no changes (markdown unaffected, or run `pnpm format` if it reformats); `git diff --stat` shows exactly three files touched — `docs/context/db-schema-and-backend-design.md`, `CLAUDE.md`, `docs/context/decisions.md`.
+  Expected: prettier reports no changes (markdown unaffected, or run `pnpm format` if it reformats); `git diff --stat` shows exactly three files touched — `docs/engineering/db-schema-and-backend-design.md`, `CLAUDE.md`, `docs/product/decisions.md`.
 
 - [ ] **Step 5: Commit.**
 

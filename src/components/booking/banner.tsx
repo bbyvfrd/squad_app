@@ -2,7 +2,7 @@ import { Icon } from "@/components/ui/icon";
 import type { IconName } from "@/lib/ui/icon-names";
 import { cn } from "@/lib/ui/cn";
 
-// Port of Banner (design-handoff/core-loop/v1-shared.jsx): a read only state notice.
+// Port of Banner (design/screens/core-loop/v1-shared.jsx): a read only state notice.
 export function Banner({
   id,
   tone,

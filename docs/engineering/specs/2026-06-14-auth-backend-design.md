@@ -11,7 +11,7 @@ This spec was produced by verifying the current `@supabase/ssr`, Supabase Auth, 
 2. **Auth methods** = email + password only for the demo. Phone OTP and Google/Apple OAuth are deferred behind the seam.
 3. **Session plumbing** = hybrid: `@supabase/ssr` is imported **only** inside `src/lib/auth/`; the browser never imports supabase-js. The app exposes its own `/api/v1/auth/*` endpoints + the `getCurrentUser` resolver used by the proxy and route guards.
 
-**Doc reconciliation note (flagged during brainstorming):** `docs/context/decisions.md` still reads "Responsive web for v1 (native mobile is a v1 non-goal)," which contradicts the current multi-client pivot this spec is built around. That is a one-way vault edit, not something to change in this repo — flag it for vault re-sync; this spec deliberately designs client-agnostic per the pivot.
+**Doc reconciliation note (flagged during brainstorming):** `docs/product/decisions.md` still reads "Responsive web for v1 (native mobile is a v1 non-goal)," which contradicts the current multi-client pivot this spec is built around. That is a one-way vault edit, not something to change in this repo — flag it for vault re-sync; this spec deliberately designs client-agnostic per the pivot.
 
 ## 1. Session seam — `src/lib/auth/`
 
@@ -281,7 +281,7 @@ Stated plainly, and corrected in the schema doc: **RLS does not constrain this a
 - `lib/db/client.ts` connects via `postgres(config.databaseUrl)` as the **owning `postgres` role**; an owner **bypasses RLS** unless `FORCE ROW LEVEL SECURITY` is set, and migrations only `ENABLE` (verified: no `FORCE` anywhere). Even ignoring ownership, `auth.uid()` reads `request.jwt.claims`, a GUC the postgres-js session never sets → `NULL`. The existing `rls.integration.test.ts` is the executable proof (policies bite only inside the `asUser` txn that sets role + claims; plain writes bypass them).
 - **The app layer is the sole real enforcement:** `getCurrentUser`/`requireUser` + explicit ownership checks in handlers (and, next plan, `lib/booking`). For `/api/v1`, a missing ownership check is an open door — there is no "RLS holds even if app code has a bug."
 - **v1 verdict: do NOT make RLS load-bearing.** Making it real needs a non-owner `authenticated` role + per-txn `SET LOCAL request.jwt.claims`, which would couple the portable DB seam to Supabase's `auth.uid()` convention (violating "vendor features never load-bearing") and tax every query. Keep RLS enabled as cheap insurance against an accidental PostgREST/Data-API exposure only.
-- **Deliverable:** amend `docs/context/db-schema-and-backend-design.md` (the "RLS holds even if app code has a bug" overstatement) to: *RLS backstops only the PostgREST/Data-API/Storage/Realtime path; it is inert over the Drizzle/postgres-js owner connection used by `/api/v1`, where app-layer ownership checks are the only enforcement.* Cross-reference `rls.integration.test.ts` so doc + test tell one story.
+- **Deliverable:** amend `docs/engineering/db-schema-and-backend-design.md` (the "RLS holds even if app code has a bug" overstatement) to: *RLS backstops only the PostgREST/Data-API/Storage/Realtime path; it is inert over the Drizzle/postgres-js owner connection used by `/api/v1`, where app-layer ownership checks are the only enforcement.* Cross-reference `rls.integration.test.ts` so doc + test tell one story.
 
 ## 9. Token lifecycle + Supabase Auth config
 
@@ -312,7 +312,7 @@ Mirrors the existing dual-config setup (unit with dummy env; `.integration.test.
 
 **New:** `src/lib/auth/{cookie-options,server-client,update-session,session,web-session,errors,csrf,schemas,bootstrap,client}.ts`; `src/proxy.ts`; `src/app/api/v1/auth/{signup,signin,signout,session}/route.ts`; `src/app/(client)/app/layout.tsx` (guard + bootstrap, if not present); `src/app/(auth)/forgot/page.tsx` (stub); tests: `session.test.ts`, `bootstrap.integration.test.ts`, `supabase.contract.integration.test.ts`, `src/app/api/v1/auth/*/route.test.ts`, `proxy.test.ts`; migration `migrations/0005_*` (§13).
 
-**Modified:** `src/lib/auth/{types,supabase,fake,index,auth.contract.test}.ts`; `src/lib/config/index.ts`; `src/app/(auth)/{signup,signin,boot}/page.tsx`; an in-app Topbar (sign-out control); `.env.example` (4 keys); `vitest.config.ts` (publishable key); `package.json` (`@supabase/ssr`, `server-only`); `docs/context/db-schema-and-backend-design.md` (RLS correction).
+**Modified:** `src/lib/auth/{types,supabase,fake,index,auth.contract.test}.ts`; `src/lib/config/index.ts`; `src/app/(auth)/{signup,signin,boot}/page.tsx`; an in-app Topbar (sign-out control); `.env.example` (4 keys); `vitest.config.ts` (publishable key); `package.json` (`@supabase/ssr`, `server-only`); `docs/engineering/db-schema-and-backend-design.md` (RLS correction).
 
 ## 13. Hardening migration `0005`
 

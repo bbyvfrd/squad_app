@@ -35,7 +35,7 @@ const DONE = {
   cancelGame: { message: "Game cancelled", variant: "error" },
 } as const;
 
-// Port of GameDetail (design-handoff/core-loop/screens-detail.jsx). The hero band and
+// Port of GameDetail (design/screens/core-loop/screens-detail.jsx). The hero band and
 // glyph take the sport hue through the ui SportTint and SportGlyph.
 export function DetailView({
   game,

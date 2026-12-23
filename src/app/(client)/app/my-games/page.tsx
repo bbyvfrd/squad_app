@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 // listMyGames has no cursor: read one more than is shown, to say when the list is cut.
 const SHOWN = 50;
 
-// Port of MyGames (design-handoff/core-loop/screens-mygames.jsx).
+// Port of MyGames (design/screens/core-loop/screens-mygames.jsx).
 export default async function MyGamesPage({
   searchParams,
 }: {

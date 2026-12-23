@@ -1,7 +1,7 @@
 # Schema v2 — Skill Levels, Identity, Game Timing, City
 
 **Status:** Design (brainstormed 2026-06-03) — awaiting review before implementation plan.
-**Source of truth:** authoritative schema doc is `docs/context/db-schema-and-backend-design.md`; this spec describes the next change set on top of it (post the per-game-roles change, migrations `0000`–`0002`).
+**Source of truth:** authoritative schema doc is `docs/engineering/db-schema-and-backend-design.md`; this spec describes the next change set on top of it (post the per-game-roles change, migrations `0000`–`0002`).
 
 ## Goal
 
@@ -113,7 +113,7 @@ Gender preference, min players, game visibility, payments/cost, recurring games,
   - Adding `full_name NOT NULL` to the already-populated `profiles` table needs `ADD COLUMN ... NOT NULL DEFAULT ''` then `DROP DEFAULT` (drizzle-kit emits a bare `NOT NULL` add, which fails on existing rows).
   - **Order any statements where a policy/CHECK references a column being added/changed** (the `0002` lesson — drizzle-kit doesn't topologically sort policy/column dependencies, and a bad order rolls the whole migration back silently).
 - **Tests (TDD):** integration coverage for — `client_sport_skills` per-sport uniqueness + self-only writes + broad read under RLS; `games.skill_level` / `ends_at` CHECK; `cities` seed + FK behaviour; `full_name` populated by the trigger; the advisory join (request succeeds despite a level mismatch). Keep the existing suite green.
-- **Docs re-sync:** update `docs/context/db-schema-and-backend-design.md` (entity model §2, tables §3, authZ §5), `CLAUDE.md` (domain model), `glossary.md`, `product.md`, `decisions.md`.
+- **Docs re-sync:** update `docs/engineering/db-schema-and-backend-design.md` (entity model §2, tables §3, authZ §5), `CLAUDE.md` (domain model), `glossary.md`, `product.md`, `decisions.md`.
 - **Vault:** these are product/schema decisions made in-repo; flag them to fold back into the upstream brainstorm vault (one-way `vault → docs/context` discipline).
 
 ## Open / deferred details (resolve in the plan)

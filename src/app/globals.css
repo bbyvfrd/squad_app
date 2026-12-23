@@ -177,7 +177,7 @@ dialog.sqapp-sheet-host::backdrop {
        and SportGlyph (its tile) in src/components/ui/sport-chip.tsx. The canonical
        .sq-sport-* identity class on the same element sets --sport-h; these tint off
        it at the design's tint and avatar lightness and chroma, light and dark
-       (design-handoff/core-loop/tokens.css --tint-* / --av-*). The canonical
+       (design/screens/core-loop/tokens.css --tint-* / --av-*). The canonical
        .sq-sportchip tint is the band's lightness, so a SportChip would vanish on the
        band. Identity, never status. Upstream to the SQUAD system later, then delete. */
 .sqapp-sport-tint {
@@ -198,7 +198,7 @@ dialog.sqapp-sheet-host::backdrop {
 }
 
 /* 11. Plan 09 bridge: the "All levels" tag (SkillTag level={null}). Not a tier, so it
-       takes the input surface instead of a step on the skill ladder (design-handoff
+       takes the input surface instead of a step on the skill ladder (design/screens
        core-loop v1.css .sq-skill.lv-0). (0,3,0) beats the dark .sq-skill ring. */
 .sq-skill.lv-0,
 [data-theme="dark"] .sq-skill.lv-0 {
@@ -236,7 +236,7 @@ dialog.sqapp-sheet-host::backdrop {
   color: var(--fg-body);
 }
 
-/* 15. Plan 09 bridge: the spots bar of a cancelled game (design-handoff core-loop
+/* 15. Plan 09 bridge: the spots bar of a cancelled game (design/screens/core-loop
        v1.css). The label takes --fg-body: the design's --fg-caption is under 4.5:1.
        Upstream to the SQUAD system later, then delete. */
 .sq-spots-state.is-cancelled {

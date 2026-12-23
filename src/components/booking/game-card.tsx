@@ -12,7 +12,7 @@ import { nothingPending, viewerBadge } from "@/lib/booking/view";
 import { cn } from "@/lib/ui/cn";
 import { PARTICIPATION_BADGE } from "@/lib/ui/mappings";
 
-// Port of GameCard (design-handoff/core-loop/v1-shared.jsx): the Games list, Home's
+// Port of GameCard (design/screens/core-loop/v1-shared.jsx): the Games list, Home's
 // open games and My games. The whole card is one link, so nothing inside it may be
 // interactive. A past game offers nothing to act on: no "Open", spots left or pending.
 // A player's status is not shown beside "Cancelled" (as in GameRow).

@@ -1,16 +1,16 @@
 # Design System — SQUAD (v1.5.0)
 
-> The configured visual design system. **Canonical files live in `design/`** (synced from the founder's design project via the brainstorm vault — treat them as the source of truth; don't edit them to "clean up"):
+> The configured visual design system. **Canonical files live in `system/`** (exported from the founder's design project — treat them as the source of truth; don't edit them to "clean up"). Its README still describes a global, football-first product; [decisions.md](../product/decisions.md) wins on market, sports and scope.
 >
-> - `design/colors_and_type.css` — **the single source of truth.** Tokens (ramps, role tokens, semantic families, type, spacing, radii, motion), the dark theme, self-hosted `@font-face` rules, and every canonical `.sq-*` component.
-> - `design/tokens.json` — generated W3C DTCG mirror of the CSS for engineering handoff. Regenerated when tokens change; never hand-edit as the primary.
-> - `design/README.md` — the prose rules: voice & casing, visual foundations, component guide, theming, iconography. (Two known stale spots: it still says Material Symbols loads from a CDN — the CSS self-hosts it; and it points to a deleted `components/StatusBadge.jsx` — status mapping lives in `.sq-badge` variants now.)
-> - `design/CONTRIBUTING.md` — the anti-drift contract: naming (`.sq-*` canonical vs `.sqk-*` kit-local), the **role-token rule**, the AA contrast gate, how to add components/tokens.
-> - `design/CHANGELOG.md` — semver history (v1.0 → v1.5.0).
-> - `design/preview/` — one rendered card per component/foundation; `preview/a11y_contrast.html` computes live WCAG ratios (AA is the floor).
-> - `design/ui_kits/squad_app/` — reference Home + Games screens composed entirely from canonical classes.
-> - `design/assets/` — locked logos (mark, horizontal, stacked) + approved tints.
-> - `design/fonts/` — the self-hosted fonts the CSS references (Montserrat + Karla variable fonts, Material Symbols Outlined). The full static-weight set lives in the vault bundle.
+> - `system/colors_and_type.css` — **the single source of truth.** Tokens (ramps, role tokens, semantic families, type, spacing, radii, motion), the dark theme, self-hosted `@font-face` rules, and every canonical `.sq-*` component.
+> - `system/tokens.json` — generated W3C DTCG mirror of the CSS for engineering handoff. Regenerated when tokens change; never hand-edit as the primary.
+> - `system/README.md` — the prose rules: voice & casing, visual foundations, component guide, theming, iconography. (Two known stale spots: it still says Material Symbols loads from a CDN — the CSS self-hosts it; and it points to a deleted `components/StatusBadge.jsx` — status mapping lives in `.sq-badge` variants now.)
+> - `system/CONTRIBUTING.md` — the anti-drift contract: naming (`.sq-*` canonical vs `.sqk-*` kit-local), the **role-token rule**, the AA contrast gate, how to add components/tokens.
+> - `system/CHANGELOG.md` — semver history (v1.0 → v1.5.0).
+> - `system/preview/` — one rendered card per component/foundation; `preview/a11y_contrast.html` computes live WCAG ratios (AA is the floor).
+> - `system/ui_kits/squad_app/` — reference Home + Games screens composed entirely from canonical classes.
+> - `system/assets/` — locked logos (mark, horizontal, stacked) + approved tints.
+> - `system/fonts/` — the self-hosted fonts the CSS references (Montserrat + Karla variable fonts, Material Symbols Outlined).
 
 ## Headline rules (60-second version)
 
@@ -43,15 +43,15 @@ Icons: **Material Symbols Outlined**, self-hosted, ligature markup — `<span cl
 
 ## Integration notes (the bridge)
 
-- **Delivery format:** SQUAD ships as **CSS custom properties + vanilla `.sq-*` classes**, _not_ Tailwind/shadcn. The planned stack is Tailwind + shadcn/ui, so the bridge must choose: **(a)** map tokens into the Tailwind theme (Tailwind v4 `@theme` can consume the CSS variables; `tokens.json` is the machine input) and re-express components as React components on those tokens, or **(b)** ship `colors_and_type.css` as-is and wrap `.sq-*` classes in thin React components. Pick one before building screens — never mix the two vocabularies. Whatever the choice, **preserve the role-token rule and the `data-theme="dark"` mechanism**.
-- **Fonts:** self-hosted — no Google Fonts `<link>`, no CDN. Wire `design/fonts/` through `next/font/local` (or copy to `public/fonts/` and keep the `@font-face` rules). Montserrat = `--font-sans`, Karla = `--font-body`.
+- **Delivery format:** SQUAD ships as **CSS custom properties + vanilla `.sq-*` classes**, _not_ Tailwind/shadcn. The app ships `colors_and_type.css` as is, wraps `.sq-*` classes in React components in `src/components/ui/`, and maps the role tokens into the Tailwind theme for layout. **Preserve the role-token rule and the `data-theme="dark"` mechanism**.
+- **Fonts:** self-hosted — no Google Fonts `<link>`, no CDN. Wire `system/fonts/` through `next/font/local` (or copy to `public/fonts/` and keep the `@font-face` rules). Montserrat = `--font-sans`, Karla = `--font-body`.
 - **Sport keys:** the CSS says `.sq-sport-soccer`; the product vocabulary and DB seed say `football`. Reconcile **once** in the bridge layer (a mapping or a class rename), not per screen.
-- **Assets:** logo PNGs live in `design/assets/`; copy what the app needs to `public/` at build time.
-- **Adherence:** `design/_adherence.oxlintrc.json` is the design project's lint config for component imports — a useful seed if we later add design-adherence linting to the app.
+- **Assets:** logo PNGs live in `system/assets/`; copy what the app needs to `public/` at build time.
+- **Adherence:** `system/_adherence.oxlintrc.json` is the design project's lint config for component imports — a useful seed if we later add design-adherence linting to the app.
 
 ## v1 scope vs the system (important)
 
-SQUAD designs a **superset** of v1. The kit and CSS carry vocabulary for **waitlists** (`.sq-badge.is-waiting`), payments glyphs, ratings, win/leaderboard patterns. **v1 uses only the subset product scope allows** (see `product.md` / `decisions.md`): no payments, waitlists, ratings, scores, teams, or live-match. A component existing in the system is **not** permission to ship that feature.
+SQUAD designs a **superset** of v1. The kit and CSS carry vocabulary for **waitlists** (`.sq-badge.is-waiting`), payments glyphs, ratings, win/leaderboard patterns. **v1 uses only the subset product scope allows** (see `scope.md` / `decisions.md`): no payments, waitlists, ratings, scores, teams, or live-match. A component existing in the system is **not** permission to ship that feature.
 
 - The v1 voice-avoid list (no "Pay / Checkout / Book now / Waitlist") still holds, even though the design system's general vocabulary permits them.
 

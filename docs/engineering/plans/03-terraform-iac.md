@@ -63,7 +63,7 @@ The committed `.terraform.lock.hcl` files (Task 1) pin exact provider versions f
 | `infra/terraform/env-contract.json`                                                    | Single source of truth for the app's env-var key set                               |
 | `infra/terraform/scripts/check-env-parity.mjs`                                         | Asserts the contract == app `.env.example` keys                                    |
 | `infra/terraform/README.md`                                                            | Terraform runbook (apply order, creds, state)                                      |
-| `docs/adr/0001-container-host-migration-path.md`                                       | ADR for the deferred compute seam                                                  |
+| `docs/engineering/adr/0001-container-host-migration-path.md`                                       | ADR for the deferred compute seam                                                  |
 | `.github/workflows/ci.yml`                                                             | Add `tf-check` + `parity` jobs (modify Plan 2's file)                              |
 | `.gitignore`                                                                           | Ignore Terraform state/`.terraform/`; keep lock files + non-secret tfvars (modify) |
 
@@ -637,7 +637,7 @@ git commit -m "feat(infra): add GitHub repo module (branch protection, env appro
 
 **Files:**
 
-- Create: `infra/terraform/modules/compute/variables.tf`, `infra/terraform/modules/compute/main.tf`, `infra/terraform/modules/compute/outputs.tf`, `infra/terraform/modules/compute/README.md`, `docs/adr/0001-container-host-migration-path.md`
+- Create: `infra/terraform/modules/compute/variables.tf`, `infra/terraform/modules/compute/main.tf`, `infra/terraform/modules/compute/outputs.tf`, `infra/terraform/modules/compute/README.md`, `docs/engineering/adr/0001-container-host-migration-path.md`
 
 - [ ] **Step 1: Create the empty seam module**
 
@@ -661,7 +661,7 @@ Create `infra/terraform/modules/compute/main.tf`:
 # container-host path (Cloud Run / ECS / Kubernetes) is implemented HERE behind
 # this module's interface, so adoption is additive — not a rewrite.
 #
-# See docs/adr/0001-container-host-migration-path.md.
+# See docs/engineering/adr/0001-container-host-migration-path.md.
 terraform {
   required_version = ">= 1.7"
 }
@@ -682,12 +682,12 @@ Create `infra/terraform/modules/compute/README.md`:
 
 No resources in v1. Hosting is Vercel (see `modules/app`). This module is the
 single place the future container-host (Cloud Run / ECS / K8s) is wired in.
-Rationale and migration path: `docs/adr/0001-container-host-migration-path.md`.
+Rationale and migration path: `docs/engineering/adr/0001-container-host-migration-path.md`.
 ```
 
 - [ ] **Step 2: Write the ADR**
 
-Create `docs/adr/0001-container-host-migration-path.md`:
+Create `docs/engineering/adr/0001-container-host-migration-path.md`:
 
 ```markdown
 # ADR 0001 — Container-host migration path (compute seam)
@@ -730,7 +730,7 @@ terraform fmt -check
 terraform init -backend=false
 terraform validate
 cd -
-test -f docs/adr/0001-container-host-migration-path.md && echo "adr-ok"
+test -f docs/engineering/adr/0001-container-host-migration-path.md && echo "adr-ok"
 ```
 
 Expected: `validate` succeeds; prints `adr-ok`.
@@ -738,7 +738,7 @@ Expected: `validate` succeeds; prints `adr-ok`.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add infra/terraform/modules/compute docs/adr
+git add infra/terraform/modules/compute docs/engineering/adr
 git commit -m "feat(infra): scaffold deferred compute seam module + ADR 0001"
 ```
 

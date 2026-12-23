@@ -4,7 +4,7 @@ type: design-spec
 status: draft-for-review
 date: 2026-05-29
 phase: Phase 1 implementation planning
-scope: Separate app repository (NOT this brainstorm vault)
+scope: This repository
 tags:
   - sport-app/output
   - sport-app/backend
@@ -13,13 +13,13 @@ tags:
 
 # Database Schema & Backend Design (v1)
 
-> **Provenance:** generated in the SQUAD brainstorm vault (`sport_app_brainstorm/output/2026-05-29-db-schema-and-backend-design.md`) and copied here as a handoff reference, with Obsidian wikilinks flattened to plain text. The vault remains the one-way source of truth — regenerate on change rather than editing this copy in place. Live ERD board: https://miro.com/app/board/uXjVHMLmYbQ=/
+> The data-layer design from 2026-05-29. The SQL in `migrations/` is the source of truth for the schema. Live ERD board: https://miro.com/app/board/uXjVHMLmYbQ=/
 
 ## 0. How to read this
 
 This is the **data-layer design** for the SQUAD multi-sport coordination MVP, derived directly from the Phase 1 PRD. It was produced _schema-first_: §1 restates the **already-decided** architecture as confirmed context (not re-opened), and §2–§6 are the new design work — the schema, indexing, authorization/RLS, and API surface that fall out of it.
 
-- **Scope boundary:** implemented in the **separate app repo**; this vault stays the product/research source of truth. Schema source of truth = SQL migrations (`migrations/`), per App Foundation — Portable Seams.
+- **Scope boundary:** implemented in this repository. Schema source of truth = SQL migrations (`migrations/`), per App Foundation — Portable Seams.
 - **Status:** draft for review. Field mandatory/optional rules and a few seams remain open (see §8).
 
 ## 1. Confirmed architecture context (not re-opened here)
@@ -394,7 +394,7 @@ Outside-in; infra layers reuse the foundation plan, data layers come from this d
 
 **Open / deferred (with seams):**
 
-- Mandatory-vs-optional field rules for venue listings (PRD open question) — validation, not structure. For games the founder answered on 2026-10-02: sport, title, start and capacity are required, the rest optional. The vault sync is still owed.
+- Mandatory-vs-optional field rules for venue listings (PRD open question) — validation, not structure. For games the founder answered on 2026-10-02: sport, title, start and capacity are required, the rest optional.
 - The invite/share **artifact** (token mechanism reserved via `games.share_token`; the artifact itself undefined).
 - Cross-surface account behavior (one identity holding both a client and venue profile) — structurally supported, UX deferred.
 - Capacity counter optimization (maintained count vs. live `count(*)`) — only if profiling demands it.

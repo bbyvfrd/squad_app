@@ -12,7 +12,7 @@
 
 ## Plan Series Context
 
-This is the **first plan derived from `docs/context/db-schema-and-backend-design.md`** (the backend-design series), and **Plan 05** in the `docs/plans/` sequence — it follows the 01–04 foundation series (skeleton, CI, IaC, deploy) which derived from a different design doc.
+This is the **first plan derived from `docs/engineering/db-schema-and-backend-design.md`** (the backend-design series), and **Plan 05** in the `docs/engineering/plans/` sequence — it follows the 01–04 foundation series (skeleton, CI, IaC, deploy) which derived from a different design doc.
 
 - **Plan 05 (this doc):** the **data layer** — schema, indexes, RLS, signup trigger, sports seed → spec §2, §3, §4, §5, and the §7 data-integrity layers.
 - **Plan 06 (next):** the **backend API + domain layer** — `lib/booking` write logic (create-game / request / approve / decline / cancel with capacity + state-machine rules) and the `/api/v1` REST handlers + Zod/OpenAPI contracts + route-group surface guards → spec §6.
@@ -944,7 +944,7 @@ Then append this section to the end of `README.md`:
 ```markdown
 ## Database schema
 
-The data model is the 8-table SQUAD schema from `docs/context/db-schema-and-backend-design.md`:
+The data model is the 8-table SQUAD schema from `docs/engineering/db-schema-and-backend-design.md`:
 `profiles` (+ `client_profiles`, `venue_owner_profiles`), `sports`, `venues` (+ `venue_sports`),
 `games`, and `participations`.
 

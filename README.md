@@ -7,7 +7,7 @@ Multi-sport recreational **sports coordination** app for Azerbaijan. SQUAD turns
 - **Two surfaces, one app:** `/` (player + organizer) and `/venue` (venue owner).
 - **8 sports** — football, basketball, tennis, volleyball, padel, running, gym/fitness, swimming. Azerbaijan-wide, English (v1).
 
-Full scope, personas, and domain model: [`docs/context/product.md`](docs/context/product.md).
+Full scope, personas, and domain model: [`docs/product/scope.md`](docs/product/scope.md).
 
 ## Prerequisites
 
@@ -93,27 +93,27 @@ Dockerfile                # multi-stage, non-root, standalone
 
 ## Stack
 
-Next.js 16 · TypeScript · Tailwind CSS + shadcn/ui · Supabase (Postgres + Auth) · Drizzle ORM · Vercel · GitHub Actions · Terraform (HCP state) · Vitest + Playwright.
+Next.js 16 · TypeScript · Tailwind CSS + the SQUAD design system · Supabase (Postgres + Auth) · Drizzle ORM · Vercel · GitHub Actions · Terraform (HCP state) · Vitest + Playwright.
 
-Architecture is **portable seams** — every vendor touchpoint sits behind an adapter implementing our own interface, so the managed stack can be swapped without a rewrite. `lib/config` is the only place `process.env` is read; `migrations/` is the schema source of truth (not the dashboard, not Terraform). See [`docs/context/architecture.md`](docs/context/architecture.md).
+Architecture is **portable seams** — every vendor touchpoint sits behind an adapter implementing our own interface, so the managed stack can be swapped without a rewrite. `lib/config` is the only place `process.env` is read; `migrations/` is the schema source of truth (not the dashboard, not Terraform). See [`docs/engineering/architecture.md`](docs/engineering/architecture.md).
 
 ## Design system
 
-**SQUAD** — dark-first cool slate, one brand color (SQUAD red `#EE4721`) used at most twice per screen, italic Inter Tight display, functional sport-state colors. Canonical files in [`docs/context/design/`](docs/context/design/) (`DESIGN.md` = tokens + spec, `design-system.html` = component reference). Summary + integration notes: [`docs/context/design-system.md`](docs/context/design-system.md).
+**SQUAD** v1.5.0: light by default with a dark theme, one terracotta accent (`#EE4721`), Montserrat and Karla. Start with [`docs/design/design-system.md`](docs/design/design-system.md). The full files are in [`docs/design/system/`](docs/design/system/).
 
 > The design system is a superset athletic-product system; v1 ships only the subset the product scope allows (no payments, scores, leaderboards, teams, or live-match). A component existing in the system is not permission to ship that feature.
 
 ## Working with this repo
 
-Read [`CLAUDE.md`](CLAUDE.md) first — it carries the stack, the seam rules, the conventions, the v1 scope guardrails, and the open questions that must not be decided here.
+Read [`CLAUDE.md`](CLAUDE.md) first — it carries the commands, the architecture and product rules, the v1 scope guardrails, and the open questions that must not be decided here. Area-specific rules are in `.claude/rules/`.
 
-## Source of truth & sync
+## Project knowledge
 
-Product, research, and decisions live upstream in a separate **brainstorm vault**; this repo consumes a distilled, read-only slice in `docs/context/`. Direction is **one-way**: change a decision in the vault, then refresh the affected `docs/context/` file. Don't make product or architecture decisions here.
+Product, research, ideas, brand, design and growth live in [`docs/`](docs/CONTEXT.md), next to the code. Decisions are in [`docs/product/decisions.md`](docs/product/decisions.md).
 
 ## Database schema
 
-The data model is the 8-table SQUAD schema from `docs/context/db-schema-and-backend-design.md`:
+The data model is the 8-table SQUAD schema from `docs/engineering/db-schema-and-backend-design.md`:
 `profiles` (+ `client_profiles`, `venue_owner_profiles`), `sports`, `venues` (+ `venue_sports`),
 `games`, and `participations`.
 

@@ -13,7 +13,7 @@ type Copy = {
   go: string;
 };
 
-// CONFIRM in design-handoff/core-loop/v1-shared.jsx. `subject` is the organizer for
+// CONFIRM in design/screens/core-loop/v1-shared.jsx. `subject` is the organizer for
 // cancelRequest and the removed player for remove.
 const COPY: Record<ConfirmKind, Copy> = {
   cancelRequest: {

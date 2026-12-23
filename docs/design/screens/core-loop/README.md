@@ -1,6 +1,6 @@
 # Core loop design handoff (Plan 09)
 
-Read only design source for Plan 09 (`docs/plans/09-core-loop.md`). Translate it to the app's stack; never import or render these files.
+Read only design source for Plan 09 (`docs/engineering/plans/09-core-loop.md`). Translate it to the app's stack; never import or render these files.
 
 ## Where the design lives
 
@@ -18,7 +18,7 @@ Read only design source for Plan 09 (`docs/plans/09-core-loop.md`). Translate it
 | `phone.jsx` | `MIcon` (Material Symbols wrapper) used by every screen | Byte copy |
 | `v1.css`, `screens-home.jsx`, `screens-games.jsx`, `screens-detail.jsx`, `screens-manage.jsx`, `screens-create.jsx`, `screens-mygames.jsx`, `screens-toasts.jsx`, `All Screens.html` | The core loop screens and their styles | Staged by Plan 09 Task 0 from the live project |
 
-Out of scope here: `screens-venues.jsx` / `venues.css` (a later plan), and the auth screens (already built from `docs/design-handoff/auth-screens/`).
+Out of scope here: `screens-venues.jsx` / `venues.css` (a later plan), and the auth screens (already built from `docs/design/screens/auth-screens/`).
 
 ## Artboard map (board number, component, state)
 

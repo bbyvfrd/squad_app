@@ -2,7 +2,7 @@ import { SkeletonCard } from "@/components/booking/skeleton-card";
 import { UrlSportChips } from "@/components/booking/url-sport-chips";
 import { Skeleton } from "@/components/ui/skeleton";
 
-// Port of the loading state and SkeletonCard (design-handoff/core-loop).
+// Port of the loading state and SkeletonCard (design/screens/core-loop).
 export default function Loading() {
   return (
     <div className="v1-scroll">

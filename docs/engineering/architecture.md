@@ -4,7 +4,7 @@ type: design-spec
 status: draft-for-review
 date: 2026-05-29
 phase: Phase 1 implementation planning
-scope: Separate app repository (NOT this brainstorm vault)
+scope: This repository
 tags:
   - sport-app/output
   - sport-app/foundation
@@ -15,12 +15,11 @@ tags:
 
 ## 1. Context & Goal
 
-This is the foundation / DevOps design for the **sport app's separate code repository**. It is a handoff artifact: this brainstorm vault stays the product/research source of truth, and this plan is implemented in the new app repo.
+This is the foundation / DevOps design for this repository. Product decisions live in [decisions.md](../product/decisions.md), which wins if the two disagree.
 
 - **Driver:** future-proof for scale/team. v1 ships on managed platforms, but the foundation must not require a rewrite when a team and real load arrive.
 - **Constraints (locked earlier):** solo founder + AI-assisted; optimize for fast/cheap validation; responsive web; one Next.js app with two route groups (`/app` client, `/venue` venue owner); Supabase + Vercel proposed as the managed platforms.
 - **Strategy:** _portable seams._ Build on managed infra now; place clean abstractions so a later move to containers/cloud-native is a migration measured in days, not a rewrite.
-- **Boundary:** this plans the separate app repo. Do **not** add app scaffolding to this brainstorm vault.
 
 This design deliberately **right-sizes** the original enterprise-grade request (blue-green/canary, container orchestration, multi-env IaC, secrets management). Most of that is delivered through managed-platform features now, with a documented upgrade path to the heavy version later. See §9 for what is intentionally deferred.
 
@@ -197,7 +196,7 @@ Explicitly **not** adopted now: Redis, Kafka, PostGIS/H3, Go services, microserv
 
 ## Related
 
-- Database Schema & Backend Design (`docs/context/db-schema-and-backend-design.md`) — the data-layer design (schema, indexing, RLS, API) that sits on this foundation
+- Database Schema & Backend Design (`docs/engineering/db-schema-and-backend-design.md`) — the data-layer design (schema, indexing, RLS, API) that sits on this foundation
 - Phase 1 MVP Build Spec
 - Decision Log
 - Non-Decisions
@@ -205,7 +204,7 @@ Explicitly **not** adopted now: Redis, Kafka, PostGIS/H3, Go services, microserv
 
 ## The design-system seam (Plan 06)
 
-The SQUAD design system (v1.5, `docs/context/design/`) enters the app through one
+The SQUAD design system (v1.5, `docs/design/system/`) enters the app through one
 seam: `scripts/sync-design-system.mjs` vendors the canonical CSS into
 `src/styles/squad/` (fonts re-wired through `next/font/local`; Material Symbols
 subsetted to `icon-inventory.txt`), `src/app/globals.css` maps role tokens into
@@ -218,7 +217,7 @@ tiers, status badges) reconciles in `src/lib/ui/mappings.ts` and nowhere else.
 
 The ten Direction-B "Warm Linen" auth/onboarding artboards are implemented as six
 routes under `app/(auth)/` (`/boot /welcome /signup /verify /intent /signin`),
-sourced from the Claude Design handoff (`docs/design-handoff/auth-screens/`).
+sourced from the Claude Design handoff (`docs/design/screens/auth-screens/`).
 
 Key architectural points:
 

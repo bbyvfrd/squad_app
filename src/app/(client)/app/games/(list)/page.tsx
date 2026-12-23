@@ -12,7 +12,7 @@ import { sportIcon, sportInSentence } from "@/lib/ui/mappings";
 
 export const dynamic = "force-dynamic";
 
-// Port of GamesScreen (design-handoff/core-loop/screens-games.jsx). This lives in the
+// Port of GamesScreen (design/screens/core-loop/screens-games.jsx). This lives in the
 // (list) group so loading.tsx and error.tsx cover the list only, not /app/games/[id].
 export default async function GamesPage({
   searchParams,

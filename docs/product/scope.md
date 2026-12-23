@@ -1,6 +1,6 @@
 # Product — Multi-Sport Coordination App (v1)
 
-> Reference, distilled from the brainstorm vault (Phase 1 PRD + MVP build spec). The vault is the source of truth — do not re-decide scope here.
+> The current v1 scope. The decisions behind it are in [decisions.md](decisions.md).
 
 ## What we're building
 
@@ -9,7 +9,7 @@ Recreational sports coordination for Azerbaijan. It replaces messy chat/call coo
 ## Core loop
 
 1. Sign up / log in.
-2. (Client) choose mode: player, organizer, or both.
+2. Optionally say how you will use SQUAD. This never limits what you can do.
 3. Organizer creates a game.
 4. Player browses, opens detail, requests a spot.
 5. Organizer approves/declines → **approved = confirmed** (no payment, no second confirmation).
@@ -30,7 +30,7 @@ Recreational sports coordination for Azerbaijan. It replaces messy chat/call coo
 | First UI language    | English                                                                         |
 | Sports               | football, basketball, tennis, volleyball, padel, running, gym/fitness, swimming |
 | Surfaces             | Client app (players + organizers); venue owner app (venue owners)               |
-| Client onboarding    | player, organizer, or both                                                      |
+| Client onboarding    | an optional "How will you use SQUAD?" question; anyone can organize and play      |
 | Venue owner role     | manage listings only                                                            |
 | Participation        | requests require organizer approval                                             |
 | Confirmation         | approval immediately confirms the spot (no extra step)                          |
@@ -41,7 +41,7 @@ Recreational sports coordination for Azerbaijan. It replaces messy chat/call coo
 - **Client app** (`/app`): signup/login · organizer dashboard · browse games · game detail · create game · request management · venue detail (read-only).
 - **Venue owner app** (`/venue`): signup/login · dashboard · create listing · edit listing · listing preview.
 
-## Domain model (product objects — authoritative schema: `db-schema-and-backend-design.md`)
+## Domain model (product objects — authoritative schema: `../engineering/db-schema-and-backend-design.md`)
 
 Identity is implemented as **split profiles** (`profiles` + optional `client_profiles` / `venue_owner_profiles`); the conceptual `User` below maps onto that. See the schema doc for tables, keys, indexing, and RLS.
 
@@ -66,7 +66,7 @@ Client app (player + organizer), venue owner app (listings only), organizer-firs
 
 ## Out of scope (v1)
 
-Payments/deposits/refunds/checkout · venue booking calendars or availability · maps · in-app chat · ratings/reviews/reputation · waitlists/replacement/penalties/fairness rules · admin panel · venue analytics · venue-owner game creation · tournaments/leagues/teams · native mobile.
+Payments/deposits/refunds/checkout · venue booking calendars or availability · maps · in-app chat · ratings/reviews/reputation · waitlists/replacement/penalties/fairness rules · admin panel · venue analytics · venue-owner game creation · tournaments/leagues/teams · native mobile (planned next, after the web app).
 
 ## Success criteria
 

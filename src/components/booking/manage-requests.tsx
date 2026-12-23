@@ -27,7 +27,7 @@ const DONE = {
 
 type Action = keyof typeof DONE;
 
-// Port of ManageRequests (design-handoff/core-loop/screens-manage.jsx): the organizer
+// Port of ManageRequests (design/screens/core-loop/screens-manage.jsx): the organizer
 // decides on requests and removes players. Read only once cancelled or started.
 export function ManageRequests({
   game,

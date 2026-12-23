@@ -19,10 +19,10 @@ This is **Plan 06** — the first plan of the product-build series, derived from
 ## Boundary & Prerequisites
 
 - **Runs in the `squad_app` repo** (not the vault), on a feature branch, merged via PR (main requires PRs + green checks).
-- **PR #16 (design-system v1.5 sync) must be merged first** — this plan reads `docs/context/design/`. Task 0 verifies.
+- **PR #16 (design-system v1.5 sync) must be merged first** — this plan reads `docs/design/system/`. Task 0 verifies.
 - Required local tooling: **Node 24+**, **pnpm**, **git**, **Python 3 + fonttools + Brotli** (font prep only: `python3 -m pip install fonttools brotli`), network access once (icon subset download).
 - **Standing directive:** verify any library API you're unsure of with the Context7 MCP at execution time. The load-bearing shapes used below (Tailwind v4 `@theme inline` / `@custom-variant`, `next/font/local` variable-font ranges, next-themes `attribute="data-theme"`) were Context7-verified on 2026-06-12.
-- Read before starting: `docs/context/design-system.md` (60-second rules, status mapping) and `docs/context/design/CONTRIBUTING.md` (role-token rule).
+- Read before starting: `docs/design/design-system.md` (60-second rules, status mapping) and `docs/design/system/CONTRIBUTING.md` (role-token rule).
 
 ## File Structure (created/modified by this plan)
 
@@ -51,11 +51,11 @@ This is **Plan 06** — the first plan of the product-build series, derived from
 | `e2e/smoke.spec.ts` | Updated client-surface assertion (proof page replaces stub text) |
 | `.github/workflows/ci.yml` | `Design rules` step in the `lint` job |
 | `.prettierignore` | Excludes the vendored CSS |
-| `CLAUDE.md`, `docs/context/architecture.md` | Conventions: vocabulary law, `sq-` containment, upgrade procedure |
+| `CLAUDE.md`, `docs/engineering/architecture.md` | Conventions: vocabulary law, `sq-` containment, upgrade procedure |
 
 **Canonical names used across tasks (do not rename):** `stripFontFaces`, `montserrat`, `karla`, `materialSymbols`, `cn`, `ICON_NAMES`, `IconName`, `SPORT_UI`, `SportKey`, `SKILL_UI`, `PARTICIPATION_BADGE`, `GAME_BADGE`, `Icon`, `Button`, `Badge`, `StatusBadge`, `Dot`, `Card`, `Alert`, `Skeleton`, `Text`, `SkillTag`, `Chip`, `SportChip`, `Spots`, `AvatarStack`, `Field`, `Input`, `InputRow`, `Textarea`, `Select`, `Checkbox`, `Radio`, `Switch`, `Segmented`, `Stepper`, `Sheet`, `toast`, `Toaster`, `Tabbar`, `Topbar`, `IconButton`, `ThemeToggle`, `ThemeProvider`.
 
-**Markup is canon:** when a component's inner structure is unclear, extract it from the rendered reference — `docs/context/design/preview/components_*.html` and `docs/context/design/ui_kits/squad_app/*.jsx` — never invent structure. The classes used in every task below were extracted from those files on 2026-06-12.
+**Markup is canon:** when a component's inner structure is unclear, extract it from the rendered reference — `docs/design/system/preview/components_*.html` and `docs/design/system/ui_kits/squad_app/*.jsx` — never invent structure. The classes used in every task below were extracted from those files on 2026-06-12.
 
 ---
 
@@ -67,8 +67,8 @@ This is **Plan 06** — the first plan of the product-build series, derived from
 
 ```bash
 cd ../squad_app && git checkout main && git pull
-test -f docs/context/design/colors_and_type.css && echo DESIGN-OK
-test -f docs/context/design/fonts/MaterialSymbolsOutlined.woff2 && echo FONTS-OK
+test -f docs/design/system/colors_and_type.css && echo DESIGN-OK
+test -f docs/design/system/fonts/MaterialSymbolsOutlined.woff2 && echo FONTS-OK
 node -v && pnpm -v && python3 -m pip show fonttools brotli | grep -E "^Name" || python3 -m pip install fonttools brotli
 ```
 
@@ -120,14 +120,14 @@ Expected: FAIL (module not found).
 
 ```js
 // scripts/sync-design-system.mjs
-// Vendors the SQUAD design system into the app. Source of truth: docs/context/design/.
+// Vendors the SQUAD design system into the app. Source of truth: docs/design/system/.
 // Usage: node scripts/sync-design-system.mjs [--icons]
 //   (no flag)  copy colors_and_type.css (with @font-face stripped) + write VERSION
 //   --icons    additionally download the subsetted Material Symbols font (network)
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const SRC = "docs/context/design";
+const SRC = "docs/design/system";
 const OUT = "src/styles/squad";
 
 export function stripFontFaces(css) {
@@ -248,7 +248,7 @@ Save as `src/styles/squad/icon-inventory.txt`. **Workflow rule (document in Task
 
 ```bash
 for f in Montserrat-VariableFont_wght Montserrat-Italic-VariableFont_wght Karla-VariableFont_wght Karla-Italic-VariableFont_wght; do
-  python3 -m fontTools.subset "docs/context/design/fonts/$f.ttf" \
+  python3 -m fontTools.subset "docs/design/system/fonts/$f.ttf" \
     --output-file="src/styles/squad/fonts/$f.woff2" --flavor=woff2 \
     --unicodes="U+0000-02AF,U+2000-206F,U+20A0-20CF,U+2100-214F" \
     --layout-features='*'
@@ -262,7 +262,7 @@ Expected: four `.woff2` files, each well under its source TTF size (roughly 100�
 
 Run: `pnpm sync:design --icons`
 Expected: `icon subset: 30 icons, <100 KB`. (The css2 `icon_names` endpoint performs correct ligature-closure subsetting server-side — local pyftsubset cannot, because retaining a–z retains every icon ligature.)
-**Offline fallback (only if the download fails):** `cp docs/context/design/fonts/MaterialSymbolsOutlined.woff2 src/styles/squad/fonts/material-symbols-subset.woff2` and file a follow-up to re-subset before any deploy — never ship 3.9 MB silently.
+**Offline fallback (only if the download fails):** `cp docs/design/system/fonts/MaterialSymbolsOutlined.woff2 src/styles/squad/fonts/material-symbols-subset.woff2` and file a follow-up to re-subset before any deploy — never ship 3.9 MB silently.
 
 - [ ] **Step 4: Commit**
 
@@ -610,7 +610,7 @@ export const SKILL_UI: Record<SkillLevel, string> = {
 
 type BadgeSpec = { className: string; label: string };
 
-// participation_status → .sq-badge variant. Copy per docs/context/design-system.md:
+// participation_status → .sq-badge variant. Copy per docs/design/design-system.md:
 // requested uses the warning-wash class but NEVER the word "Waitlist" (out of v1 scope).
 export type ParticipationStatus = "requested" | "approved" | "declined" | "cancelled";
 export const PARTICIPATION_BADGE: Record<ParticipationStatus, BadgeSpec> = {
@@ -900,7 +900,7 @@ export function Alert({ variant, title, children, className }: { variant: "succe
 }
 ```
 
-> The `.sq-alert` inner markup above (`.sq-alert-ic` chip) — verify against `docs/context/design/preview/colors_status.html` while implementing (`grep -A4 'sq-alert' docs/context/design/preview/colors_status.html`) and match it exactly; adjust the wrapper spans to the preview, keeping the component's props unchanged.
+> The `.sq-alert` inner markup above (`.sq-alert-ic` chip) — verify against `docs/design/system/preview/colors_status.html` while implementing (`grep -A4 'sq-alert' docs/design/system/preview/colors_status.html`) and match it exactly; adjust the wrapper spans to the preview, keeping the component's props unchanged.
 
 ```tsx
 // src/components/ui/skeleton.tsx
@@ -1254,7 +1254,7 @@ export function Switch({ label, className, ...rest }: React.InputHTMLAttributes<
 }
 ```
 
-> `Radio`'s inner span: confirm the exact element/class against `preview/components_choice.html` (`grep -A2 'sq-choice' docs/context/design/preview/components_choice.html`) and match it; keep the props as written.
+> `Radio`'s inner span: confirm the exact element/class against `preview/components_choice.html` (`grep -A2 'sq-choice' docs/design/system/preview/components_choice.html`) and match it; keep the props as written.
 
 - [ ] **Step 3: Run — expect PASS** — `pnpm vitest run src/components/ui && pnpm typecheck`
 
@@ -1730,7 +1730,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 - [ ] **Step 2: Copy the logo asset**
 
 ```bash
-cp docs/context/design/assets/squad_logo_horizontal.png public/squad_logo_horizontal.png
+cp docs/design/system/assets/squad_logo_horizontal.png public/squad_logo_horizontal.png
 ```
 
 - [ ] **Step 3: Venue shell**
@@ -1952,22 +1952,22 @@ git commit -m "feat(design): CI gates — sq-* containment, theme no-flash + bot
 ### Task 17: Conventions docs + PR
 
 **Files:**
-- Modify: `CLAUDE.md`, `docs/context/architecture.md`
+- Modify: `CLAUDE.md`, `docs/engineering/architecture.md`
 
 - [ ] **Step 1: Add the conventions to `CLAUDE.md`** — in the `## Conventions` section, append:
 
 ```markdown
 - **The vocabulary law (design system).** Canonical `.sq-*` looks are consumed ONLY by importing from `src/components/ui/` — screen code never hand-writes `sq-*` class strings; class derivation lives only in `src/components/ui/` + `src/lib/ui/mappings.ts` (`pnpm check:design` gates this in CI). Token-mapped Tailwind utilities (`bg-surface`, `p-s2`, `rounded-card`, …) are for layout and bespoke surfaces; raw ramps (`--terra-*`/`--steel-*`/`--linen-*`) are deliberately not exposed as utilities.
-- **Design-system upgrades are a file swap.** `src/styles/squad/` is generated — never hand-edit. To upgrade: re-run `pnpm sync:design` (and `--icons` if the inventory changed), read `docs/context/design/CHANGELOG.md`, run the theme E2E. Version pin: `src/styles/squad/VERSION`.
+- **Design-system upgrades are a file swap.** `src/styles/squad/` is generated — never hand-edit. To upgrade: re-run `pnpm sync:design` (and `--icons` if the inventory changed), read `docs/design/system/CHANGELOG.md`, run the theme E2E. Version pin: `src/styles/squad/VERSION`.
 - **New icon = two steps.** Add the ligature name to `src/styles/squad/icon-inventory.txt` AND `src/lib/ui/icon-names.ts` (parity-tested), then `pnpm sync:design --icons`.
 ```
 
-- [ ] **Step 2: Note the bridge in `docs/context/architecture.md`** — append under the seams discussion:
+- [ ] **Step 2: Note the bridge in `docs/engineering/architecture.md`** — append under the seams discussion:
 
 ```markdown
 ## The design-system seam (Plan 06)
 
-The SQUAD design system (v1.5, `docs/context/design/`) enters the app through one
+The SQUAD design system (v1.5, `docs/design/system/`) enters the app through one
 seam: `scripts/sync-design-system.mjs` vendors the canonical CSS into
 `src/styles/squad/` (fonts re-wired through `next/font/local`; Material Symbols
 subsetted to `icon-inventory.txt`), `src/app/globals.css` maps role tokens into
@@ -1985,10 +1985,10 @@ Expected: everything green. (Run `pnpm format` first if Prettier complains about
 - [ ] **Step 4: Commit + PR**
 
 ```bash
-git add CLAUDE.md docs/context/architecture.md
+git add CLAUDE.md docs/engineering/architecture.md
 git commit -m "docs: design-system conventions — vocabulary law, upgrade procedure, icon workflow"
 git push -u origin feat/design-system-foundation
-gh pr create --title "Plan 06: design-system foundation (SQUAD v1.5 bridge)" --body "Implements docs/plans/06-design-system-foundation.md (spec: vault output/2026-06-12-design-system-foundation-spec.md). Vendored v1.5 CSS + woff2/subset fonts + Tailwind @theme inline bridge + data-theme dark + typed component layer + shells + proof page. New CI gates: check:design containment, theme no-flash, axe. Screenshots: test-results/proof-{light,dark}.png.
+gh pr create --title "Plan 06: design-system foundation (SQUAD v1.5 bridge)" --body "Implements docs/engineering/plans/06-design-system-foundation.md (spec: vault output/2026-06-12-design-system-foundation-spec.md). Vendored v1.5 CSS + woff2/subset fonts + Tailwind @theme inline bridge + data-theme dark + typed component layer + shells + proof page. New CI gates: check:design containment, theme no-flash, axe. Screenshots: test-results/proof-{light,dark}.png.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)"
 ```

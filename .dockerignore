@@ -4,3 +4,8 @@ node_modules
 .env*.local
 supabase
 *.md
+docs/sources
+docs/research
+docs/ideas
+docs/growth
+docs/brand

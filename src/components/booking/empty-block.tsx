@@ -1,7 +1,7 @@
 import { Icon } from "@/components/ui/icon";
 import type { IconName } from "@/lib/ui/icon-names";
 
-// Port of EmptyBlock (design-handoff/core-loop/v1-shared.jsx). The title is an h2:
+// Port of EmptyBlock (design/screens/core-loop/v1-shared.jsx). The title is an h2:
 // it sits directly under a screen's h1.
 export function EmptyBlock({
   icon,

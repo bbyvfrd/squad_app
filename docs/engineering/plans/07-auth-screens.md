@@ -30,7 +30,7 @@ This is **Plan 07** — the first _screen_ plan, composed on top of the Plan 06 
 
 ## Design source (staged, read-only — the spec)
 
-`docs/design-handoff/auth-screens/` (copied from the handoff bundle):
+`docs/design/screens/auth-screens/` (copied from the handoff bundle):
 - `screens-b.jsx` — the 10 screen components (`B_Boot`, `B_Onb1..3`, `B_SignUp`, `B_SignUpPhone`, `B_OTP`, `B_Intent`, `B_LogIn`, `B_Phone`). **Authoritative for layout, structure, copy.**
 - `auth.css` — the `au-*` / `onb-*` / `role-*` / `chip-*` / `method-*` / `otp-*` / `boot-*` styles. **Authoritative for visual styling.** Port the **light** rules only; skip the phone-frame (`.ph-*`) and dark (`.au-field-dark`, `*-dark`) blocks.
 - `phone.jsx` — `MIcon` + `IconXxx` wrappers (Material names + weights), `Field` primitive, `GoogleG`/`AppleMark` brand SVGs, and the (to-be-dropped) `PhoneFrame`.
@@ -64,7 +64,7 @@ The email/phone artboards are one screen with a method toggle; the 3 onboarding 
 | `src/components/auth/*.tsx` (+ `*.test.tsx`) | Shared primitives: `AuField`, `AuButton`/`SocialButton`, `MethodTabs`, `Pager`, `BackButton`, `Divider`, `SocialRow` (+ `GoogleMark`/`AppleMark`), `PhoneField`, `OtpInput`, `IntentChip`/`ChipGroup`, `VendorLaunch`, `RememberToggle`, `AuthScreen` (shared padded layout) |
 | `src/app/(auth)/{boot,welcome,signup,verify,intent,signin}/page.tsx` | The six routes |
 | `e2e/auth.spec.ts` | Smoke (routes render, method toggle) + axe on key screens (both are light) |
-| `CLAUDE.md`, `docs/context/architecture.md` | Note the `(auth)` group, the icon-add workflow already used, and the auth-is-light-only rule |
+| `CLAUDE.md`, `docs/engineering/architecture.md` | Note the `(auth)` group, the icon-add workflow already used, and the auth-is-light-only rule |
 
 **Canonical names (do not rename):** `AuField`, `AuButton`, `SocialButton`, `MethodTabs`, `Pager`, `BackButton`, `Divider`, `SocialRow`, `GoogleMark`, `AppleMark`, `PhoneField`, `OtpInput`, `IntentChip`, `ChipGroup`, `VendorLaunch`, `RememberToggle`, `AuthScreen`.
 
@@ -83,7 +83,7 @@ The email/phone artboards are one screen with a method toggle; the 3 onboarding 
 
 ### Task 0: Branch + preflight
 
-**Files:** none (verification); the design spec is already staged under `docs/design-handoff/`.
+**Files:** none (verification); the design spec is already staged under `docs/design/screens/`.
 
 - [ ] **Step 1: Confirm branch + Plan 06 foundation present**
 
@@ -91,7 +91,7 @@ The email/phone artboards are one screen with a method toggle; the 3 onboarding 
 git branch --show-current            # → feat/auth-screens
 git log -1 --oneline main            # → Plan 06 (#18) on main
 test -f src/components/ui/icon.tsx && test -f src/styles/squad/colors_and_type.css && echo FOUNDATION-OK
-test -f docs/design-handoff/auth-screens/screens-b.jsx && echo SPEC-OK
+test -f docs/design/screens/auth-screens/screens-b.jsx && echo SPEC-OK
 ```
 
 Expected: `FOUNDATION-OK`, `SPEC-OK`.
@@ -107,7 +107,7 @@ Expected: all green (33 ui files present; 37 tests pass).
 - [ ] **Step 3: Commit the staged design reference**
 
 ```bash
-git add docs/design-handoff
+git add docs/design/screens
 git commit -m "docs(design): stage auth-screens handoff reference (spec for Plan 07)"
 ```
 
@@ -171,13 +171,13 @@ git commit -m "feat(design): extend icon subset with 9 auth-screen Material icon
 
 ```bash
 mkdir -p public/auth
-cp docs/design-handoff/auth-screens/assets/{clay_map,logo_stacked,mark_jet}.png public/auth/
+cp docs/design/screens/auth-screens/assets/{clay_map,logo_stacked,mark_jet}.png public/auth/
 ls -la public/auth/   # → clay_map.png (≈549K), logo_stacked.png (≈389K), mark_jet.png (≈165K)
 ```
 
 (Note for the Deferred list: these PNGs are unoptimized exports — `mark_jet.png` is 165 KB for a 30 px mark. Fine for this pass; optimize later.)
 
-- [ ] **Step 2: Create `src/app/(auth)/auth.css`** — port the **light** blocks from `docs/design-handoff/auth-screens/auth.css` verbatim: `.au-kicker/.au-eyebrow`, `.au-field-label/.au-input-row/.au-input-fake/.au-input-icon`, the `.au-field-light` block, `.au-placeholder`, `.au-caret` + `@keyframes au-blink`, `.au-btn/.au-btn-primary(.is-clay)/.au-btn-social(.au-btn-social-light)`, `.au-link/.au-foot(.au-foot-light)/.au-divider(.au-divider-light)`, `.au-icon-btn(.au-icon-btn-light)`, `.au-legal-light`, `.au-pager(.au-pager-light)`, `.au-toggle`, the `.boot-*` (keep `.boot-mat`, `.boot-clay`, `boot-rise/breathe`; drop the grid/sweep variants the final boot doesn't use), `.onb-*` (visual, hero, chip, center, tag, ph-flag) + clay keyframes, `.au-next(.is-clay)`, `.role-vendor` + children, `.chip*` group, `.au-phone-cc`, `.otp-*`, `.method-*`. **Skip** every `.ph-*`, `.au-field-dark`, `*-dark` rule, and the unused `.role-card`/`.role-list` block (the intent screen uses chips, not role cards). Prefix the file with a header comment noting it's a light-only port of the handoff and references `docs/design-handoff/auth-screens/auth.css`.
+- [ ] **Step 2: Create `src/app/(auth)/auth.css`** — port the **light** blocks from `docs/design/screens/auth-screens/auth.css` verbatim: `.au-kicker/.au-eyebrow`, `.au-field-label/.au-input-row/.au-input-fake/.au-input-icon`, the `.au-field-light` block, `.au-placeholder`, `.au-caret` + `@keyframes au-blink`, `.au-btn/.au-btn-primary(.is-clay)/.au-btn-social(.au-btn-social-light)`, `.au-link/.au-foot(.au-foot-light)/.au-divider(.au-divider-light)`, `.au-icon-btn(.au-icon-btn-light)`, `.au-legal-light`, `.au-pager(.au-pager-light)`, `.au-toggle`, the `.boot-*` (keep `.boot-mat`, `.boot-clay`, `boot-rise/breathe`; drop the grid/sweep variants the final boot doesn't use), `.onb-*` (visual, hero, chip, center, tag, ph-flag) + clay keyframes, `.au-next(.is-clay)`, `.role-vendor` + children, `.chip*` group, `.au-phone-cc`, `.otp-*`, `.method-*`. **Skip** every `.ph-*`, `.au-field-dark`, `*-dark` rule, and the unused `.role-card`/`.role-list` block (the intent screen uses chips, not role cards). Prefix the file with a header comment noting it's a light-only port of the handoff and references `docs/design/screens/auth-screens/auth.css`.
 
 - [ ] **Step 3: Create `src/app/(auth)/layout.tsx`** — the auth shell. Server component; imports the stylesheet; centers a mobile-width column on a warm-linen surface; re-asserts light role tokens so the screens never flip under app dark mode:
 
@@ -383,19 +383,19 @@ git commit -m "test(auth): e2e smoke + axe gate for auth screens (+ contrast fix
 
 ### Task 10: Docs + PR
 
-**Files:** Modify `CLAUDE.md`, `docs/context/architecture.md`
+**Files:** Modify `CLAUDE.md`, `docs/engineering/architecture.md`
 
 - [ ] **Step 1: `CLAUDE.md`** — under Conventions, note: "Auth/first-run screens live in `app/(auth)/` (light-only Direction B), composed from `src/components/auth/` on the SQUAD tokens; they are UI-only (not wired to Supabase yet). Adding an auth icon follows the same two-step icon workflow." Under the route-group description, add `/boot /welcome /signup /verify /intent /signin`.
 
-- [ ] **Step 2: `docs/context/architecture.md`** — append a short "Auth screens (Plan 07)" note: handoff-sourced, light-only via `.auth-root` token re-assertion, no phone-frame, Material-icon ligatures, real client interactions, deferred auth wiring.
+- [ ] **Step 2: `docs/engineering/architecture.md`** — append a short "Auth screens (Plan 07)" note: handoff-sourced, light-only via `.auth-root` token re-assertion, no phone-frame, Material-icon ligatures, real client interactions, deferred auth wiring.
 
 - [ ] **Step 3: Commit + push + PR**
 
 ```bash
-git add CLAUDE.md docs/context/architecture.md
+git add CLAUDE.md docs/engineering/architecture.md
 git commit -m "docs: auth-screens conventions (Plan 07)"
 git push -u origin feat/auth-screens
-gh pr create --title "Plan 07: auth & first-run screens (UI)" --body "Implements docs/plans/07-auth-screens.md from the Claude Design handoff. 10 Direction-B screens across 6 routes under app/(auth)/, UI-only (no Supabase wiring). Light-only; Material-icon ligatures; +9 icons in the subset. CI: format/lint/typecheck/check:design/test/build + auth e2e (smoke + axe). 🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+gh pr create --title "Plan 07: auth & first-run screens (UI)" --body "Implements docs/engineering/plans/07-auth-screens.md from the Claude Design handoff. 10 Direction-B screens across 6 routes under app/(auth)/, UI-only (no Supabase wiring). Light-only; Material-icon ligatures; +9 icons in the subset. CI: format/lint/typecheck/check:design/test/build + auth e2e (smoke + axe). 🤖 Generated with [Claude Code](https://claude.com/claude-code)"
 ```
 
 ---

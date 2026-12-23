@@ -1,10 +1,10 @@
 # Core Loop Design (Plan 09)
 
 **Status:** Approved for planning, 2026-10-05
-**Implements:** the product core loop (`docs/context/product.md`): create game, discover, request a spot, approve or decline, approval confirms the spot.
-**Plan:** `docs/plans/09-core-loop.md`
-**Design source:** Claude Design project "Mobile screens SQUAD" (`229378e4-bae8-4173-b6d9-6196c29d342b`), staged at `docs/design-handoff/core-loop/` (see its README for the artboard map and agreed deviations).
-**Authoritative schema:** `docs/context/db-schema-and-backend-design.md` (this spec adds one column and one enum).
+**Implements:** the product core loop (`docs/product/scope.md`): create game, discover, request a spot, approve or decline, approval confirms the spot.
+**Plan:** `docs/engineering/plans/09-core-loop.md`
+**Design source:** Claude Design project "Mobile screens SQUAD" (`229378e4-bae8-4173-b6d9-6196c29d342b`), staged at `docs/design/screens/core-loop/` (see its README for the artboard map and agreed deviations).
+**Authoritative schema:** `docs/engineering/db-schema-and-backend-design.md` (this spec adds one column and one enum).
 
 ## 1. Scope
 
@@ -178,4 +178,4 @@ Pages are server components that call `lib/booking` read functions with the sess
 
 ## 11. Vault sync owed
 
-Record in the brainstorm vault, then re-sync `docs/context/`: D8 (required fields), D9 (organizer takes a spot), D4 and D5 (removal is final), D10 (skippable level prompt, no note on requests). Also decided during the build: `Idempotency-Key` semantics on create (§5); Playing on Home lists only requested and approved (§9).
+Closed 2026-12-23: decisions now live in `docs/product/decisions.md`. The list was: D8 (required fields), D9 (organizer takes a spot), D4 and D5 (removal is final), D10 (skippable level prompt, no note on requests). Also decided during the build: `Idempotency-Key` semantics on create (§5); Playing on Home lists only requested and approved (§9).

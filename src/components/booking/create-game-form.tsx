@@ -79,7 +79,7 @@ function check(v: {
   return errors;
 }
 
-// Port of CreateGame (design-handoff/core-loop/screens-create.jsx). The fields use the
+// Port of CreateGame (design/screens/core-loop/screens-create.jsx). The fields use the
 // ported v1 form look (core-loop.css .v1-field/.v1-label/.v1-input), not Field + Input,
 // whose focus ring is terracotta: the submit is the one spike on this screen.
 export function CreateGameForm() {

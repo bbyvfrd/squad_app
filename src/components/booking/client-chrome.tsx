@@ -5,7 +5,7 @@ import { cn } from "@/lib/ui/cn";
 import { Tabbar, type TabItem } from "@/components/ui/tabbar";
 import { Toaster } from "@/components/ui/toast";
 
-// The two tab shell (design-handoff/core-loop/v1-shared.jsx AppFrame). Only the tab
+// The two tab shell (design/screens/core-loop/v1-shared.jsx AppFrame). Only the tab
 // roots show the tab bar; pushed screens (detail, create, manage) navigate back
 // through their own top bar.
 const TABS: TabItem[] = [

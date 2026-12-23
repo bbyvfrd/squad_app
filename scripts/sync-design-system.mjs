@@ -1,12 +1,12 @@
 // scripts/sync-design-system.mjs
-// Vendors the SQUAD design system into the app. Source of truth: docs/context/design/.
+// Vendors the SQUAD design system into the app. Source of truth: docs/design/system/.
 // Usage: node scripts/sync-design-system.mjs [--icons]
 //   (no flag)  copy colors_and_type.css (with @font-face stripped) + write VERSION
 //   --icons    additionally download the subsetted Material Symbols font (network)
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const SRC = "docs/context/design";
+const SRC = "docs/design/system";
 const OUT = "src/styles/squad";
 
 export function stripFontFaces(css) {
