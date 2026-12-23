@@ -1,6 +1,8 @@
 // e2e/helpers/booking.ts
 import {
   expect,
+  request,
+  test,
   type Browser,
   type BrowserContext,
   type Locator,
@@ -8,8 +10,25 @@ import {
 } from "@playwright/test";
 import { authenticate } from "./auth";
 
-// Runs `body` with `count` new users, each on a page in its own context, and closes
-// the contexts whatever happens.
+// The users whose games are not cancelled yet: the Cookie header of each. A worker runs
+// one test at a time, so these are the current test's.
+const sessions = new Set<string>();
+
+// For test.afterEach. A test that times out abandons withUsers before its cleanup is done,
+// and a hook is still awaited then.
+export async function cancelLeftoverGames() {
+  const baseURL = test.info().project.use.baseURL;
+  await Promise.all(
+    [...sessions].map(async (cookie) => {
+      await cancelHostedGames(cookie, baseURL);
+      sessions.delete(cookie);
+    }),
+  );
+}
+
+// Runs `body` with `count` new users, each on a page in its own context. Whatever
+// happens, the games they still host are cancelled (a deployed list is shared between
+// runs) and the contexts are closed.
 export async function withUsers(
   browser: Browser,
   baseURL: string | undefined,
@@ -18,18 +37,49 @@ export async function withUsers(
   names: string[] = [],
 ) {
   const contexts: BrowserContext[] = [];
+  const pages: Page[] = [];
   try {
-    const pages: Page[] = [];
     while (pages.length < count) {
       const context = await browser.newContext({ baseURL, reducedMotion: "reduce" });
       contexts.push(context);
+      // a step that hangs fails here, before the test's own timeout, so cleanup still runs
+      context.setDefaultTimeout(20_000);
       const page = await context.newPage();
       await authenticate(page, baseURL, names[pages.length]);
+      sessions.add((await context.cookies()).map((c) => `${c.name}=${c.value}`).join("; "));
       pages.push(page);
     }
     await body(...pages);
   } finally {
-    await Promise.all(contexts.map((c) => c.close()));
+    await cancelLeftoverGames();
+    // closing what a timeout already closed must not replace the test's error
+    await Promise.all(contexts.map((c) => c.close().catch(() => {})));
+  }
+}
+
+// Best effort: it must neither fail a test that passed nor replace the error of one that
+// failed.
+async function cancelHostedGames(cookie: string, baseURL: string | undefined) {
+  const origin = new URL(baseURL ?? "http://127.0.0.1:3000").origin;
+  try {
+    const api = await request.newContext({
+      baseURL: origin,
+      timeout: 10_000,
+      // sent by hand: the session cookie is Secure, and a jar would not send it over http
+      extraHTTPHeaders: { cookie, origin, "x-squad-csrf": "1" },
+    });
+    try {
+      const res = await api.get("/api/v1/me/games?role=hosting&when=upcoming");
+      const { items } = (await res.json()) as { items: { id: string; status: string }[] };
+      for (const game of items.filter((g) => g.status !== "cancelled")) {
+        const done = await api.patch(`/api/v1/games/${game.id}`, { data: { action: "cancel" } });
+        if (!done.ok()) console.warn(`e2e cleanup: ${game.id} not cancelled, ${done.status()}`);
+      }
+    } finally {
+      await api.dispose();
+    }
+  } catch (error) {
+    console.warn(`e2e cleanup: games not cancelled (${String(error).split("\n")[0]})`);
   }
 }
 
