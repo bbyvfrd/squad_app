@@ -449,3 +449,77 @@ describe("confirm sheets", () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 });
+
+// Holds the old state until the refresh lands, then shows the new one.
+function RefreshTo({ before, after }: { before: GameDetail; after: GameDetail }) {
+  const [data, setData] = useState<Promise<GameDetail> | null>(null);
+  router.refresh.mockImplementation(() =>
+    setData(new Promise((resolve) => (landRefresh = () => resolve(after)))),
+  );
+  return (
+    <Suspense>
+      <Arrived data={data} before={before} />
+    </Suspense>
+  );
+}
+function Arrived({ data, before }: { data: Promise<GameDetail> | null; before: GameDetail }) {
+  return <DetailView game={data ? use(data) : before} />;
+}
+
+describe("focus after a write", () => {
+  const as = (over: Partial<Viewer>) => game({ viewer: viewer(over) });
+  const organizing = viewer({ role: "organizer", status: "approved" });
+  const full = game({ status: "full", spotsLeft: 0, confirmedCount: 14 });
+  const action = () => document.querySelector<HTMLElement>(".v1-action")!;
+  async function press(name: string | RegExp, find = screen.getByRole) {
+    const el = find("button", { name });
+    el.focus();
+    await act(async () => fireEvent.click(el));
+  }
+  async function landsOnAction(text: string) {
+    await act(async () => landRefresh());
+    expect(action()).toHaveFocus();
+    expect(action()).toHaveTextContent(text);
+  }
+
+  it.each([
+    [
+      "Cancel request",
+      as({ status: "requested" }),
+      as({ status: "cancelled", cancelledBy: "player" }),
+      "You cancelled your request.",
+    ],
+    [
+      "Leave game",
+      as({ status: "approved" }),
+      as({ status: "cancelled", cancelledBy: "player" }),
+      "You cancelled your request.",
+    ],
+    [
+      "Cancel game",
+      game({ viewer: organizing }),
+      game({ viewer: organizing, status: "cancelled" }),
+      "You cancelled this game",
+    ],
+  ])("lands on the new status after %s", async (name, before, after, text) => {
+    render(<RefreshTo before={before} after={after} />);
+    await press(name);
+    await press(name, within(screen.getByRole("dialog")).getByRole);
+    await landsOnAction(text);
+  });
+  it.each([
+    ["a sent request", null, as({ status: "requested" }), "Waiting for"],
+    [
+      "a refused request",
+      new BookingClientError("GAME_FULL", 409, "This game is full."),
+      full,
+      "This game is full",
+    ],
+  ])("lands on the new status after %s", async (_, error, after, text) => {
+    if (error) vi.mocked(bookingClient.requestSpot).mockRejectedValue(error);
+    render(<RefreshTo before={game({ viewerLevel: "amateur" })} after={after} />);
+    await press("Request spot");
+    await press(/send request/i);
+    await landsOnAction(text);
+  });
+});

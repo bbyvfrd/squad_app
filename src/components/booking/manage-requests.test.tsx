@@ -235,3 +235,65 @@ describe("after a write", () => {
     for (const b of actions()) expect(b).toBeEnabled();
   });
 });
+
+// Holds the old rows until the refresh lands, then shows the new ones.
+function RefreshTo({ rows, after }: { rows: RequestRow[]; after: RequestRow[] }) {
+  const [data, setData] = useState<Promise<RequestRow[]> | null>(null);
+  router.refresh.mockImplementation(() =>
+    setData(new Promise((resolve) => (landRefresh = () => resolve(after)))),
+  );
+  return (
+    <Suspense>
+      <Arrived data={data} rows={rows} />
+    </Suspense>
+  );
+}
+function Arrived({ data, rows }: { data: Promise<RequestRow[]> | null; rows: RequestRow[] }) {
+  return screenFor(game(), data ? use(data) : rows);
+}
+
+describe("focus after a write", () => {
+  const without = (id: string) => requests.filter((r) => r.id !== id);
+  const heading = (name: RegExp) => screen.getByRole("heading", { name });
+  async function press(el: HTMLElement) {
+    el.focus();
+    await act(async () => fireEvent.click(el));
+  }
+
+  it.each(["Approve Farid", "Decline Farid"])("%s lands on Pending requests", async (name) => {
+    render(<RefreshTo rows={requests} after={without("r1")} />);
+    await press(button(name));
+    await act(async () => landRefresh());
+    expect(heading(/^pending requests/i)).toHaveFocus();
+  });
+  it("lands on Confirmed after a removal", async () => {
+    render(<RefreshTo rows={requests} after={without("r3")} />);
+    await press(button("Remove Aydan"));
+    await press(inSheet(/remove player/i));
+    await act(async () => landRefresh());
+    expect(heading(/^confirmed/i)).toHaveFocus();
+  });
+  it("lands on Pending requests when the server refuses", async () => {
+    vi.mocked(bookingClient.act).mockRejectedValue(
+      new BookingClientError("GAME_FULL", 409, "This game is full."),
+    );
+    render(<RefreshTo rows={requests} after={without("r1")} />);
+    await press(button("Approve Farid"));
+    await act(async () => landRefresh());
+    expect(heading(/^pending requests/i)).toHaveFocus();
+  });
+  it("returns to the button when nothing was sent", async () => {
+    vi.mocked(bookingClient.act).mockRejectedValue(new TypeError("Failed to fetch"));
+    render(screenFor());
+    await press(button("Approve Farid"));
+    expect(button("Approve Farid")).toHaveFocus();
+  });
+  it("leaves focus alone when the user has moved on", async () => {
+    render(<RefreshTo rows={requests} after={without("r1")} />);
+    await press(button("Approve Farid"));
+    const back = screen.getByRole("link", { name: "Back" });
+    back.focus();
+    await act(async () => landRefresh());
+    expect(back).toHaveFocus();
+  });
+});
