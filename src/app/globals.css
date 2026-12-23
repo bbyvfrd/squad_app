@@ -366,7 +366,6 @@ dialog.sqapp-sheet-host::backdrop {
 .sqapp-filter-groups {
   display: grid;
   gap: 24px;
-  padding-bottom: 4px;
 }
 .sqapp-filter-title {
   font-family: var(--font-sans);
@@ -388,15 +387,23 @@ dialog.sqapp-sheet-host::backdrop {
 .sqapp-filter-options > .sq-chip {
   min-height: 44px;
 }
+/* the foot brings the sheet's bottom padding, so nothing shows under it */
+.sqapp-sheet-host .sq-sheet:has(.sqapp-filter-reset) {
+  padding-bottom: 0;
+}
 .sqapp-sheet-host .sq-sheet-foot:has(.sqapp-filter-reset) {
   position: sticky;
   bottom: 0;
-  margin: 0 -22px calc(-22px - env(safe-area-inset-bottom, 0px));
+  margin: 0 -22px;
   padding: 12px 22px calc(22px + env(safe-area-inset-bottom, 0px));
   background: var(--bg-surface);
 }
-.sq-sheet-foot .sqapp-filter-reset {
-  flex: 0 0 auto;
+.sq-sheet-foot:has(.sqapp-filter-reset) > .sq-btn {
+  min-width: 0;
+  padding: 0 10px;
+}
+.sq-sheet-foot > .sqapp-filter-reset {
+  flex: 0 0 30%;
 }
 /* the close button's 34px, up to the 44px target */
 .sqapp-sheet-host .sq-sheet-close {

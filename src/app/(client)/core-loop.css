@@ -198,6 +198,14 @@
   gap: 8px;
   min-width: 0;
 }
+/* on a narrow phone a long city gives way, not the title or the filter button */
+.v1-head:has(> .gm-tools) h1 {
+  flex: none;
+}
+.gm-tools > .vv-city {
+  flex: 0 1 auto;
+  min-width: 0;
+}
 .gm-days {
   display: flex;
   gap: 8px;

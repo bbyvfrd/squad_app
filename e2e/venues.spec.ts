@@ -134,8 +134,37 @@ async function findByFilters(player: Page, venueId: string) {
 
   await button(player, "City: All cities").click();
   await dialog(player).getByRole("link", { name: "Baku" }).click();
-  const filtered = `/app/games?sport=swimming&city=baku&day=${day}`;
+  const outside = `/app/games?sport=swimming&city=baku&day=${day}`;
+  await expect(player).toHaveURL(outside);
+
+  // The sheet counts what its choices leave, and applies them together.
+  await button(player, "Filters").click();
+  const sheet = dialog(player);
+  const show = sheet.getByRole("button", { name: /^Show/ });
+  await expect(show).toHaveText(/^Show \d+ games?$/);
+  await sheet.getByRole("button", { name: "Night" }).click();
+  await sheet.getByRole("button", { name: "Amateur" }).click(); // the game is for all levels
+  await sheet.getByRole("button", { name: "Has spots left" }).click();
+  await expect(show).toHaveAttribute("aria-busy", "false");
+  const counted = (await show.innerText()).match(/\d+/)![0];
+  expect(Number(counted)).toBeGreaterThan(0);
+  await expect(player).toHaveURL(outside);
+  await show.click();
+  const filtered = `${outside}&time=night&level=amateur&spots=1`;
   await expect(player).toHaveURL(filtered);
+  await expect(heading(player, new RegExp(`^${counted} open games?$`))).toBeVisible();
+  const filters = button(player, "Filters, 3 on");
+  await expect(filters).toBeFocused();
+
+  // Closing it drops what was changed.
+  await filters.click();
+  await sheet.getByRole("button", { name: "Night" }).click();
+  await player.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await expect(player).toHaveURL(filtered);
+  await filters.click();
+  await expect(sheet.getByRole("button", { pressed: true })).toHaveCount(3);
+  await sheet.getByRole("button", { name: "Close" }).click();
 
   // Back keeps the filters, also after a reload.
   await link(player, game.title).click();
@@ -151,6 +180,14 @@ async function findByFilters(player: Page, venueId: string) {
 
   // The chosen day again shows all days, and the tab clears the rest.
   await chosenDay.click();
+  await expect(player).toHaveURL(
+    "/app/games?sport=swimming&city=ganja&time=night&level=amateur&spots=1",
+  );
+
+  // Reset leaves the filters outside the sheet alone.
+  await filters.click();
+  await sheet.getByRole("button", { name: "Reset" }).click();
+  await show.click();
   await expect(player).toHaveURL("/app/games?sport=swimming&city=ganja");
   await player.getByRole("navigation", { name: "Primary" }).getByText("Games").click();
   await expect(player).toHaveURL("/app/games");

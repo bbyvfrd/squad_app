@@ -28,7 +28,7 @@ const stat = (page: Page, term: string) =>
     .locator("dl > div")
     .filter({ has: page.getByText(term, { exact: true }), visible: true })
     .locator("dd");
-const inDialog = (page: Page, name: string) =>
+const inDialog = (page: Page, name: string | RegExp) =>
   page.getByRole("dialog").getByRole("button", { name });
 
 test("organizer creates, player requests, organizer approves, player is confirmed", async ({
@@ -294,6 +294,9 @@ test("no core loop screen scrolls sideways at 390px with long words", async ({
       await fits(organizer, "/app/games", listed(organizer));
       const noMatch = `/app/games?sport=gym&city=nakhchivan&day=${dayInBaku(13)}`;
       await fits(organizer, noMatch, heading(organizer, "No games match"));
+      await button(organizer, "Filters").click();
+      await expect(inDialog(organizer, "Show 0 games")).toBeVisible();
+      expect.soft(await overflowing(organizer), "filter sheet").toEqual([]);
       await fits(organizer, "/app/games/new", button(organizer, "Create game"));
       await fits(organizer, asked.url, heading(organizer, asked.title));
       await fits(organizer, `${asked.url}/requests`, button(organizer, /^Approve /));
@@ -317,7 +320,7 @@ test("no core loop screen scrolls sideways at 390px with long words", async ({
 });
 
 test("every core loop screen passes axe in light and dark", async ({ browser, baseURL }) => {
-  test.slow(); // twenty eight audits
+  test.slow(); // thirty two audits
   // a deployment is slower. Either way it ends well before the game below starts, and
   // the cleanup cancels that game, so a retry never meets it
   if (process.env.PLAYWRIGHT_BASE_URL) test.setTimeout(240_000);
@@ -371,6 +374,12 @@ test("every core loop screen passes axe in light and dark", async ({ browser, ba
       await audit(organizer, `/app/games?day=${itsDay}`, listed(organizer), "Games on a day");
       const noMatch = `/app/games?sport=gym&city=nakhchivan&day=${dayInBaku(13)}`;
       await audit(organizer, noMatch, heading(organizer, "No games match"), "Games, no match");
+      const narrowed = `/app/games?day=${itsDay}&time=morning,afternoon,evening,night&spots=1`;
+      await audit(organizer, narrowed, listed(organizer), "Games with filters on");
+      await button(organizer, "Filters, 2 on").click();
+      await inDialog(organizer, "Beginner").click();
+      await expect(inDialog(organizer, /^Show \d/)).toHaveAttribute("aria-busy", "false");
+      await expectAccessible(organizer, `${theme} filter sheet`);
       await audit(organizer, "/app/games/new", button(organizer, "Create game"));
       await audit(organizer, asked.url, heading(organizer, asked.title), "organizer detail");
       await audit(organizer, "/app/my-games?role=hosting", listed(organizer));
