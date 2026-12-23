@@ -4,7 +4,7 @@
 
 **Blocked by:** 06
 
-**Status:** ready-for-agent
+**Status:** built with 06, needs its final check
 
 **Detail:** [10-venues.md](../10-venues.md). Task 5: `getMyVenue`, `updateVenue`, `removeVenue`. Task 6: `PUT` and `DELETE /venues/:id`, `sendDelete`, `venuesClient.update` and `remove`. Task 11: the preview form of the page. Tasks 14 and 15: the rest.
 
