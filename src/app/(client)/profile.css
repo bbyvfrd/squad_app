@@ -136,7 +136,6 @@ button.pf-level {
   width: 100%;
   padding: 0;
   border: none;
-  border-radius: 10px;
   background: none;
   cursor: pointer;
   text-align: left;
@@ -145,7 +144,9 @@ button.pf-level:focus-visible {
   outline: 2px solid var(--fg-primary);
   outline-offset: 2px;
 }
-.pf-levels > * + * {
+/* on the row itself, so a row with a button is as tall as the placeholder's */
+.pf-level + .pf-level,
+li + li > button.pf-level {
   border-top: 1px solid var(--rule-hairline);
 }
 .pf-level-name {

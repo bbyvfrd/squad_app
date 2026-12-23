@@ -154,8 +154,10 @@ describe("a change that isn't saved", () => {
     refuses();
     tap("Save");
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Check your details and try again.");
-    expect(alert).toHaveTextContent("Your change was not saved. Nothing you entered is lost.");
+    expect(alert).toHaveTextContent("Not saved");
+    expect(alert).toHaveTextContent(
+      "Check your details and try again. Nothing you entered is lost.",
+    );
     kept();
     expect(router.refresh).not.toHaveBeenCalled();
   });
@@ -167,8 +169,7 @@ describe("a change that isn't saved", () => {
     await screen.findByText(/could not confirm/);
     refuses();
     tap("Save");
-    await screen.findByText("Check your details and try again.");
-    expect(screen.getByText(/could not confirm/)).toBeInTheDocument();
+    await screen.findByText(/^Check your details and try again\. We could not confirm/);
   });
 
   it("is still there after the sheet is closed and opened again", async () => {

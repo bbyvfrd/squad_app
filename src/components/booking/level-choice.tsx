@@ -20,7 +20,7 @@ export function LevelChoice({
   onChange: (level: SkillLevel) => void;
 }) {
   return (
-    <div className="gd-skill-list m-0" role="radiogroup" aria-label="Your level">
+    <div className="gd-skill-list" role="radiogroup" aria-label="Your level">
       {SKILL_LEVELS.map((l, i) => (
         <label key={l} className={cn("gd-skill-opt", value === l && "is-sel")}>
           <input

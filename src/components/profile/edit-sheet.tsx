@@ -6,11 +6,15 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
-import { ApiClientError, apiErrorMessage } from "@/lib/api/client";
+import { ApiClientError } from "@/lib/api/client";
+import { cn } from "@/lib/ui/cn";
 
-const NOT_SAVED = "Your change was not saved. Nothing you entered is lost.";
+const NOT_SAVED = { title: "Not saved", msg: "Nothing you entered is lost." };
 // No answer from our server, or a 5xx: it may be saved. Saving the same again is harmless.
-const UNCONFIRMED = "We could not confirm it was saved. It is safe to try again.";
+const UNCONFIRMED = {
+  title: "Something went wrong",
+  msg: "We could not confirm it was saved. It is safe to try again.",
+};
 
 // One thing a player edits on Profile, in a sheet. What they entered stays until it is saved:
 // a failed save keeps it, also when the sheet is closed and opened again. Closing the sheet
@@ -65,8 +69,10 @@ export function useEdit<T>({
       });
     } catch (err) {
       // no router.refresh(): offline it would navigate away and lose the input
-      uncertain.current ||= !(err instanceof ApiClientError && err.status < 500);
-      setFailure({ title: apiErrorMessage(err), msg: uncertain.current ? UNCONFIRMED : NOT_SAVED });
+      const refused = err instanceof ApiClientError && err.status < 500;
+      uncertain.current ||= !refused;
+      const { title, msg } = uncertain.current ? UNCONFIRMED : NOT_SAVED;
+      setFailure({ title, msg: refused ? `${err.message} ${msg}` : msg });
       if (!isOpen.current) {
         const message = uncertain.current
           ? "We could not confirm your change was saved"
@@ -133,7 +139,7 @@ export function EditSheet({
           onSubmit();
         }}
       >
-        <fieldset disabled={busy} className="v1-form min-w-0">
+        <fieldset disabled={busy} className={cn("v1-form min-w-0", busy && "is-disabled")}>
           {children}
         </fieldset>
       </form>
