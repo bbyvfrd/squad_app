@@ -53,6 +53,29 @@ describe("GameCard", () => {
     );
     expect(screen.getByText("Removed")).toBeInTheDocument();
   });
+  it("shows the player no status beside Cancelled, and keeps the host's badge", () => {
+    const viewer = { ...base.viewer, status: "approved" as const };
+    const { rerender } = render(<GameCard game={{ ...base, status: "cancelled", viewer }} />);
+    expect(screen.queryByText("Confirmed")).toBeNull();
+    rerender(
+      <GameCard
+        game={{ ...base, status: "cancelled", viewer: { ...viewer, role: "organizer" } }}
+      />,
+    );
+    expect(screen.getByText("Hosting")).toBeInTheDocument();
+  });
+  it("drops an unanswered request from a past card, but not an answer", () => {
+    const as = (status: "requested" | "approved" | "declined") => ({
+      ...base,
+      viewer: { ...base.viewer, status },
+    });
+    const { rerender } = render(<GameCard game={as("requested")} past />);
+    expect(screen.queryByText("Pending")).toBeNull();
+    rerender(<GameCard game={as("approved")} past />);
+    expect(screen.getByText("Confirmed")).toBeInTheDocument();
+    rerender(<GameCard game={as("declined")} past />);
+    expect(screen.getByText("Declined")).toBeInTheDocument();
+  });
   it("names one going count, the real one, though only 3 people are listed", () => {
     const going = ["Elvin", "Aydan", "Nicat"].map((name) => ({ id: name, name }));
     render(<GameCard game={{ ...base, going }} />);

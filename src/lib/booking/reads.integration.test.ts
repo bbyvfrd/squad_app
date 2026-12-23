@@ -245,6 +245,35 @@ describe("listMyGames past and playing", () => {
   });
 });
 
+describe("listMyGames activeOnly", () => {
+  it("keeps only requested and approved, and applies the limit after that", async () => {
+    const org = await createUser("Active Host");
+    const player = await createUser("Active Player");
+    const base = randomSlot();
+    // soonest first: the two the player is out of come before the two active ones
+    const statuses = ["declined", "cancelled", "requested", "approved"] as const;
+    const ids: string[] = [];
+    for (const [i, status] of statuses.entries()) {
+      const { id } = await createGame(org, gameInput({ startsAt: iso(base + i) }));
+      await db.insert(participations).values({
+        id: newId(),
+        gameId: id,
+        playerId: player,
+        status,
+        cancelledBy: status === "cancelled" ? "player" : null,
+      });
+      ids.push(id);
+    }
+    const read = async (activeOnly?: boolean) =>
+      (await listMyGames(player, { role: "playing", when: "upcoming", activeOnly, limit: 2 })).map(
+        (g) => g.id,
+      );
+
+    expect(await read(true)).toEqual(ids.slice(2));
+    expect(await read()).toEqual(ids.slice(0, 2));
+  });
+});
+
 describe("getDisplayName", () => {
   it("prefers the display name", async () => {
     const id = await createUser("Leyla Name");

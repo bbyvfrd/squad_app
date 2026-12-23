@@ -241,6 +241,37 @@ describe("CreateGameForm", () => {
     expect(screen.getByRole("button", { name: "Creating" })).toBeInTheDocument();
     expect(screen.getByLabelText(/title/i)).toBeDisabled();
   });
+  it.each([
+    ["signed out", "UNAUTHORIZED", 401, "Sign in to continue."],
+    ["refused input", "INVALID_INPUT", 400, "Check your details and try again."],
+  ])("stays unconfirmed when the retry after a 500 is %s", async (_, code, status, message) => {
+    create()
+      .mockRejectedValueOnce(new BookingClientError("UNEXPECTED", 500, "boom"))
+      .mockRejectedValueOnce(new BookingClientError(code, status, message));
+    render(<CreateGameForm />);
+    fillValid();
+    submit();
+    await screen.findByRole("alert");
+    await act(async () => submit());
+    expect(screen.getByRole("alert")).toHaveTextContent(UNCONFIRMED);
+    expect(screen.getByRole("alert")).not.toHaveTextContent(REFUSED);
+  });
+  it("still puts a field error under its field after an uncertain attempt", async () => {
+    create()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockRejectedValueOnce(
+        new BookingClientError("START_IN_PAST", 422, "Start time is in the past."),
+      );
+    render(<CreateGameForm />);
+    fillValid();
+    submit();
+    await screen.findByRole("alert");
+    await act(async () => submit());
+    expect(screen.getByLabelText(/start time/i)).toHaveAccessibleDescription(
+      "Start time is in the past.",
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
   const keys = () => create().mock.calls.map((c) => c[1]);
   it("reuses one key for every retry, and a new form gets its own", async () => {
     create().mockRejectedValue(new TypeError("Failed to fetch"));

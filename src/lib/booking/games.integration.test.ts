@@ -27,7 +27,8 @@ async function codeOf(p: Promise<unknown>): Promise<string | null> {
 
 // Resolves once a second insert of the same game id is waiting on the first one's lock.
 async function waitForBlockedGameInsert(): Promise<void> {
-  for (let i = 0; i < 100; i++) {
+  const deadline = Date.now() + 3000; // under Vitest's 5 s, so this error is the one seen
+  while (Date.now() < deadline) {
     const rows = await client`
       select 1 from pg_stat_activity
       where wait_event_type = 'Lock' and query ilike 'insert into "games"%'
@@ -152,7 +153,13 @@ describe("createGame with an idempotency key", () => {
       .catch((e: unknown) => e);
     let call: ReturnType<typeof createGame>;
     try {
-      await holding;
+      // a held transaction that fails before holding must say why, not time out
+      await Promise.race([
+        holding,
+        rolledBack.then((e) => {
+          throw e;
+        }),
+      ]);
       call = createGame(org, gameInput(), key);
       await waitForBlockedGameInsert();
     } finally {
