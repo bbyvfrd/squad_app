@@ -7,9 +7,9 @@ import { BookingClientError, bookingClient } from "@/lib/booking/client";
 import { LOCATION_MAX, NOTES_MAX, TITLE_MAX } from "@/lib/booking/types";
 import { CreateGameForm } from "./create-game-form";
 
-const push = vi.fn();
+const replace = vi.fn();
 const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, refresh }) }));
 vi.mock("@/components/ui/toast", () => ({ toast: vi.fn() }));
 vi.mock("@/lib/booking/client", async (orig) => ({
   ...(await orig<typeof import("@/lib/booking/client")>()),
@@ -59,7 +59,7 @@ describe("CreateGameForm", () => {
     render(<CreateGameForm />);
     fillValid();
     submit();
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/app/games/g1"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/app/games/g1"));
     expect(bookingClient.createGame).toHaveBeenCalledWith(
       expect.objectContaining({
         sport: "football",
@@ -74,6 +74,10 @@ describe("CreateGameForm", () => {
       expect.any(String),
     );
     expect(toast).toHaveBeenCalledWith({ message: "Game created", variant: "success" });
+    // the game takes the form's place in history, then Home and the lists are reloaded
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(replace.mock.invocationCallOrder[0]).toBeLessThan(refresh.mock.invocationCallOrder[0]!);
   });
   it("sends the optional fields when they are filled", async () => {
     create().mockResolvedValue({ id: "g1", replayed: false });
@@ -85,7 +89,7 @@ describe("CreateGameForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Intermediate" }));
     fireEvent.click(screen.getByRole("button", { name: "Increase Capacity" }));
     submit();
-    await waitFor(() => expect(push).toHaveBeenCalled());
+    await waitFor(() => expect(replace).toHaveBeenCalled());
     expect(create().mock.calls[0]?.[0]).toMatchObject({
       endsAt: "2099-06-02T17:00:00.000Z",
       locationText: "Sahil Park",
@@ -217,7 +221,7 @@ describe("CreateGameForm", () => {
     expect(screen.getByRole("button", { name: /create game/i })).not.toHaveAttribute(
       "aria-disabled",
     );
-    expect(push).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
     expect(refresh).not.toHaveBeenCalled();
   });
   it("sends one game for a double tap and stays held through the navigation", async () => {
@@ -295,7 +299,7 @@ describe("CreateGameForm", () => {
     render(<CreateGameForm />);
     fillValid();
     submit();
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/app/games/g1"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/app/games/g1"));
     expect(toast).toHaveBeenCalledTimes(1);
     expect(toast).toHaveBeenCalledWith({
       message: "This game was already created",
