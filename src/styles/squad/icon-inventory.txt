@@ -15,6 +15,7 @@ event
 event_busy
 expand_more
 fitness_center
+group
 groups
 home
 image
@@ -23,6 +24,7 @@ info
 light_mode
 location_on
 lock
+lock_open
 logout
 mail
 open_in_new

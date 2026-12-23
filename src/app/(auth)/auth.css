@@ -379,174 +379,189 @@
   }
 }
 
-/* ===== ONBOARDING SLIDES (multi-screen intro carousel) ============= */
-/* each slide is a feature explainer: a big image-slot placeholder + a
-   headline + body + pager. The visual is clearly marked for generation. */
-.onb-visual {
+/* ===== ONBOARDING (first-run intro carousel) ======================= */
+/* Ports onboarding.css + the wl-* headline block of welcome.css from the design project
+   (docs/design-handoff/onboarding/README.md): an edge-to-edge 3D stage, then the copy.
+   The scenes themselves are in src/components/auth/onboarding/. */
+.ob-slide {
   position: relative;
+  /* 502px as drawn (844px screen). A shorter screen shrinks the stage, not the copy:
+     342px is the copy and controls under it. svh, so mobile browser bars never resize it. */
+  --ob-stage-h: clamp(264px, calc(100svh - 342px), 502px);
+}
+.ob-stage {
+  position: relative;
+  height: var(--ob-stage-h);
+  margin: 0 -26px;
   overflow: hidden;
-  border-radius: 26px;
-  background: var(--linen-50);
-  box-shadow: inset 0 0 0 1px var(--linen-300);
-}
-.onb-art {
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(135deg, var(--linen-100) 0 13px, var(--linen-50) 13px 26px);
-}
-/* feature icon chip, top-left */
-.onb-chip {
-  position: absolute;
-  top: 18px;
-  left: 18px;
-  width: 46px;
-  height: 46px;
-  border-radius: 15px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  border-radius: 0 0 36px 36px;
   background: var(--steel-700);
-  color: var(--terra-300);
-  box-shadow: 0 8px 20px rgba(19, 34, 44, 0.2);
 }
-/* centered placeholder caption: what image to generate here */
-.onb-center {
+.ob-locker {
+  background: var(--linen-300);
+}
+/* no WebGL: the mark holds the stage */
+.ob-stage.is-flat {
+  background-image: url("/auth/mark_linen.png");
+  background-repeat: no-repeat;
+  background-position: 50% 54%;
+  background-size: 190px auto;
+}
+.ob-locker.is-flat {
+  background-image: url("/auth/mark_jet.png");
+}
+.ob-stage canvas {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 0 30px;
-  text-align: center;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity var(--dur-standard) var(--ease-out);
 }
-.onb-center .frame {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--bg-card);
-  color: var(--steel-400);
-  box-shadow: 0 2px 10px rgba(19, 34, 44, 0.07);
+.ob-stage.is-live canvas {
+  opacity: 1;
 }
-.onb-center .cap {
-  font-family: var(--font-sans);
-  font-weight: 600;
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--steel-400);
-  max-width: 24ch;
-  line-height: 1.5;
-}
-/* small device-context tag, bottom-left */
-.onb-tag {
+.ob-head {
   position: absolute;
-  bottom: 18px;
-  left: 18px;
+  /* 60px as drawn. The scenes scale with the stage, so on a shorter one the header moves up
+     with them and stays clear of the clothes rail. */
+  top: min(60px, calc(var(--ob-stage-h) * 0.136 - 8px));
+  left: 0;
+  right: 0;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* only Skip is interactive: a tap beside it still replays the scene */
+  pointer-events: none;
+}
+.ob-skip {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--linen-100);
+  background: none;
+  border: none;
+  cursor: pointer;
+  pointer-events: auto;
+  padding: 16px 0 16px 16px;
+  margin: -16px 0;
+}
+/* the linen stage takes jet chrome */
+.ob-is-locker .ob-skip {
+  color: var(--steel-700);
+}
+/* the chip: one label per scene phase, resized to the one showing */
+.ob-tag {
+  position: absolute;
+  left: 26px;
+  bottom: 24px;
+  height: 34px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--linen-100);
+  color: var(--steel-700);
+  transition: width var(--dur-standard) var(--ease-out);
+}
+.ob-tag-item {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 34px;
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 12px;
-  border-radius: 9px;
-  background: var(--bg-card);
-  color: var(--steel-700);
+  padding: 0 13px 0 10px;
   font-family: var(--font-sans);
   font-weight: 700;
   font-size: 10px;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  box-shadow: 0 2px 10px rgba(19, 34, 44, 0.1);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    transform var(--dur-standard) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
 }
-.onb-tag .dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 99px;
-  background: var(--terra-500);
+.ob-tag-item.is-on {
+  opacity: 1;
+  transform: none;
 }
-/* corner ribbon marking the visual as a placeholder */
-.ob-ph-flag {
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 3;
-  padding: 6px 10px;
-  border-bottom-left-radius: 12px;
-  background: rgba(19, 34, 44, 0.78);
+.ob-tag .sq-icon {
+  color: var(--terra-500);
+}
+.ob-locker .ob-tag {
+  background: var(--steel-700);
   color: var(--linen-100);
+}
+.ob-locker .ob-tag .sq-icon {
+  color: var(--terra-300);
+}
+/* headline block */
+.wl-copy {
+  padding: 22px 2px 0;
+  animation: ob-enter var(--dur-standard) var(--ease-quint) both;
+}
+.wl-eyebrow {
   font-family: var(--font-sans);
   font-weight: 600;
-  font-size: 8.5px;
-  letter-spacing: 0.14em;
+  font-size: 11px;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
+  /* A11y: 11px label. The design's caption ash is 4.22:1 on the linen surface, just
+     under AA; steel-500 clears it (8.7:1). */
+  color: var(--steel-500);
+  margin-bottom: 12px;
+  font-variant-numeric: tabular-nums;
 }
-
-/* ===== ONBOARDING HERO ART (real 3D clay illustration) ============= */
-.onb-hero {
-  position: relative;
-  height: 362px;
+.wl-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 28px;
+  line-height: 1.04;
+  letter-spacing: -0.012em;
+  text-transform: uppercase;
+  color: var(--steel-700);
+  text-wrap: balance;
+}
+.wl-title em {
+  font-style: normal;
+  color: var(--terra-500);
+}
+.wl-sub {
+  margin: 12px 0 0;
+  max-width: 320px;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--steel-500);
+  text-wrap: pretty;
+}
+.wl-spacer {
+  flex: 1;
+  min-height: 14px;
+}
+.wl-nav {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
 }
-.onb-hero-sweep {
-  position: absolute;
-  width: 108%;
-  height: 70%;
-  left: 50%;
-  top: 48%;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  background: radial-gradient(circle, rgba(238, 71, 33, 0.1), rgba(238, 71, 33, 0) 64%);
-}
-.clay-ground {
-  position: absolute;
-  bottom: 52px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 62%;
-  height: 30px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(19, 34, 44, 0.2), rgba(19, 34, 44, 0) 70%);
-  filter: blur(3px);
-  animation: clay-ground 5.5s var(--ease-out) infinite;
-}
-.clay-float {
-  position: relative;
-  width: 114%;
-  max-width: none;
-  display: block;
-  filter: drop-shadow(0 26px 30px rgba(19, 34, 44, 0.2))
-    drop-shadow(0 10px 14px rgba(157, 44, 20, 0.12));
-  animation: clay-bob 5.5s var(--ease-out) infinite;
-}
-@keyframes clay-bob {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-9px);
-  }
-}
-@keyframes clay-ground {
-  0%,
-  100% {
-    transform: translateX(-50%) scale(1);
-    opacity: 0.9;
-  }
-  50% {
-    transform: translateX(-50%) scale(0.9);
-    opacity: 0.7;
-  }
+.wl-end {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .clay-float,
-  .clay-ground {
-    animation: none;
+  .ob-stage canvas,
+  .ob-tag,
+  .ob-tag-item {
+    transition: none;
   }
 }
 
@@ -865,13 +880,10 @@
 }
 
 /* ===== Plan 08 UX polish ============================================= */
-/* Onboarding slide transition (cross-fade + rise). Re-mounting `.onb-stage`
-   (keyed on the slide index) replays this on every advance, so the swapped
-   slide fades and lifts in instead of snapping. SQUAD motion tokens only. */
-.onb-stage {
-  animation: onb-enter var(--dur-standard) var(--ease-quint) both;
-}
-@keyframes onb-enter {
+/* Onboarding copy transition (cross-fade + rise). Re-mounting `.wl-copy` (keyed on the
+   slide index) replays this on every advance, so the new copy fades and lifts in
+   instead of snapping. SQUAD motion tokens only. */
+@keyframes ob-enter {
   from {
     opacity: 0;
     transform: translateY(12px);
@@ -901,7 +913,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .onb-stage,
+  .wl-copy,
   .au-success-in {
     animation: none;
   }
