@@ -27,13 +27,28 @@ Decided by the founder on 2026-12-23. Built the same day, not released yet. The 
 - An account is either a player or a venue. Only the founder can switch it, and only when it has no games, requests or listings. Existing accounts are players.
 - A listing needs a name, at least one sport, a city, an address and a phone number. A description and one "from" price are optional. The price is in whole manat, per hour or per visit, and is information only.
 - An owner can have up to 10 listings. They go live when saved, after an optional preview. There are no drafts and no review.
-- Venues is the third tab, after Home and Games. It is one list, A to Z, with sport and city filters and a search by name or address.
+- Venues is the third tab, after Home and Games. It is one list with sport and city filters and a search by name or address. The order is A to Z unless someone changes it.
 - An organizer can pick a listed venue or type any place. Location stays optional and can't be changed after the game is created.
 - A game shows the venue's current details. If the listing is removed, it shows the name and address saved when the game was created.
 - SQUAD doesn't book venues. The venue picker and the venue page both say so.
 - Owners don't see, approve or hear about games at their venue.
 - Only signed-in people see venues.
 - Demos use made-up venues on local and staging, never on production.
+
+## Locked: finding games, search and profile
+
+Decided by the founder on 2026-12-23. Not built yet. The details are in the [spec](../engineering/specs/2026-12-23-discovery-and-profile-design.md).
+
+- Location is by city. There is no distance and no "near you".
+- Games opens on all upcoming games, soonest first, with a slider for the next 14 days. Its filters are sport, city, time of day, skill level and spots left. A chosen level also shows games for all levels.
+- Venues adds filters for price and upcoming games, and can be sorted A to Z or by lowest price.
+- Filters stay while someone opens a game or venue and goes back. Tapping the tab clears them.
+- When an organizer types a place, they can add a city. It is optional.
+- A search bar on Home finds upcoming games, venues and sports. It never finds people.
+- Profile is the last tab and only its owner sees it. It shows name, city, levels, games played, games hosted and the most played sport. Name, city and levels can be changed there.
+- "Played" means a confirmed spot in a game that started and wasn't cancelled. It includes hosted games. The app doesn't record who turned up.
+- Every tap reacts at once and every page has a placeholder. Pages don't slide.
+- The invite link is the next feature after this one.
 
 ## Locked: implementation
 
@@ -61,7 +76,9 @@ Older notes disagreed on these points. The founder's rule was that the built app
 | Required game fields | Open question | Sport, title, start and capacity |
 | Components | Tailwind with shadcn/ui | Tailwind with the SQUAD design system |
 | Phone verification | Part of v1 sign-up | Later; email and password work today |
-| Tabs | Home and Games only (D11 in the core loop spec) | Home, Games and Venues |
+| Tabs | Home and Games only (D11 in the core loop spec), then Home, Games and Venues | Home, Games, Venues and Profile |
+| Games filters | Sport only (D2 in the core loop spec) | Sport, city, day, time of day, skill level and spots left |
+| Order of venues | A to Z only | A to Z, or lowest price |
 | Choosing player or venue | A choice at sign-up | The "Own or run a venue?" button after sign-up |
 
 ## Deferred
