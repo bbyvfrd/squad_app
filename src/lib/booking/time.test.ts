@@ -3,6 +3,7 @@ import {
   bakuLocalToIso,
   bakuToday,
   formatAsked,
+  formatDate,
   formatDayLong,
   formatDayShort,
   formatTime,
@@ -93,5 +94,12 @@ describe("formatAsked", () => {
     expect(formatAsked("2026-06-01T19:30:00.000Z", late)).toBe("Asked Mon 1 Jun");
     // Tue 2 Jun 00:15 in Baku, though Mon 1 Jun in UTC
     expect(formatAsked("2026-06-01T20:15:00.000Z", late)).toBe("Asked yesterday");
+  });
+});
+
+describe("formatDate", () => {
+  it("always has the year, and goes by the Baku day", () => {
+    expect(formatDate("2026-05-28T09:00:00.000Z")).toBe("28 May 2026");
+    expect(formatDate("2026-05-27T20:30:00.000Z")).toBe("28 May 2026");
   });
 });

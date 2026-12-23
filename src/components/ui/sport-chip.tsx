@@ -30,11 +30,19 @@ export function SportTint({
 
 // The large sport tile that sits on a SportTint band (.sqapp-sport-glyph in
 // globals.css). Decorative: the screen names the sport next to it.
-export function SportGlyph({ sport, className }: { sport: SportKey; className?: string }) {
+export function SportGlyph({
+  sport,
+  size = 48,
+  className,
+}: {
+  sport: SportKey;
+  size?: 24 | 48; // of the icon; the caller's class sizes the tile
+  className?: string;
+}) {
   const ui = SPORT_UI[sport];
   return (
     <span className={cn("sqapp-sport-glyph", ui.className, className)}>
-      <Icon name={ui.icon} size={48} />
+      <Icon name={ui.icon} size={size} />
     </span>
   );
 }
