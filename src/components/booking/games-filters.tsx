@@ -2,13 +2,14 @@
 
 import { useFilterParams } from "@/components/ui/filter-scope";
 import { CityFilter } from "@/components/venues/city-filter";
-import { gamesHref, readGameFilters } from "@/lib/booking/filters";
+import { gameParams, gamesHref, readGameFilters } from "@/lib/booking/filters";
 import type { GameCounts } from "@/lib/booking/types";
 import type { City } from "@/lib/venues/types";
 import { DaySlider } from "./day-slider";
+import { GamesFilterSheet } from "./games-filter-sheet";
 import { SportChips } from "./sport-chips";
 
-// The top of Games: the title, the city, the sports and the days. Every filter lives in the
+// The top of Games: the title, the city, the filter sheet, the sports and the days. Every filter lives in the
 // URL.
 export function GamesFilters({
   cities,
@@ -30,9 +31,10 @@ export function GamesFilters({
             current={filters.city}
             hrefFor={(city) => gamesHref({ ...filters, city })}
           />
+          <GamesFilterSheet filters={filters} />
         </div>
       </div>
-      <SportChips active={filters.sport} keep={{ city: filters.city?.key, day: filters.day }} />
+      <SportChips active={filters.sport} keep={gameParams(filters)} />
       <DaySlider
         days={days}
         chosen={filters.day}

@@ -191,7 +191,7 @@
 }
 
 /* ===== GAMES: TOOLS + DAY SLIDER =================================== */
-/* right of the title: the city, and room for one 44px button beside it */
+/* right of the title: the city, and the filter button beside it */
 .gm-tools {
   display: flex;
   align-items: center;
@@ -257,6 +257,26 @@
 .gm-day.is-active {
   background: var(--bg-elevated);
   box-shadow: inset 0 0 0 1.5px var(--fg-primary);
+}
+/* the sheet's times of day: two by two, each with its hours under it */
+.gm-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.gm-times > button {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  height: 56px;
+  border-radius: 14px;
+}
+.gm-time-hours {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--fg-body);
+  font-variant-numeric: tabular-nums;
 }
 .gm-group + .gm-group {
   margin-top: 22px;

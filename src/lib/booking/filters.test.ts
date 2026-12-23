@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { gamesHref, readGameFilters } from "./filters";
+import {
+  gameCountsPath,
+  gamesHref,
+  readGameFilters,
+  sheetFilters,
+  sheetFiltersOn,
+  type GameFilterValues,
+} from "./filters";
 
 const CITIES = [
   { key: "baku", name: "Baku" },
@@ -22,13 +29,25 @@ describe("readGameFilters", () => {
     expect(read("day=2026-12-22").day).toBeUndefined();
     expect(read("day=2027-01-06").day).toBeUndefined();
   });
+  it("reads the filters of the sheet, in one order", () => {
+    expect(read("time=night,morning,night&level=advanced,beginner&spots=1")).toEqual({
+      time: ["morning", "night"],
+      level: ["beginner", "advanced"],
+      spots: true,
+    });
+  });
   it.each([
     ["nothing", ""],
-    ["unknown values", "sport=cricket&city=atlantis&day=tomorrow"],
-    ["repeated values", "sport=padel&sport=gym&city=baku&city=baku&day=2026-12-24&day=2026-12-25"],
-    ["empty values", "sport=&city=&day="],
+    ["unknown values", "sport=cricket&city=atlantis&day=tomorrow&time=noon&level=expert&spots=yes"],
+    ["a list with an unknown value", "time=morning,noon&level=beginner,expert"],
+    [
+      "repeated values",
+      "sport=padel&sport=gym&city=baku&city=baku&day=2026-12-24&day=2026-12-25" +
+        "&time=morning&time=night&level=amateur&level=amateur&spots=1&spots=1",
+    ],
+    ["empty values", "sport=&city=&day=&time=&level=&spots="],
   ])("counts %s as no filter", (_, query) => {
-    expect(read(query)).toEqual({ sport: undefined, city: undefined, day: undefined });
+    expect(read(query)).toEqual({});
   });
 });
 
@@ -37,9 +56,38 @@ describe("gamesHref", () => {
     expect(gamesHref({})).toBe("/app/games");
   });
   it("writes what readGameFilters reads back", () => {
-    const filters = { sport: "gym", city: CITIES[0], day: "2026-12-25" } as const;
-    const href = gamesHref({ ...filters, cursor: "abc" });
-    expect(href).toBe("/app/games?sport=gym&city=baku&day=2026-12-25&cursor=abc");
-    expect(read(href.split("?")[1]!)).toEqual(filters);
+    const filters: GameFilterValues = {
+      sport: "gym",
+      city: CITIES[0],
+      day: "2026-12-25",
+      time: ["morning", "night"],
+      level: ["amateur"],
+      spots: true,
+    };
+    const query = "sport=gym&city=baku&day=2026-12-25&time=morning%2Cnight&level=amateur&spots=1";
+    expect(gamesHref({ ...filters, cursor: "abc" })).toBe(`/app/games?${query}&cursor=abc`);
+    expect(gameCountsPath(filters)).toBe(`/api/v1/games/counts?${query}`);
+    expect(read(query)).toEqual(filters);
+  });
+  it("leaves out a list with nothing in it", () => {
+    expect(gamesHref({ time: [], level: [] })).toBe("/app/games");
+  });
+});
+
+describe("the filters of the sheet", () => {
+  it("leaves out the ones that are always on the screen", () => {
+    expect(sheetFilters(read("sport=gym&city=baku&day=2026-12-25&time=night&spots=1"))).toEqual({
+      time: ["night"],
+      spots: true,
+    });
+  });
+  it.each([
+    ["", 0],
+    ["sport=gym&city=baku&day=2026-12-25", 0],
+    ["time=morning,evening,night", 1],
+    ["time=morning&level=beginner,amateur", 2],
+    ["sport=gym&time=morning&level=beginner&spots=1", 3],
+  ])("counts the groups that are on in %j", (query, on) => {
+    expect(sheetFiltersOn(read(query))).toBe(on);
   });
 });
