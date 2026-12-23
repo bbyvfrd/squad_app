@@ -81,6 +81,7 @@ export function ConfirmSheet({
             {copy.keep}
           </Button>
           <Button variant="danger" disabled={busy} onClick={confirm}>
+            {busy && <span className="v1-spin" aria-hidden />}
             {copy.go}
           </Button>
         </div>
