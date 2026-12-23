@@ -5,12 +5,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "@/components/ui/toast";
 import { BookingClientError, bookingClient } from "@/lib/booking/client";
 import { LOCATION_MAX, NOTES_MAX, TITLE_MAX } from "@/lib/booking/types";
+import { venuesClient } from "@/lib/venues/client";
+import type { VenueSummary } from "@/lib/venues/types";
 import { CreateGameForm } from "./create-game-form";
 
 const replace = vi.fn();
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, refresh }) }));
 vi.mock("@/components/ui/toast", () => ({ toast: vi.fn() }));
+vi.mock("@/lib/venues/client", () => ({ venuesClient: { list: vi.fn() } }));
 vi.mock("@/lib/booking/client", async (orig) => ({
   ...(await orig<typeof import("@/lib/booking/client")>()),
   bookingClient: { createGame: vi.fn() },
@@ -31,7 +34,7 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("CreateGameForm", () => {
   it("names every missing required field and does not submit", () => {
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     submit();
     for (const msg of ["Choose a sport", "Name your game", "Pick a date", "Pick a start time"]) {
       expect(screen.getByText(msg)).toBeInTheDocument();
@@ -39,7 +42,7 @@ describe("CreateGameForm", () => {
     expect(bookingClient.createGame).not.toHaveBeenCalled();
   });
   it("rejects an end time before the start", () => {
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     fillValid();
     change(/end time/i, "18:00");
     submit();
@@ -47,7 +50,7 @@ describe("CreateGameForm", () => {
     expect(bookingClient.createGame).not.toHaveBeenCalled();
   });
   it("rejects an end time equal to the start: games do not cross midnight", () => {
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     fillValid();
     change(/end time/i, "19:30");
     submit();
@@ -56,7 +59,7 @@ describe("CreateGameForm", () => {
   });
   it("sends Baku time and blank optionals as null, then opens the game", async () => {
     create().mockResolvedValue({ id: "g1", replayed: false });
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     fillValid();
     submit();
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/app/games/g1"));
@@ -81,7 +84,7 @@ describe("CreateGameForm", () => {
   });
   it("sends the optional fields when they are filled", async () => {
     create().mockResolvedValue({ id: "g1", replayed: false });
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     fillValid();
     change(/end time/i, "21:00");
     change(/location/i, "  Sahil Park ");
@@ -99,7 +102,7 @@ describe("CreateGameForm", () => {
     });
   });
   it("marks the chosen sport and level as pressed", () => {
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     const all = screen.getByRole("button", { name: "All levels" });
     expect(all).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
@@ -110,14 +113,14 @@ describe("CreateGameForm", () => {
     expect(all).toHaveAttribute("aria-pressed", "false");
   });
   it("meets the server's limits in the form", () => {
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     expect(screen.getByLabelText(/title/i)).toHaveAttribute("maxlength", String(TITLE_MAX));
     expect(screen.getByLabelText(/location/i)).toHaveAttribute("maxlength", String(LOCATION_MAX));
     expect(screen.getByLabelText(/notes/i)).toHaveAttribute("maxlength", String(NOTES_MAX));
     expect(screen.getByRole("group", { name: "Capacity" })).toBeInTheDocument();
   });
   it("counts a whitespace title as missing", () => {
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     fillValid();
     change(/title/i, "   ");
     submit();
@@ -125,7 +128,7 @@ describe("CreateGameForm", () => {
     expect(bookingClient.createGame).not.toHaveBeenCalled();
   });
   it("focuses the first invalid field and ties each error to its control", () => {
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     submit();
     const football = screen.getByRole("button", { name: "Football" });
     expect(football).toHaveFocus();
@@ -139,7 +142,7 @@ describe("CreateGameForm", () => {
     expect(title).toHaveFocus();
   });
   it("clears a field's error when that field is edited, and only that one", () => {
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     submit();
     change(/title/i, "T");
     expect(screen.queryByText("Name your game")).not.toBeInTheDocument();
@@ -149,7 +152,7 @@ describe("CreateGameForm", () => {
     expect(screen.queryByText("Choose a sport")).not.toBeInTheDocument();
   });
   it("marks a date it cannot read as invalid instead of crashing", () => {
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     fillValid();
     change(/^date/i, "20999-06-02"); // a valid HTML date the app cannot convert
     submit();
@@ -157,7 +160,7 @@ describe("CreateGameForm", () => {
     expect(bookingClient.createGame).not.toHaveBeenCalled();
   });
   it("does not silently drop a half typed end time", () => {
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     fillValid();
     Object.defineProperty(screen.getByLabelText(/end time/i), "validity", {
       value: { badInput: true },
@@ -170,7 +173,7 @@ describe("CreateGameForm", () => {
     create().mockRejectedValue(
       new BookingClientError("START_IN_PAST", 422, "Start time is in the past."),
     );
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     fillValid();
     submit();
     expect(await screen.findByText("Start time is in the past.")).toBeInTheDocument();
@@ -182,7 +185,7 @@ describe("CreateGameForm", () => {
     create().mockRejectedValue(
       new BookingClientError("END_BEFORE_START", 422, "End time must be after the start."),
     );
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     fillValid();
     submit();
     expect(await screen.findByText("End time must be after the start.")).toBeInTheDocument();
@@ -194,7 +197,7 @@ describe("CreateGameForm", () => {
     create().mockRejectedValue(
       new BookingClientError("INVALID_INPUT", 400, "Check your details and try again."),
     );
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     fillValid();
     submit();
     expect(await screen.findByRole("alert")).toHaveTextContent("Check your details and try again.");
@@ -210,7 +213,7 @@ describe("CreateGameForm", () => {
     ["a refusal", new BookingClientError("FORBIDDEN", 403, "No."), REFUSED],
   ])("on %s shows the banner, keeps the input and does not refresh", async (_, error, line) => {
     create().mockRejectedValue(error);
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     fillValid();
     submit();
     const alert = await screen.findByRole("alert");
@@ -227,7 +230,7 @@ describe("CreateGameForm", () => {
   it("sends one game for a double tap and stays held through the navigation", async () => {
     let resolve!: (v: { id: string; replayed: boolean }) => void;
     create().mockReturnValue(new Promise((r) => (resolve = r)));
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     fillValid();
     const form = screen.getByRole("button", { name: /create game/i }).closest("form")!;
     act(() => {
@@ -252,7 +255,7 @@ describe("CreateGameForm", () => {
     create()
       .mockRejectedValueOnce(new BookingClientError("UNEXPECTED", 500, "boom"))
       .mockRejectedValueOnce(new BookingClientError(code, status, message));
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     fillValid();
     submit();
     await screen.findByRole("alert");
@@ -266,7 +269,7 @@ describe("CreateGameForm", () => {
       .mockRejectedValueOnce(
         new BookingClientError("START_IN_PAST", 422, "Start time is in the past."),
       );
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     fillValid();
     submit();
     await screen.findByRole("alert");
@@ -279,7 +282,7 @@ describe("CreateGameForm", () => {
   const keys = () => create().mock.calls.map((c) => c[1]);
   it("reuses one key for every retry, and a new form gets its own", async () => {
     create().mockRejectedValue(new TypeError("Failed to fetch"));
-    const first = render(<CreateGameForm />);
+    const first = render(<CreateGameForm venues={false} />);
     fillValid();
     submit();
     await screen.findByRole("alert");
@@ -289,14 +292,14 @@ describe("CreateGameForm", () => {
     expect(keys()[1]).toBe(keys()[0]);
     first.unmount();
 
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     fillValid();
     await act(async () => submit());
     expect(keys()[2]).not.toBe(keys()[0]);
   });
   it("says a replayed game was already created, and opens it", async () => {
     create().mockResolvedValue({ id: "g1", replayed: true });
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     fillValid();
     submit();
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/app/games/g1"));
@@ -307,14 +310,14 @@ describe("CreateGameForm", () => {
     });
   });
   it("clears a start error when the date is edited", () => {
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     submit();
     change(/^date/i, "2099-06-02");
     expect(screen.queryByText("Pick a start time")).not.toBeInTheDocument();
     expect(screen.getByText("Name your game")).toBeInTheDocument();
   });
   it("clears an end error when the start is edited", () => {
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     fillValid();
     change(/end time/i, "18:00");
     submit();
@@ -322,7 +325,7 @@ describe("CreateGameForm", () => {
     expect(screen.queryByText("End time must be after the start")).not.toBeInTheDocument();
   });
   it("clears the half typed end error once the field is left empty and whole", () => {
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     fillValid();
     const end = screen.getByLabelText(/end time/i);
     const validity = { badInput: true };
@@ -335,7 +338,7 @@ describe("CreateGameForm", () => {
     expect(screen.queryByText("Finish the end time or clear it")).not.toBeInTheDocument();
   });
   it("keeps other end errors on blur", () => {
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     fillValid();
     change(/end time/i, "18:00");
     submit();
@@ -343,7 +346,102 @@ describe("CreateGameForm", () => {
     expect(screen.getByText("End time must be after the start")).toBeInTheDocument();
   });
   it("tells assistive tech that a sport is required", () => {
-    render(<CreateGameForm />);
+    render(<CreateGameForm venues={false} />);
     expect(screen.getByRole("group", { name: /^Sport\s*required$/ })).toBeInTheDocument();
+  });
+});
+
+describe("CreateGameForm with listed venues", () => {
+  const SAHIL: VenueSummary = {
+    id: "0198f1b2-7c3a-7d4e-8f00-123456789abc",
+    name: "Sahil Park",
+    sports: ["football"],
+    city: { key: "baku", name: "Baku" },
+    address: "12 Shore Street, Sabail",
+    price: null,
+  };
+  const sent = () => vi.mocked(bookingClient.createGame).mock.calls[0]![0];
+  const gone = "That venue was removed. Pick another or type a place.";
+  beforeEach(() => {
+    // jsdom has no showModal
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.open = false;
+    };
+    vi.mocked(venuesClient.list).mockResolvedValue({ items: [SAHIL], nextCursor: null });
+    create().mockResolvedValue({ id: "g1", replayed: false });
+  });
+  const openPicker = async () => {
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: /add a location/i })));
+  };
+
+  it("has the plain text field, and asks for no venues, while none is listed", () => {
+    render(<CreateGameForm venues={false} />);
+    expect(screen.getByRole("textbox", { name: /location/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /add a location/i })).toBeNull();
+    expect(venuesClient.list).not.toHaveBeenCalled();
+  });
+  it("sends the picked venue and no typed place", async () => {
+    render(<CreateGameForm venues />);
+    fillValid();
+    await openPicker();
+    fireEvent.click(screen.getByRole("button", { name: /Sahil Park/ }));
+    await act(async () => submit());
+    expect(sent()).toMatchObject({ venueId: SAHIL.id, locationText: null });
+  });
+  it("sends a typed place and no venue", async () => {
+    render(<CreateGameForm venues />);
+    fillValid();
+    await openPicker();
+    fireEvent.change(screen.getByRole("textbox", { name: "Search venues or type a place" }), {
+      target: { value: "School yard" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Use "School yard"/ }));
+    await act(async () => submit());
+    expect(sent()).toMatchObject({ venueId: null, locationText: "School yard" });
+  });
+  it("sends neither once the place is removed", async () => {
+    render(<CreateGameForm venues initialVenue={SAHIL} />);
+    fillValid();
+    fireEvent.click(screen.getByRole("button", { name: "Remove location" }));
+    await act(async () => submit());
+    expect(sent()).toMatchObject({ venueId: null, locationText: null });
+  });
+  it("starts with the venue it was opened for", async () => {
+    render(<CreateGameForm venues initialVenue={SAHIL} />);
+    expect(screen.getByText("12 Shore Street, Sabail, Baku")).toBeInTheDocument();
+    fillValid();
+    await act(async () => submit());
+    expect(sent()).toMatchObject({ venueId: SAHIL.id });
+  });
+  it("says when the venue it was opened for was removed", () => {
+    render(<CreateGameForm venues venueGone />);
+    expect(screen.getByText(gone)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /add a location/i })).toHaveAccessibleDescription(
+      gone,
+    );
+  });
+  it("on VENUE_GONE clears the venue, says why on the field and keeps the rest", async () => {
+    create().mockRejectedValue(new BookingClientError("VENUE_GONE", 409, gone));
+    render(<CreateGameForm venues initialVenue={SAHIL} />);
+    fillValid();
+    change(/notes/i, "Bibs provided.");
+    await act(async () => submit());
+    expect(screen.getByText(gone)).toBeInTheDocument();
+    expect(screen.queryByText("Sahil Park")).toBeNull();
+    expect(screen.getByRole("button", { name: /add a location/i })).toHaveFocus();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByLabelText(/title/i)).toHaveValue("Tuesday Pickup");
+    expect(screen.getByLabelText(/notes/i)).toHaveValue("Bibs provided.");
+    expect(screen.getByRole("button", { name: "Football" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    // picking again takes the message away
+    await openPicker();
+    fireEvent.click(screen.getByRole("button", { name: /Sahil Park/ }));
+    expect(screen.queryByText(gone)).toBeNull();
   });
 });

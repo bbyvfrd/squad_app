@@ -402,3 +402,22 @@ a.v1-infocard:focus-visible,
   outline: 2px solid var(--fg-primary);
   outline-offset: 2px;
 }
+
+/* ===== LOCATION IN CREATE GAME ====================================== */
+.vv-location {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+div.vv-pick {
+  cursor: default;
+}
+.vv-pick .vv-clear {
+  margin: 0;
+}
+.vv-pick > * {
+  flex-shrink: 0;
+}
+.vv-pick > .vv-body {
+  flex-shrink: 1;
+}

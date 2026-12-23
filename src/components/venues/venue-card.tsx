@@ -22,11 +22,7 @@ export function VenueCard({ venue, href }: { venue: VenueSummary; href?: string 
           {sports.slice(0, SPORTS_SHOWN).map(sportLabel).join(", ")}
           {more > 0 && ` +${more}`}
         </span>
-        {price && (
-          <span className="vv-price">
-            From <b>{price.amount} ₼</b> / {price.unit}
-          </span>
-        )}
+        <VenuePrice price={price} />
       </span>
     </>
   );
@@ -35,5 +31,14 @@ export function VenueCard({ venue, href }: { venue: VenueSummary; href?: string 
     <Link href={href} className="vv-card">
       {inner}
     </Link>
+  );
+}
+
+export function VenuePrice({ price }: { price: VenueSummary["price"] }) {
+  if (!price) return null;
+  return (
+    <span className="vv-price">
+      From <b>{price.amount} ₼</b> / {price.unit}
+    </span>
   );
 }
