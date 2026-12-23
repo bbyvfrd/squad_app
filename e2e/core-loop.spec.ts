@@ -21,11 +21,12 @@ test.afterEach(cleanUp);
 // The action area on game detail is a group named by what it says.
 const status = (page: Page, text: RegExp) => page.getByRole("group", { name: text });
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name });
-// A number on Profile, by the word it stands under.
+// A number on Profile, by the word it stands under. Visible: while the page streams in, its
+// placeholder has the same words.
 const stat = (page: Page, term: string) =>
   page
     .locator("dl > div")
-    .filter({ has: page.getByText(term, { exact: true }) })
+    .filter({ has: page.getByText(term, { exact: true }), visible: true })
     .locator("dd");
 const inDialog = (page: Page, name: string) =>
   page.getByRole("dialog").getByRole("button", { name });
