@@ -70,36 +70,38 @@ async function buildSummaries(
   if (rows.length === 0) return { summaries: [], rosters };
   const ids = rows.map((r) => r.id);
 
-  const approved = await db
-    .select({
-      gameId: participations.gameId,
-      playerId: participations.playerId,
-      fullName: profiles.fullName,
-      displayName: profiles.displayName,
-    })
-    .from(participations)
-    .innerJoin(profiles, eq(profiles.id, participations.playerId))
-    .where(and(inArray(participations.gameId, ids), eq(participations.status, "approved")))
-    .orderBy(asc(participations.decidedAt), asc(participations.id));
-  const mine = await db
-    .select({
-      gameId: participations.gameId,
-      id: participations.id,
-      status: participations.status,
-      cancelledBy: participations.cancelledBy,
-    })
-    .from(participations)
-    .where(and(inArray(participations.gameId, ids), eq(participations.playerId, viewerId)));
   const hostedIds = rows.filter((r) => r.organizerId === viewerId).map((r) => r.id);
-  const pending = hostedIds.length
-    ? await db
-        .select({ gameId: participations.gameId, n: count() })
-        .from(participations)
-        .where(
-          and(inArray(participations.gameId, hostedIds), eq(participations.status, "requested")),
-        )
-        .groupBy(participations.gameId)
-    : [];
+  const [approved, mine, pending] = await Promise.all([
+    db
+      .select({
+        gameId: participations.gameId,
+        playerId: participations.playerId,
+        fullName: profiles.fullName,
+        displayName: profiles.displayName,
+      })
+      .from(participations)
+      .innerJoin(profiles, eq(profiles.id, participations.playerId))
+      .where(and(inArray(participations.gameId, ids), eq(participations.status, "approved")))
+      .orderBy(asc(participations.decidedAt), asc(participations.id)),
+    db
+      .select({
+        gameId: participations.gameId,
+        id: participations.id,
+        status: participations.status,
+        cancelledBy: participations.cancelledBy,
+      })
+      .from(participations)
+      .where(and(inArray(participations.gameId, ids), eq(participations.playerId, viewerId))),
+    hostedIds.length
+      ? db
+          .select({ gameId: participations.gameId, n: count() })
+          .from(participations)
+          .where(
+            and(inArray(participations.gameId, hostedIds), eq(participations.status, "requested")),
+          )
+          .groupBy(participations.gameId)
+      : [],
+  ]);
 
   for (const a of approved) rosters.get(a.gameId)?.push({ id: a.playerId, name: nameOf(a) });
   for (const r of rows) {
