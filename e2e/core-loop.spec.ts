@@ -29,6 +29,8 @@ const stat = (page: Page, term: string) =>
     .locator("dl > div")
     .filter({ has: page.getByText(term, { exact: true }), visible: true })
     .locator("dd");
+// By role: "Capacity" has the word in it too.
+const cityField = (page: Page) => page.getByRole("combobox", { name: /^City/ });
 const inDialog = (page: Page, name: string) =>
   page.getByRole("dialog").getByRole("button", { name });
 
@@ -46,7 +48,7 @@ test("organizer creates, player requests, organizer approves, player is confirme
     await organizer.getByLabel("Date").fill(tomorrowInBaku());
     await organizer.getByLabel("Start time").fill("19:30");
     await typePlace(organizer, "School yard");
-    await organizer.getByLabel("City").selectOption({ label: "Ganja" });
+    await cityField(organizer).selectOption({ label: "Ganja" });
     await organizer.getByRole("button", { name: /create game/i }).click();
     await expect(organizer).toHaveURL(/\/app\/games\/[0-9a-f-]{36}$/);
     await expect(organizer.getByRole("heading", { name: title })).toBeVisible();
@@ -56,7 +58,7 @@ test("organizer creates, player requests, organizer approves, player is confirme
     // The next form starts with that city.
     await organizer.goto("/app/games/new");
     await typePlace(organizer, "Another yard");
-    await expect(organizer.getByLabel("City")).toHaveValue("ganja");
+    await expect(cityField(organizer)).toHaveValue("ganja");
 
     // Player finds it by its city, not under another, and requests a spot.
     const tomorrow = `day=${tomorrowInBaku()}`;
@@ -395,7 +397,7 @@ test("every core loop screen passes axe in light and dark", async ({ browser, ba
       await audit(organizer, noMatch, heading(organizer, "No games match"), "Games, no match");
       await audit(organizer, "/app/games/new", button(organizer, "Create game"));
       await typePlace(organizer, "School yard");
-      await expect(organizer.getByLabel("City")).toBeVisible();
+      await expect(cityField(organizer)).toBeVisible();
       await expectAccessible(organizer, `${theme} Create game with a city`);
       await audit(organizer, asked.url, heading(organizer, asked.title), "organizer detail");
       await audit(organizer, "/app/my-games?role=hosting", listed(organizer));
