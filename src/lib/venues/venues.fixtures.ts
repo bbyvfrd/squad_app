@@ -4,16 +4,14 @@ import { eq, inArray } from "drizzle-orm";
 import { createUser } from "@/lib/booking/booking.fixtures";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
-import { cities, profiles, sports, venueOwnerProfiles, venues, venueSports } from "@/lib/db/schema";
+import { cities, sports, venues, venueSports } from "@/lib/db/schema";
 import type { VenueInput } from "./schemas";
+import { createVenueProfile } from "./writes";
 
 // A set up venue account.
 export async function createOwner(name = "Venue Owner"): Promise<string> {
   const id = await createUser(name);
-  await db.update(profiles).set({ accountType: "venue" }).where(eq(profiles.id, id));
-  await db
-    .insert(venueOwnerProfiles)
-    .values({ profileId: id, businessName: name, contactPhone: "+994005550101" });
+  await createVenueProfile(id, { businessName: name, contactPhone: "+994005550101" });
   return id;
 }
 

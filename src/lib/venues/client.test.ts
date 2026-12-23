@@ -41,3 +41,22 @@ describe("venuesClient.list", () => {
     await expect(venuesClient.list({})).rejects.toThrow("Unexpected response");
   });
 });
+
+describe("venuesClient.createProfile", () => {
+  const body = { businessName: "Sahil Sports", contactPhone: "+994005550101" };
+  it.each([201, 200])("posts the details and accepts %i", async (status) => {
+    const fetch = answer(json(status, { venueProfile: body }));
+    await expect(venuesClient.createProfile(body)).resolves.toBeUndefined();
+    const [path, init] = fetch.mock.calls[0]!;
+    expect(path).toBe("/api/v1/me/venue-profile");
+    expect(init).toMatchObject({ method: "POST", headers: { "x-squad-csrf": "1" } });
+    expect(JSON.parse(init.body)).toEqual(body);
+  });
+  it("throws our error envelope", async () => {
+    answer(json(403, { error: { code: "WRONG_ACCOUNT_TYPE", message: "No." } }));
+    await expect(venuesClient.createProfile(body)).rejects.toMatchObject({
+      code: "WRONG_ACCOUNT_TYPE",
+      status: 403,
+    });
+  });
+});
