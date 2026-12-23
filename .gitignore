@@ -63,3 +63,6 @@ crash.*.log
 *.secret.tfvars
 infra/terraform/.env
 # Keep committed: .terraform.lock.hcl and non-secret terraform.tfvars
+
+# Playwright MCP session output
+.playwright-mcp/
