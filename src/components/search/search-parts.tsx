@@ -20,6 +20,9 @@ export function SearchLink() {
 export function SearchStart() {
   return (
     <>
+      <div className="v1-listhead">
+        <h2 className="v1-listhead-title">Sports</h2>
+      </div>
       <nav className="v1-sportgrid" aria-label="Browse by sport">
         {SPORT_KEYS.map((sport) => (
           <Link

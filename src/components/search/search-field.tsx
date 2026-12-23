@@ -9,7 +9,7 @@ export const SEARCH_LABEL = "Search games, venues and sports";
 export function SearchField() {
   const { root, box } = useTypedSearch({ path: SEARCH_PATH, pages: ["games", "venues"] });
   return (
-    <div ref={root}>
+    <div ref={root} className="se-field">
       {/* ready to type in, except when someone comes back to their results */}
       <SearchBox
         {...box}

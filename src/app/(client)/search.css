@@ -14,6 +14,10 @@
   box-shadow: inset 0 0 0 1px var(--rule-hairline-strong);
 }
 
+/* no filters under this box, so its results get more room */
+.se-field .vv-search {
+  margin-bottom: 22px;
+}
 .se-group {
   margin-bottom: 28px;
 }
