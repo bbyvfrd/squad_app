@@ -31,6 +31,7 @@ import {
 } from "@/lib/db/schema";
 import { hasText } from "@/lib/search/sql";
 import { savedPlace } from "@/lib/venues/format";
+import type { City } from "@/lib/venues/types";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { BookingError } from "./errors";
 import { displayStatus, hasStarted, spotsLeft } from "./rules";
@@ -66,10 +67,14 @@ const gameColumns = {
   organizerFullName: profiles.fullName,
   organizerDisplayName: profiles.displayName,
   venue: { id: venues.id, name: venues.name, address: venues.address },
-  venueCity: { key: cities.key, name: cities.name },
+  city: { key: cities.key, name: cities.name },
 };
 
 const liveVenue = and(eq(venues.id, games.venueId), isNull(venues.deletedAt));
+
+// A game's city: the venue's current one, or the saved one without a listing. Needs
+// liveVenue joined.
+const gameCityId = sql`coalesce(${venues.cityId}, ${games.cityId})`;
 
 function selectGames(where: SQL | undefined) {
   return (
@@ -80,7 +85,7 @@ function selectGames(where: SQL | undefined) {
       .innerJoin(profiles, eq(profiles.id, games.organizerId))
       // live venues only: a removed listing leaves the game its saved place text
       .leftJoin(venues, liveVenue)
-      .leftJoin(cities, eq(cities.id, venues.cityId))
+      .leftJoin(cities, eq(cities.id, gameCityId))
       .where(where)
   );
 }
@@ -148,7 +153,7 @@ async function buildSummaries(
       status: own?.status ?? null,
       cancelledBy: own?.cancelledBy ?? null,
     };
-    const venue = r.venue && r.venueCity ? { ...r.venue, city: r.venueCity } : null;
+    const venue = r.venue && r.city ? { ...r.venue, city: r.city } : null;
     return {
       id: r.id,
       sport: r.sport as SportKey,
@@ -157,6 +162,7 @@ async function buildSummaries(
       endsAt: r.endsAt?.toISOString() ?? null,
       locationText: venue ? savedPlace(venue) : r.locationText,
       venue,
+      city: r.city,
       skillLevel: r.skillLevel,
       capacity: r.capacity,
       confirmedCount,
@@ -204,9 +210,8 @@ function openGames(q: GameFilters, now: Date): SQL[] {
   if (q.sport) conds.push(eq(sports.key, q.sport));
   if (q.venue) conds.push(eq(games.venueId, q.venue));
   if (q.city) {
-    // the city on the card: the venue's current one, or the saved one without a listing
     const city = db.select({ id: cities.id }).from(cities).where(eq(cities.key, q.city));
-    conds.push(sql`coalesce(${venues.cityId}, ${games.cityId}) = (${city})`);
+    conds.push(sql`${gameCityId} = (${city})`);
   }
   if (q.day) {
     const { from, to } = bakuDayBounds(q.day);
@@ -304,6 +309,27 @@ export async function listMyGames(
     .orderBy(...order)
     .limit(q.limit ?? 50);
   return (await buildSummaries(viewerId, rows, now)).summaries;
+}
+
+// Where Create game starts for a typed place: the profile's city, or else the city of the
+// organizer's last created game that had one.
+export async function getStartingCity(profileId: string): Promise<City | null> {
+  const city = { key: cities.key, name: cities.name };
+  const [own] = await db
+    .select(city)
+    .from(profiles)
+    .innerJoin(cities, eq(cities.id, profiles.cityId))
+    .where(eq(profiles.id, profileId));
+  if (own) return own;
+  const [last] = await db
+    .select(city)
+    .from(games)
+    .leftJoin(venues, liveVenue)
+    .innerJoin(cities, eq(cities.id, gameCityId))
+    .where(and(eq(games.organizerId, profileId), isNull(games.deletedAt)))
+    .orderBy(desc(games.createdAt), desc(games.id))
+    .limit(1);
+  return last ?? null;
 }
 
 export async function getDisplayName(profileId: string): Promise<string> {

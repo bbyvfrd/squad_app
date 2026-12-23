@@ -445,3 +445,98 @@ describe("CreateGameForm with listed venues", () => {
     expect(screen.queryByText(gone)).toBeNull();
   });
 });
+
+describe("CreateGameForm's city", () => {
+  const CITIES = [
+    { key: "baku", name: "Baku" },
+    { key: "ganja", name: "Ganja" },
+  ];
+  const [BAKU, GANJA] = CITIES;
+  const SAHIL: VenueSummary = {
+    id: "0198f1b2-7c3a-7d4e-8f00-123456789abc",
+    name: "Sahil Park",
+    sports: ["football"],
+    city: BAKU!,
+    address: "12 Shore Street, Sabail",
+    price: null,
+  };
+  const city = () => screen.queryByRole("combobox", { name: /^City/ });
+  const sent = () => create().mock.calls[0]![0];
+  beforeEach(() => {
+    // jsdom has no showModal
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.open = false;
+    };
+    vi.mocked(venuesClient.list).mockResolvedValue({ items: [SAHIL], nextCursor: null });
+    create().mockResolvedValue({ id: "g1", replayed: false });
+  });
+
+  // The two forms of the location field: plain text, and the venue picker.
+  const typeText = async (text: string) => change(/location/i, text);
+  const typeInPicker = async (text: string) => {
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: /add a location/i })));
+    change(/search venues or type a place/i, text);
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`Use "${text}"`) }));
+  };
+  describe.each([
+    ["the plain field", false, typeText],
+    ["the picker", true, typeInPicker],
+  ])("with %s", (_, venues, typePlace) => {
+    it("is asked once a place is typed, starts filled in, and is sent", async () => {
+      render(<CreateGameForm venues={venues} cities={CITIES} initialCity={GANJA} />);
+      fillValid();
+      expect(city()).toBeNull();
+      await typePlace("School yard");
+      expect(city()).toHaveValue("ganja");
+      await act(async () => submit());
+      expect(sent()).toMatchObject({ locationText: "School yard", city: "ganja", venueId: null });
+    });
+    it("can be changed or left empty", async () => {
+      create().mockRejectedValueOnce(new TypeError("Failed to fetch"));
+      render(<CreateGameForm venues={venues} cities={CITIES} initialCity={GANJA} />);
+      fillValid();
+      await typePlace("School yard");
+      change(/^city/i, "baku");
+      await act(async () => submit());
+      expect(sent()).toMatchObject({ city: "baku" });
+      change(/^city/i, "");
+      await act(async () => submit());
+      expect(create().mock.calls[1]![0]).toMatchObject({ locationText: "School yard", city: null });
+      expect(create().mock.calls[1]![1]).toBe(create().mock.calls[0]![1]); // one key
+    });
+    it("is not asked, and stops nothing, when the cities didn't load", async () => {
+      render(<CreateGameForm venues={venues} cities={[]} initialCity={GANJA} />);
+      fillValid();
+      await typePlace("School yard");
+      expect(city()).toBeNull();
+      await act(async () => submit());
+      expect(sent()).toMatchObject({ locationText: "School yard", city: null });
+    });
+  });
+
+  it("is empty for someone without one", async () => {
+    render(<CreateGameForm venues={false} cities={CITIES} />);
+    await typeText("School yard");
+    expect(city()).toHaveValue("");
+    expect(city()).toHaveDisplayValue("Not set");
+  });
+  it("goes with the place when the text is emptied", async () => {
+    render(<CreateGameForm venues={false} cities={CITIES} initialCity={GANJA} />);
+    fillValid();
+    await typeText("School yard");
+    await typeText("   ");
+    expect(city()).toBeNull();
+    await act(async () => submit());
+    expect(sent()).toMatchObject({ locationText: null, city: null });
+  });
+  it("is not asked for a listed venue", async () => {
+    render(<CreateGameForm venues initialVenue={SAHIL} cities={CITIES} initialCity={GANJA} />);
+    fillValid();
+    expect(city()).toBeNull();
+    await act(async () => submit());
+    expect(sent()).toMatchObject({ venueId: SAHIL.id, locationText: null, city: null });
+  });
+});

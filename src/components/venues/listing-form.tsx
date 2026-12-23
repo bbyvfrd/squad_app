@@ -25,6 +25,7 @@ import {
   type PriceUnit,
   type VenueDetail,
 } from "@/lib/venues/types";
+import { CityField } from "./city-field";
 import { VenueView } from "./venue-view";
 
 // In screen order: the first invalid one takes the focus.
@@ -321,30 +322,13 @@ export function ListingForm({
             )}
           </V1Field>
 
-          <V1Field name="city" label="City" required error={errors.city}>
-            {(aria) => (
-              <V1Box icon="location_city" error={errors.city}>
-                <select
-                  {...aria}
-                  name="city"
-                  className={cn(!values.city && "is-unset")}
-                  value={values.city}
-                  onChange={(e) => set({ city: e.target.value }, "city")}
-                  required
-                >
-                  <option value="" disabled>
-                    Choose a city
-                  </option>
-                  {cities.map((c) => (
-                    <option key={c.key} value={c.key}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                <Icon name="expand_more" size={20} className="v1-input-ic" />
-              </V1Box>
-            )}
-          </V1Field>
+          <CityField
+            cities={cities}
+            value={values.city}
+            onChange={(city) => set({ city }, "city")}
+            required
+            error={errors.city}
+          />
 
           <V1Field
             name="address"

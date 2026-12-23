@@ -23,6 +23,7 @@ describe("createGameSchema", () => {
       endsAt: null,
       capacity: 14,
       locationText: null,
+      city: null,
       venueId: null,
       skillLevel: null,
       notes: null,
@@ -40,6 +41,23 @@ describe("createGameSchema", () => {
       createGameSchema.safeParse({ ...VALID, venueId, locationText: "Sahil Park" }).success,
     ).toBe(false);
     expect(createGameSchema.safeParse({ ...VALID, venueId: "nope" }).success).toBe(false);
+  });
+  it("takes a city for a typed place only", () => {
+    const venueId = "0198f1b2-7c3a-7d4e-8f00-123456789abc";
+    const typed = { ...VALID, locationText: "School yard" };
+    const accepts = (body: object) => createGameSchema.safeParse(body).success;
+    expect(createGameSchema.parse({ ...typed, city: "ganja" }).city).toBe("ganja");
+    for (const city of [null, "", "  "]) {
+      expect(createGameSchema.parse({ ...typed, city }).city).toBeNull();
+      expect(accepts({ ...VALID, city })).toBe(true);
+      expect(accepts({ ...VALID, venueId, city })).toBe(true);
+    }
+    expect(accepts({ ...VALID, city: "ganja" })).toBe(false);
+    expect(accepts({ ...VALID, locationText: "  ", city: "ganja" })).toBe(false);
+    expect(accepts({ ...VALID, venueId, city: "ganja" })).toBe(false);
+    expect(accepts({ ...typed, city: "a\u0000" })).toBe(false);
+    expect(accepts({ ...typed, city: "a".repeat(41) })).toBe(false);
+    expect(accepts({ ...typed, city: 1 })).toBe(false);
   });
   it("turns empty optional text into null", () => {
     expect(createGameSchema.parse({ ...VALID, locationText: "   ", notes: "" })).toMatchObject({

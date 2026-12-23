@@ -14,6 +14,7 @@ const base: GameSummary = {
   endsAt: "2026-06-02T17:00:00.000Z",
   locationText: null,
   venue: null,
+  city: null,
   skillLevel: null,
   capacity: 14,
   confirmedCount: 8,
@@ -37,6 +38,11 @@ describe("GameCard", () => {
     expect(screen.getByText("Location not set")).toBeInTheDocument();
     expect(screen.getByText("All levels")).toBeInTheDocument();
     expect(screen.getByRole("link")).toHaveAttribute("href", `/app/games/${base.id}`);
+  });
+  it("shows a typed place with its city", () => {
+    const city = { key: "ganja", name: "Ganja" };
+    render(<GameCard now={NOW} game={{ ...base, locationText: "School yard", city }} />);
+    expect(screen.getByText("School yard, Ganja")).toBeInTheDocument();
   });
   it("badges the viewer: Hosting for the organizer, Removed after a removal", () => {
     const { rerender } = render(
