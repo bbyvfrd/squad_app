@@ -1,0 +1,355 @@
+// src/components/venues/listing-form.test.tsx
+// @vitest-environment jsdom
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { toast } from "@/components/ui/toast";
+import { ApiClientError } from "@/lib/api/client";
+import { venuesClient } from "@/lib/venues/client";
+import type { VenueDetail } from "@/lib/venues/types";
+import { ListingForm } from "./listing-form";
+
+const { replace, refresh } = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, refresh }) }));
+vi.mock("@/components/ui/toast", () => ({ toast: vi.fn() }));
+vi.mock("@/lib/venues/client", () => ({
+  venuesClient: { create: vi.fn(), update: vi.fn(), remove: vi.fn() },
+}));
+const { create, update, remove } = vi.mocked(venuesClient);
+
+const CITIES = [
+  { key: "baku", name: "Baku" },
+  { key: "ganja", name: "Ganja" },
+];
+const VENUE: VenueDetail = {
+  id: "v1",
+  name: "Sahil Park",
+  sports: ["football", "running"],
+  city: CITIES[0],
+  address: "12 Shore Street, Sabail",
+  phone: "+994005550101",
+  price: { amount: 80, unit: "hour" },
+  description: "Two outdoor turf pitches.",
+  updatedAt: "2026-05-28T09:00:00.000Z",
+};
+const BODY = {
+  name: "Sahil Park",
+  sports: ["football"],
+  city: "baku",
+  address: "12 Shore Street",
+  phone: "+994005550101",
+  description: null,
+  price: null,
+};
+
+const field = (label: RegExp) => screen.getByLabelText(label);
+const type = (label: RegExp, value: string) =>
+  fireEvent.change(field(label), { target: { value } });
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const click = (name: string | RegExp) => fireEvent.click(button(name));
+
+const showNew = () => render(<ListingForm cities={CITIES} phone="+994005550101" />);
+const showEdit = (initialView?: "preview") =>
+  render(
+    <ListingForm cities={CITIES} phone="+994005550101" venue={VENUE} initialView={initialView} />,
+  );
+function fillValid() {
+  type(/^name/i, " Sahil Park ");
+  click("Football");
+  type(/^city/i, "baku");
+  type(/^address/i, "12 Shore Street");
+}
+
+beforeAll(() => {
+  // jsdom has no modal dialogs.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  };
+});
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.stubGlobal("scrollTo", vi.fn());
+  create.mockResolvedValue({ id: "v1", replayed: false });
+  update.mockResolvedValue(undefined);
+  remove.mockResolvedValue(undefined);
+});
+
+describe("a new listing", () => {
+  it("names every missing field, focuses the first and sends nothing", async () => {
+    showNew();
+    click("Publish venue");
+    for (const message of ["Name your venue", "Choose at least one sport", "Enter the address"]) {
+      expect(screen.getByText(message)).toBeInTheDocument();
+    }
+    // also the text of the select's empty option
+    expect(field(/^city/i)).toHaveAccessibleDescription("Choose a city");
+    await waitFor(() => expect(field(/^name/i)).toHaveFocus());
+    expect(create).not.toHaveBeenCalled();
+    type(/^name/i, "S");
+    expect(screen.queryByText("Name your venue")).toBeNull();
+  });
+
+  it("focuses the first sport when that is what is missing", async () => {
+    showNew();
+    fillValid();
+    click("Football"); // off again
+    click("Publish venue");
+    await waitFor(() => expect(button("Football")).toHaveFocus());
+  });
+
+  it("starts with the phone from setup, and needs one", () => {
+    showNew();
+    expect(field(/^phone/i)).toHaveValue("+994 00 555 01 01");
+    fillValid();
+    type(/^phone/i, "abc");
+    click("Publish venue");
+    expect(screen.getByText("Enter a phone number")).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["12.5", "Enter a whole number, or leave it empty"],
+    ["-5", "Enter a whole number, or leave it empty"],
+    ["abc", "Enter a whole number, or leave it empty"],
+    ["20000", "Enter 1 to 10000, or leave it empty"],
+    ["0", "Enter 1 to 10000, or leave it empty"],
+  ])("refuses the price %s", async (value, message) => {
+    showNew();
+    fillValid();
+    type(/price in manat/i, value);
+    click("Publish venue");
+    expect(screen.getByText(message)).toBeInTheDocument();
+    await waitFor(() => expect(field(/price in manat/i)).toHaveFocus());
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("sends the price with its unit", async () => {
+    showNew();
+    fillValid();
+    type(/price in manat/i, " 12 ");
+    fireEvent.click(screen.getByRole("radio", { name: "Per visit" }));
+    click("Publish venue");
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        { ...BODY, price: { amount: 12, unit: "visit" } },
+        expect.any(String),
+      ),
+    );
+  });
+
+  it("counts the description", () => {
+    showNew();
+    expect(screen.getByText("0 / 1000")).toBeInTheDocument();
+    type(/^description/i, "Turf");
+    expect(screen.getByText("4 / 1000")).toBeInTheDocument();
+    expect(field(/^description/i)).toHaveAttribute("maxlength", "1000");
+  });
+
+  it("publishes once for two quick taps, and takes the form out of history", async () => {
+    showNew();
+    fillValid();
+    click("Publish venue");
+    fireEvent.submit(field(/^name/i).closest("form")!);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/venue"));
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledWith(BODY, expect.any(String));
+    expect(toast).toHaveBeenCalledWith({ message: "Venue published", variant: "success" });
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("a second try after a lost answer sends the same key, and a replay counts", async () => {
+    create
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce({ id: "v1", replayed: true });
+    showNew();
+    fillValid();
+    click("Publish venue");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Something went wrong. Try again.");
+    expect(alert).toHaveTextContent("We could not confirm it was saved. It is safe to try again.");
+    await waitFor(() => expect(alert).toHaveFocus());
+    expect(refresh).not.toHaveBeenCalled(); // offline it would lose the input
+    expect(field(/^name/i)).toHaveValue(" Sahil Park ");
+
+    click("Publish venue");
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/venue"));
+    expect(create.mock.calls[1][1]).toBe(create.mock.calls[0][1]);
+    expect(toast).toHaveBeenCalledWith({ message: "Venue published", variant: "success" });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("saves what was changed between a lost answer and the retry", async () => {
+    create
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce({ id: "v1", replayed: true });
+    showNew();
+    fillValid();
+    click("Publish venue");
+    await screen.findByRole("alert");
+    type(/^name/i, "Sahil Arena");
+    click("Publish venue");
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/venue"));
+    expect(update).toHaveBeenCalledWith("v1", { ...BODY, name: "Sahil Arena" });
+  });
+
+  it("says that nothing was saved after a clear refusal", async () => {
+    create.mockRejectedValue(new ApiClientError("INVALID_INPUT", 400, "Check your details."));
+    showNew();
+    fillValid();
+    click("Publish venue");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Check your details.");
+    expect(alert).toHaveTextContent("Your venue was not saved. Nothing you entered is lost.");
+  });
+
+  it("says so at the limit", async () => {
+    create.mockRejectedValue(
+      new ApiClientError("VENUE_LIMIT", 409, "You can list up to 10 venues."),
+    );
+    showNew();
+    fillValid();
+    click("Publish venue");
+    expect(await screen.findByRole("alert")).toHaveTextContent("You can list up to 10 venues.");
+  });
+});
+
+describe("the preview", () => {
+  it("needs the same valid fields", () => {
+    showNew();
+    click("Preview");
+    expect(screen.getByText("Name your venue")).toBeInTheDocument();
+    expect(screen.queryByText("Preview.")).toBeNull();
+  });
+
+  it("shows what is in the form, and Edit returns with every value", async () => {
+    showNew();
+    fillValid();
+    type(/price in manat/i, "45");
+    type(/^description/i, "Turf");
+    click("Preview");
+    const heading = screen.getByRole("heading", { level: 1, name: "Sahil Park" });
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(screen.getByText("From 45 ₼ / hour")).toBeInTheDocument();
+    expect(screen.getByText("Baku")).toBeInTheDocument();
+    expect(screen.getByText("Updated today")).toBeInTheDocument();
+
+    click("Edit");
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+    expect(field(/^name/i)).toHaveValue(" Sahil Park ");
+    expect(button("Football")).toHaveAttribute("aria-pressed", "true");
+    expect(field(/^city/i)).toHaveValue("baku");
+    expect(field(/price in manat/i)).toHaveValue("45");
+    expect(field(/^description/i)).toHaveValue("Turf");
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("publishes, and shows a failure where the button is", async () => {
+    create.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    showNew();
+    fillValid();
+    click("Preview");
+    click("Publish venue");
+    expect(await screen.findByRole("alert")).toHaveTextContent("It is safe to try again.");
+    expect(screen.getByText("Preview.")).toBeInTheDocument();
+    click("Publish venue");
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/venue"));
+    expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it("of a live listing has only Edit until something changes", () => {
+    showEdit("preview");
+    expect(screen.getByRole("heading", { level: 1, name: "Sahil Park" })).toBeInTheDocument();
+    expect(screen.getByText("Updated 28 May 2026")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/venue");
+
+    click("Edit");
+    type(/^name/i, "Sahil Arena");
+    click("Preview");
+    expect(screen.getByRole("heading", { level: 1, name: "Sahil Arena" })).toBeInTheDocument();
+    expect(screen.getByText("Updated today")).toBeInTheDocument();
+    expect(button("Edit")).toBeInTheDocument();
+    expect(button("Save changes")).toBeInTheDocument();
+    click("Back"); // to the form now, not away from the changes
+    expect(field(/^name/i)).toHaveValue("Sahil Arena");
+  });
+});
+
+describe("editing a listing", () => {
+  it("starts with everything in it, and saves the whole of it", async () => {
+    showEdit();
+    expect(screen.getByRole("heading", { level: 1, name: "Edit venue" })).toBeInTheDocument();
+    expect(field(/^city/i)).toHaveValue("baku");
+    expect(field(/price in manat/i)).toHaveValue("80");
+    type(/price in manat/i, "");
+    type(/^description/i, " ");
+    type(/^city/i, "ganja");
+    click("Running");
+    click("Tennis");
+    click("Save changes");
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/venue"));
+    expect(update).toHaveBeenCalledWith("v1", {
+      ...BODY,
+      address: VENUE.address,
+      city: "ganja",
+      sports: ["football", "tennis"],
+    });
+    expect(toast).toHaveBeenCalledWith({ message: "Changes saved", variant: "success" });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("asks before removing, and Keep venue sends nothing", () => {
+    showEdit();
+    click("Remove venue");
+    const sheet = screen.getByRole("dialog", { name: "Remove Sahil Park?" });
+    expect(sheet).toHaveTextContent(
+      "Players can't find it any more. Games already planned here keep its name and address. This cannot be undone.",
+    );
+    fireEvent.click(within(sheet).getByRole("button", { name: "Keep venue" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  const confirmRemoval = () => {
+    click("Remove venue");
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Remove venue" }),
+    );
+  };
+
+  it("removes it and goes back to the list", async () => {
+    showEdit();
+    confirmRemoval();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/venue"));
+    expect(remove).toHaveBeenCalledWith("v1");
+    expect(toast).toHaveBeenCalledWith({ message: "Venue removed", variant: "success" });
+  });
+
+  it("counts a listing that is already gone as removed", async () => {
+    remove.mockRejectedValue(new ApiClientError("NOT_FOUND", 404, "This venue is not available."));
+    showEdit();
+    confirmRemoval();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/venue"));
+  });
+
+  it("closes the sheet and says so when removing fails", async () => {
+    remove.mockRejectedValue(new TypeError("Failed to fetch"));
+    showEdit();
+    confirmRemoval();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Something went wrong. Try again.");
+    expect(alert).toHaveTextContent(
+      "We could not confirm it was removed. It is safe to try again.",
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("a new listing has nothing to remove", () => {
+    showNew();
+    expect(screen.queryByRole("button", { name: "Remove venue" })).toBeNull();
+  });
+});
