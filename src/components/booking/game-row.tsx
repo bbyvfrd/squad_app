@@ -10,14 +10,14 @@ import { PARTICIPATION_BADGE } from "@/lib/ui/mappings";
 
 // Port of GameRow (design-handoff/core-loop/v1-shared.jsx): Home's Hosting and
 // Playing rows. A cancelled game says so, whatever the viewer's own status was.
-export function GameRow({ game }: { game: GameSummary }) {
+export function GameRow({ game, now }: { game: GameSummary; now: string }) {
   return (
     <Link href={`/app/games/${game.id}`} className="v1-row">
       <SportChip sport={game.sport} />
       <div className="v1-row-body">
         <div className="v1-row-title">{game.title}</div>
         <div className="v1-row-sub">
-          {formatWhen(game.startsAt, game.endsAt)}
+          {formatWhen(game.startsAt, game.endsAt, now)}
           {game.locationText ? ` · ${game.locationText}` : ""}
         </div>
         <div className="v1-row-badges">

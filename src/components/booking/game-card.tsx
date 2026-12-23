@@ -20,10 +20,12 @@ export function GameCard({
   game,
   past,
   requests, // My games: a hosted game with nothing pending says "No requests"
+  now,
 }: {
   game: GameSummary;
   past?: boolean;
   requests?: boolean;
+  now: string; // the server's render time, ISO 8601
 }) {
   const viewer = viewerBadge(game.viewer);
   const hidden =
@@ -38,7 +40,7 @@ export function GameCard({
         <SportChip sport={game.sport} />
         <div className="v1-card-head">
           <div className="v1-card-title">{game.title}</div>
-          <div className="v1-card-when">{formatWhen(game.startsAt, game.endsAt)}</div>
+          <div className="v1-card-when">{formatWhen(game.startsAt, game.endsAt, now)}</div>
         </div>
         {!(past && game.status === "open") && <StatusBadge kind="game" status={game.status} />}
       </div>

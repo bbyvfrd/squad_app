@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { GameSummary } from "@/lib/booking/types";
 import { GameCard } from "./game-card";
 
+const NOW = "2026-05-01T08:00:00.000Z";
 const base: GameSummary = {
   id: "0198f1b2-7c3a-7d4e-8f00-123456789abc",
   sport: "football",
@@ -26,11 +27,11 @@ const base: GameSummary = {
 
 describe("GameCard", () => {
   it("offers no spots on a cancelled game", () => {
-    render(<GameCard game={{ ...base, status: "cancelled" }} />);
+    render(<GameCard now={NOW} game={{ ...base, status: "cancelled" }} />);
     expect(screen.queryByText(/spots left/)).toBeNull();
   });
   it("shows when, the unset location, all levels and spots", () => {
-    render(<GameCard game={base} />);
+    render(<GameCard now={NOW} game={base} />);
     expect(screen.getByText("Tue 2 Jun · 19:30 to 21:00")).toBeInTheDocument();
     expect(screen.getByText("Location not set")).toBeInTheDocument();
     expect(screen.getByText("All levels")).toBeInTheDocument();
@@ -39,12 +40,14 @@ describe("GameCard", () => {
   it("badges the viewer: Hosting for the organizer, Removed after a removal", () => {
     const { rerender } = render(
       <GameCard
+        now={NOW}
         game={{ ...base, viewer: { ...base.viewer, role: "organizer" }, pendingCount: 2 }}
       />,
     );
     expect(screen.getByText("Hosting")).toBeInTheDocument();
     rerender(
       <GameCard
+        now={NOW}
         game={{
           ...base,
           viewer: { ...base.viewer, status: "cancelled", cancelledBy: "organizer" },
@@ -55,10 +58,13 @@ describe("GameCard", () => {
   });
   it("shows the player no status beside Cancelled, and keeps the host's badge", () => {
     const viewer = { ...base.viewer, status: "approved" as const };
-    const { rerender } = render(<GameCard game={{ ...base, status: "cancelled", viewer }} />);
+    const { rerender } = render(
+      <GameCard now={NOW} game={{ ...base, status: "cancelled", viewer }} />,
+    );
     expect(screen.queryByText("Confirmed")).toBeNull();
     rerender(
       <GameCard
+        now={NOW}
         game={{ ...base, status: "cancelled", viewer: { ...viewer, role: "organizer" } }}
       />,
     );
@@ -69,16 +75,16 @@ describe("GameCard", () => {
       ...base,
       viewer: { ...base.viewer, status },
     });
-    const { rerender } = render(<GameCard game={as("requested")} past />);
+    const { rerender } = render(<GameCard now={NOW} game={as("requested")} past />);
     expect(screen.queryByText("Pending")).toBeNull();
-    rerender(<GameCard game={as("approved")} past />);
+    rerender(<GameCard now={NOW} game={as("approved")} past />);
     expect(screen.getByText("Confirmed")).toBeInTheDocument();
-    rerender(<GameCard game={as("declined")} past />);
+    rerender(<GameCard now={NOW} game={as("declined")} past />);
     expect(screen.getByText("Declined")).toBeInTheDocument();
   });
   it("names one going count, the real one, though only 3 people are listed", () => {
     const going = ["Elvin", "Aydan", "Nicat"].map((name) => ({ id: name, name }));
-    render(<GameCard game={{ ...base, going }} />);
+    render(<GameCard now={NOW} game={{ ...base, going }} />);
     const link = screen.getByRole("link");
     expect(link).toHaveAccessibleName(/8 going/);
     expect(link).not.toHaveAccessibleName(/3 going/);

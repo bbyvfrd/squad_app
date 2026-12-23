@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { GameSummary } from "@/lib/booking/types";
 import { GameRow } from "./game-row";
 
+const NOW = "2026-05-01T08:00:00.000Z";
 const hosted: GameSummary = {
   id: "0198f1b2-7c3a-7d4e-8f00-123456789abc",
   sport: "padel",
@@ -25,16 +26,17 @@ const hosted: GameSummary = {
 
 describe("GameRow", () => {
   it("shows a host the pending requests, or that there are none", () => {
-    const { rerender } = render(<GameRow game={hosted} />);
+    const { rerender } = render(<GameRow now={NOW} game={hosted} />);
     expect(screen.getByRole("link")).toHaveAttribute("href", `/app/games/${hosted.id}`);
     expect(screen.getByText("Tue 2 Jun · 19:30 · Port Baku Courts")).toBeInTheDocument();
     expect(screen.getByText("1 pending request")).toBeInTheDocument();
-    rerender(<GameRow game={{ ...hosted, pendingCount: 0 }} />);
+    rerender(<GameRow now={NOW} game={{ ...hosted, pendingCount: 0 }} />);
     expect(screen.getByText("No requests yet")).toBeInTheDocument();
   });
   it("says Cancelled for a cancelled game instead of the player's own status", () => {
     render(
       <GameRow
+        now={NOW}
         game={{
           ...hosted,
           status: "cancelled",

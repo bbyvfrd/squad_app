@@ -24,5 +24,5 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
           .filter((r) => r.status === "requested")
           .map((r) => r.player.name)
       : undefined;
-  return <DetailView game={game} pendingNames={pendingNames} />;
+  return <DetailView game={game} pendingNames={pendingNames} now={new Date().toISOString()} />;
 }

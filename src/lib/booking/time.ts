@@ -31,14 +31,21 @@ export function bakuToday(now: Date = new Date()): string {
   return `${p.year}-${p.month}-${p.day}`;
 }
 
-export function formatDayShort(iso: string): string {
-  const p = parts(iso, { weekday: "short", day: "numeric", month: "short" });
-  return `${p.weekday} ${p.day} ${p.month}`;
+// " 2027" when the date is not in the current Baku year, so a mistyped year shows. `now`
+// is the server's render time, so the server and the browser print the same words.
+function yearSuffix(iso: string, now: string): string {
+  const year = (at: string) => parts(at, { year: "numeric" }).year;
+  return year(iso) === year(now) ? "" : ` ${year(iso)}`;
 }
 
-export function formatDayLong(iso: string): string {
+export function formatDayShort(iso: string, now: string): string {
+  const p = parts(iso, { weekday: "short", day: "numeric", month: "short" });
+  return `${p.weekday} ${p.day} ${p.month}${yearSuffix(iso, now)}`;
+}
+
+export function formatDayLong(iso: string, now: string): string {
   const p = parts(iso, { weekday: "long", day: "numeric", month: "long" });
-  return `${p.weekday}, ${p.day} ${p.month}`;
+  return `${p.weekday}, ${p.day} ${p.month}${yearSuffix(iso, now)}`;
 }
 
 export function formatTime(iso: string): string {
@@ -50,8 +57,8 @@ export function formatTimeRange(startsAt: string, endsAt: string | null): string
   return endsAt ? `${formatTime(startsAt)} to ${formatTime(endsAt)}` : formatTime(startsAt);
 }
 
-export function formatWhen(startsAt: string, endsAt: string | null): string {
-  return `${formatDayShort(startsAt)} · ${formatTimeRange(startsAt, endsAt)}`;
+export function formatWhen(startsAt: string, endsAt: string | null, now: string): string {
+  return `${formatDayShort(startsAt, now)} · ${formatTimeRange(startsAt, endsAt)}`;
 }
 
 // How long ago a request was made (Manage requests). `now` is the server's render time,
@@ -65,5 +72,5 @@ export function formatAsked(requestedAt: string, now: string): string {
   if (minutes < 24 * 60) return `Asked ${Math.floor(minutes / 60)} h ago`;
   const yesterday = bakuToday(new Date(nowMs - 24 * 3_600_000));
   if (bakuToday(new Date(requestedAt)) === yesterday) return "Asked yesterday";
-  return `Asked ${formatDayShort(requestedAt)}`;
+  return `Asked ${formatDayShort(requestedAt, now)}`;
 }

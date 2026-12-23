@@ -25,6 +25,7 @@ export default async function MyGamesPage({
   const params = await searchParams;
   const query = parseMyGamesQuery(params.role, params.when);
   const user = await requireUser();
+  const now = new Date().toISOString();
   const games = await listMyGames(user.id, { ...query, limit: SHOWN + 1 });
   const past = query.when === "past";
 
@@ -37,7 +38,7 @@ export default async function MyGamesPage({
       ) : (
         <div className="v1-list">
           {games.slice(0, SHOWN).map((g) => (
-            <GameCard key={g.id} game={g} past={past} requests />
+            <GameCard key={g.id} game={g} past={past} requests now={now} />
           ))}
         </div>
       )}

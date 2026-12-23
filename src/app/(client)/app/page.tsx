@@ -17,6 +17,7 @@ export const dynamic = "force-dynamic";
 // Port of HomeActive / HomeEmpty (design-handoff/core-loop/screens-home.jsx).
 export default async function Home() {
   const user = await requireUser();
+  const now = new Date().toISOString();
   const [name, hosting, playing, open] = await Promise.all([
     getDisplayName(user.id),
     listMyGames(user.id, { role: "hosting", when: "upcoming", limit: 2 }),
@@ -32,7 +33,7 @@ export default async function Home() {
 
   return (
     <div className="v1-scroll">
-      <HomeHeader name={name} email={user.email} today={formatDayLong(new Date().toISOString())} />
+      <HomeHeader name={name} email={user.email} today={formatDayLong(now, now)} />
 
       <nav className="hm-srail" aria-label="Browse by sport">
         {SPORT_KEYS.map((k) => (
@@ -67,14 +68,14 @@ export default async function Home() {
           <div className="mt-s3 grid">
             <CreateGameLink />
           </div>
-          <Rows title="Hosting" href="/app/my-games?role=hosting" games={hosting} />
+          <Rows title="Hosting" href="/app/my-games?role=hosting" games={hosting} now={now} />
           {inactiveOnly ? (
             <>
               <SectionHead title="Playing" href="/app/my-games?role=playing" />
               <p className="v1-row-sub">No pending or confirmed spots.</p>
             </>
           ) : (
-            <Rows title="Playing" href="/app/my-games?role=playing" games={playing} />
+            <Rows title="Playing" href="/app/my-games?role=playing" games={playing} now={now} />
           )}
         </>
       )}
@@ -84,7 +85,7 @@ export default async function Home() {
           <SectionHead title="Open games soon" href="/app/games" />
           <div className="v1-list">
             {open.items.map((g) => (
-              <GameCard key={g.id} game={g} />
+              <GameCard key={g.id} game={g} now={now} />
             ))}
           </div>
         </>
@@ -116,14 +117,24 @@ function SectionHead({ title, href }: { title: string; href?: string }) {
   );
 }
 
-function Rows({ title, href, games }: { title: string; href: string; games: GameSummary[] }) {
+function Rows({
+  title,
+  href,
+  games,
+  now,
+}: {
+  title: string;
+  href: string;
+  games: GameSummary[];
+  now: string;
+}) {
   if (games.length === 0) return null;
   return (
     <>
       <SectionHead title={title} href={href} />
       <div className="v1-rows">
         {games.map((g) => (
-          <GameRow key={g.id} game={g} />
+          <GameRow key={g.id} game={g} now={now} />
         ))}
       </div>
     </>

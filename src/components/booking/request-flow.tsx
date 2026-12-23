@@ -34,11 +34,13 @@ const DOUBLE_TAP_MS = 500;
 // steps share one Sheet: closing a dialog to open another would fire onClose.
 export function RequestFlow({
   game,
+  now,
   open,
   onClose,
   refresh,
 }: {
   game: GameDetail;
+  now: string;
   open: boolean;
   onClose: () => void;
   refresh: () => void;
@@ -183,7 +185,7 @@ export function RequestFlow({
             <div className="v1-summary-lines">
               <span className="v1-summary-line">
                 <Icon name="event" size={16} className="v1-summary-ic" />
-                {formatDayLong(game.startsAt)} ·{" "}
+                {formatDayLong(game.startsAt, now)} ·{" "}
                 <b>{formatTimeRange(game.startsAt, game.endsAt)}</b>
               </span>
               <span className="v1-summary-line">

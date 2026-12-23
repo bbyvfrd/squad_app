@@ -40,9 +40,11 @@ const DONE = {
 export function DetailView({
   game,
   pendingNames,
+  now,
 }: {
   game: GameDetail;
   pendingNames?: string[]; // organizer only: who is waiting for an answer
+  now: string; // the server's render time, ISO 8601
 }) {
   const router = useRouter();
   const [requesting, setRequesting] = useState(false);
@@ -260,7 +262,7 @@ export function DetailView({
             <Icon name="event" size={24} />
           </span>
           <div className="v1-info-body">
-            <div className="v1-info-title">{formatDayLong(game.startsAt)}</div>
+            <div className="v1-info-title">{formatDayLong(game.startsAt, now)}</div>
             <div className="v1-info-sub">
               {formatTimeRange(game.startsAt, game.endsAt)}
               {game.endsAt ? "" : " · No end time"}
@@ -328,6 +330,7 @@ export function DetailView({
 
       <RequestFlow
         game={game}
+        now={now}
         open={requesting}
         onClose={() => setRequesting(false)}
         refresh={refresh}

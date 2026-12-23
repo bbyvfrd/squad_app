@@ -23,6 +23,7 @@ export default async function GamesPage({
   const sport = sportParamSchema.safeParse(params.sport).data; // unknown = All
   const cursor = typeof params.cursor === "string" ? params.cursor : undefined;
   const user = await requireUser();
+  const now = new Date().toISOString();
   // A cursor counts only if it is accepted and still has games behind it. A stale,
   // hand-edited or exhausted one shows the first page.
   const later = cursor
@@ -68,7 +69,7 @@ export default async function GamesPage({
           </div>
           <div className="v1-list">
             {items.map((g) => (
-              <GameCard key={g.id} game={g} />
+              <GameCard key={g.id} game={g} now={now} />
             ))}
           </div>
           {nextCursor && (

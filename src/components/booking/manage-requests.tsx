@@ -73,7 +73,7 @@ export function ManageRequests({
     <div className="v1-scroll">
       <PageTopbar title="Manage requests" backHref={`/app/games/${game.id}`} />
       <p className="v1-topbar-sub">
-        {game.title} · {formatDayShort(game.startsAt)} · {formatTime(game.startsAt)}
+        {game.title} · {formatDayShort(game.startsAt, now)} · {formatTime(game.startsAt)}
       </p>
 
       {readOnly && (
