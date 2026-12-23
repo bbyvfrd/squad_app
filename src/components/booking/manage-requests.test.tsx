@@ -28,7 +28,8 @@ beforeAll(() => {
 });
 beforeEach(() => vi.resetAllMocks());
 
-const NOW = new Date().toISOString();
+// a second ahead, so the rows below (stamped after it) are a full two hours old
+const NOW = new Date(Date.now() + 1000).toISOString();
 const row = (over: Partial<RequestRow>): RequestRow => ({
   id: "r",
   player: { id: "x", name: "Player" },

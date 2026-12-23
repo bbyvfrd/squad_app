@@ -34,7 +34,8 @@ test("organizer creates, player requests, organizer approves, player is confirme
     .getByRole("button", { name: /approve/i })
     .first()
     .click();
-  await expect(organizer.page.getByRole("button", { name: /approve/i })).toHaveCount(0);
+  // /approv/ also matches the in flight "Approving", so this waits for the row to go
+  await expect(organizer.page.getByRole("button", { name: /approv/i })).toHaveCount(0);
 
   // Player sees Confirmed.
   await player.page.reload();

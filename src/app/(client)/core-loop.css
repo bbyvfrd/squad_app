@@ -1007,9 +1007,6 @@ button.v1-opt:disabled {
   background: var(--bg-card);
   box-shadow: inset 0 0 0 1px var(--rule-hairline);
 }
-.v1-req.is-dim {
-  opacity: 0.55;
-}
 .v1-req-head {
   display: flex;
   align-items: center;
@@ -1066,7 +1063,8 @@ button.v1-opt:disabled {
 .v1-req-hint {
   font-family: var(--font-body);
   font-size: 12.5px;
-  color: var(--fg-caption);
+  /* design: --fg-caption, under 4.5:1 on the light card (axe color-contrast) */
+  color: var(--fg-body);
   text-align: center;
 }
 .v1-conf {
@@ -1077,6 +1075,31 @@ button.v1-opt:disabled {
   border-radius: 14px;
   background: var(--bg-card);
   box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+/* Remove is the design's danger text button: (0,2,0) beats the ghost look */
+.v1-conf .v1-remove {
+  color: var(--error-700);
+}
+.v1-conf .v1-remove:hover:not(:disabled) {
+  background: var(--error-50);
+}
+.v1-spin {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  animation: v1-spin 0.8s linear infinite;
+}
+@keyframes v1-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v1-spin {
+    animation: none;
+  }
 }
 
 /* ===== CREATE FORM ================================================= */

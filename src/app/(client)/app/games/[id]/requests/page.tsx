@@ -21,5 +21,6 @@ export default async function ManageRequestsPage({ params }: { params: Promise<{
     if (isBookingError(e) && (e.code === "NOT_FOUND" || e.code === "FORBIDDEN")) notFound();
     throw e;
   });
-  return <ManageRequests game={game} requests={requests} />;
+  // "Asked 5 min ago" is worded against this instant on both server and browser.
+  return <ManageRequests game={game} requests={requests} now={new Date().toISOString()} />;
 }

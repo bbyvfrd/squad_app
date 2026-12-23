@@ -44,16 +44,24 @@ export async function attemptWrite(
   }
 }
 
-async function send<T>(method: "POST" | "PATCH" | "PUT", path: string, body: unknown): Promise<T> {
+// Every route answers with one object under one key. A 2xx without it did not come from
+// our server (a captive portal's page, say), so it fails like no answer at all: a plain
+// Error, which gets the generic line and no refresh.
+async function send<T>(
+  method: "POST" | "PATCH" | "PUT",
+  path: string,
+  body: unknown,
+  key: string,
+): Promise<T> {
   const res = await fetch(path, {
     method,
     credentials: "same-origin",
     headers: { "content-type": "application/json", "x-squad-csrf": "1" },
     body: JSON.stringify(body),
   });
-  const data = (await res.json().catch(() => null)) as {
-    error?: { code?: string; message?: string };
-  } | null;
+  const data = (await res.json().catch(() => null)) as
+    | ({ error?: { code?: string; message?: string } } & Record<string, unknown>)
+    | null;
   if (!res.ok) {
     throw new BookingClientError(
       data?.error?.code ?? "UNEXPECTED",
@@ -61,35 +69,29 @@ async function send<T>(method: "POST" | "PATCH" | "PUT", path: string, body: unk
       data?.error?.message ?? FALLBACK,
     );
   }
-  return data as T;
+  const result = data?.[key];
+  if (typeof result !== "object" || result === null) throw new Error("Unexpected response");
+  return result as T;
 }
 
 export const bookingClient = {
   async createGame(body: CreateGameBody): Promise<{ id: string }> {
-    const { game } = await send<{ game: { id: string } }>("POST", "/api/v1/games", body);
-    return game;
+    return send("POST", "/api/v1/games", body, "game");
   },
   async cancelGame(gameId: string): Promise<void> {
-    await send("PATCH", `/api/v1/games/${gameId}`, { action: "cancel" });
+    await send("PATCH", `/api/v1/games/${gameId}`, { action: "cancel" }, "game");
   },
   async requestSpot(gameId: string): Promise<{ id: string; status: "requested" }> {
-    const { participation } = await send<{ participation: { id: string; status: "requested" } }>(
-      "POST",
-      `/api/v1/games/${gameId}/participations`,
-      {},
-    );
-    return participation;
+    return send("POST", `/api/v1/games/${gameId}/participations`, {}, "participation");
   },
   async act(
     participationId: string,
     action: ParticipationAction,
   ): Promise<{ id: string; status: ParticipationStatus; cancelledBy: Actor | null }> {
-    const { participation } = await send<{
-      participation: { id: string; status: ParticipationStatus; cancelledBy: Actor | null };
-    }>("PATCH", `/api/v1/participations/${participationId}`, { action });
-    return participation;
+    const path = `/api/v1/participations/${participationId}`;
+    return send("PATCH", path, { action }, "participation");
   },
   async setSportSkill(sport: SportKey, level: SkillLevel): Promise<void> {
-    await send("PUT", `/api/v1/me/sport-skills/${sport}`, { level });
+    await send("PUT", `/api/v1/me/sport-skills/${sport}`, { level }, "skill");
   },
 };

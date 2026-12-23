@@ -47,3 +47,17 @@ export function formatTimeRange(startsAt: string, endsAt: string | null): string
 export function formatWhen(startsAt: string, endsAt: string | null): string {
   return `${formatDayShort(startsAt)} · ${formatTimeRange(startsAt, endsAt)}`;
 }
+
+// How long ago a request was made (Manage requests). `now` is the server's render time,
+// so the server and the browser print the same words. Under a day it counts the time
+// passed; after that it goes by the Baku calendar.
+export function formatAsked(requestedAt: string, now: string): string {
+  const nowMs = Date.parse(now);
+  const minutes = Math.floor((nowMs - Date.parse(requestedAt)) / 60_000);
+  if (minutes < 1) return "Asked just now";
+  if (minutes < 60) return `Asked ${minutes} min ago`;
+  if (minutes < 24 * 60) return `Asked ${Math.floor(minutes / 60)} h ago`;
+  const yesterday = bakuToday(new Date(nowMs - 24 * 3_600_000));
+  if (bakuToday(new Date(requestedAt)) === yesterday) return "Asked yesterday";
+  return `Asked ${formatDayShort(requestedAt)}`;
+}
