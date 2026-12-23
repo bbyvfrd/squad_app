@@ -376,6 +376,11 @@ test("Home shows a new game and a new name without a reload", async ({ browser, 
     await expect(page.getByText("Nigar Quliyeva").first()).toBeVisible();
     await expect(page.getByText("E2E Tester")).toHaveCount(0);
 
+    // Create game starts with the saved city: no game of theirs has one.
+    await page.goto("/app/games/new");
+    await typePlace(page, "School yard");
+    await expect(cityField(page)).toHaveValue("ganja");
+
     // and the city can be taken away again
     await page.goto("/app/profile");
     await button(page, "Edit your details").click();
@@ -528,7 +533,9 @@ test("every core loop screen passes axe in light and dark", async ({ browser, ba
       const itsDay = new Date(Date.parse(startsAt) + 4 * 3_600_000).toISOString().slice(0, 10);
       await audit(organizer, `/app/games?day=${itsDay}`, listed(organizer), "Games on a day");
       const noMatch = `/app/games?sport=gym&city=nakhchivan&day=${dayInBaku(13)}`;
+      // every day of it is faded
       await audit(organizer, noMatch, heading(organizer, "No games match"), "Games, no match");
+      await expect(organizer.getByRole("link", { name: /, no games$/ }).first()).toBeVisible();
       const narrowed = `/app/games?day=${itsDay}&time=morning,afternoon,evening,night&spots=1`;
       await audit(organizer, narrowed, listed(organizer), "Games with filters on");
       await button(organizer, "Filters, 2 on").click();

@@ -228,6 +228,25 @@ export async function holdPages(page: Page) {
 // The grey shapes of a placeholder.
 export const shapes = (page: Page) => page.locator("main .sq-skeleton");
 
+// Opens a page's placeholder and stays there: the answer is cut where the page itself begins,
+// and the scripts that would ask for the rest don't load.
+export async function openPlaceholder(page: Page, path: string) {
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    if (request.isNavigationRequest()) {
+      const response = await route.fetch();
+      const html = await response.text();
+      const start = html.indexOf('<div hidden id="S:');
+      expect(start, `${path} sends its placeholder first`).toBeGreaterThan(0);
+      await route.fulfill({ response, body: html.slice(0, start) });
+    } else if (request.resourceType() === "script") await route.abort();
+    else await route.continue();
+  });
+  await page.goto(path);
+  await page.unrouteAll();
+  await expect(shapes(page).first()).toBeVisible();
+}
+
 // The page itself is here, not its placeholder. For a moment on a full load a page can be in
 // the document twice, once hidden (React's streaming): getByText would find both.
 export async function arrived(page: Page) {

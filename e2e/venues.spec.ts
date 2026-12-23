@@ -8,6 +8,7 @@ import {
   createGame,
   dayInBaku,
   holdPages,
+  openPlaceholder,
   overflowing,
   setTheme,
   shapes,
@@ -435,17 +436,31 @@ const long = (name: string) => ({
 });
 
 // Every screen in both themes at phone width: no serious axe violation, nothing too wide.
-async function inBothThemes(pages: Page[], walk: (check: Check) => Promise<void>) {
+async function inBothThemes(
+  pages: Page[],
+  walk: (check: Check, placeholders: Placeholders) => Promise<void>,
+) {
   for (const page of pages) await page.setViewportSize({ width: 390, height: 844 });
   for (const theme of ["light", "dark"] as const) {
     for (const page of pages) await setTheme(page, theme);
-    await walk(async (page, screen, ready) => {
+    const audit = async (page: Page, screen: string) => {
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-      await arrived(page);
-      await expect(ready).toBeVisible();
       await expectAccessible(page, `${theme} ${screen}`);
       expect.soft(await overflowing(page), `${theme} ${screen}`).toEqual([]);
-    });
+    };
+    await walk(
+      async (page, screen, ready) => {
+        await arrived(page);
+        await expect(ready).toBeVisible();
+        await audit(page, screen);
+      },
+      async (page, ...paths) => {
+        for (const path of paths) {
+          await openPlaceholder(page, path);
+          await audit(page, `placeholder of ${path}`);
+        }
+      },
+    );
   }
 }
 // The screens are the same on every deployment, and a hosted Supabase project takes 30
@@ -454,6 +469,7 @@ const AUDITED_IN_CI = "screens are audited before they are deployed";
 
 // `ready` is something only the loaded screen has.
 type Check = (page: Page, screen: string, ready: Locator) => Promise<void>;
+type Placeholders = (page: Page, ...paths: string[]) => Promise<void>;
 
 test("every owner screen passes axe in light and dark, and fits 390px with long words", async ({
   browser,
@@ -467,7 +483,10 @@ test("every owner screen passes axe in light and dark, and fits 390px with long 
     const venue = await listVenue(owner, long(venueName()));
     const edit = `/venue/listings/${venue.id}/edit`;
 
-    await inBothThemes([owner, newcomer, undecided], async (check) => {
+    await inBothThemes([owner, newcomer, undecided], async (check, placeholders) => {
+      await placeholders(undecided, "/venue/setup");
+      await placeholders(owner, "/venue", "/venue/listings/new", edit);
+
       await undecided.goto("/venue/setup");
       await check(undecided, "setup", button(undecided, "Continue"));
       await button(undecided, "Continue").click();
@@ -519,7 +538,21 @@ test("every player venue screen passes axe in light and dark, and fits 390px wit
     const empty = await listVenue(owner);
     const game = await createGame(player, { venueId: venue.id });
 
-    await inBothThemes([player], async (check) => {
+    await inBothThemes([player], async (check, placeholders) => {
+      await placeholders(
+        player,
+        "/app",
+        "/app/search?q=court",
+        "/app/games",
+        "/app/games/new",
+        game.url,
+        `${game.url}/requests`,
+        "/app/my-games",
+        "/app/venues",
+        venue.url,
+        "/app/profile",
+      );
+
       await player.goto(`/app/venues?q=${encodeURIComponent(name)}`);
       await check(player, "tab", link(player, venue.name));
       await button(player, /^City:/).click();
