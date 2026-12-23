@@ -82,6 +82,9 @@ describe("ManageRequests", () => {
     for (const b of screen.getAllByRole("button", { name: /approve/i })) expect(b).toBeDisabled();
     expect(screen.getAllByText("Game is full").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /remove/i })).toHaveLength(1);
+    // only approving waits for a free spot
+    for (const b of screen.getAllByRole("button", { name: /^(decline|remove) /i }))
+      expect(b).toBeEnabled();
     expect(screen.getByText("Organizer")).toBeInTheDocument();
   });
   it("is read only once the game has started", () => {
