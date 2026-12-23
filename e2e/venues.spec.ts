@@ -143,6 +143,8 @@ async function findByFilters(player: Page, venueId: string) {
   await link(player, game.title).click();
   await expect(heading(player, game.title)).toBeVisible();
   await player.reload();
+  // the server can't know the list, so the link is right once the browser has taken over
+  await expect(link(player, "Back")).toHaveAttribute("href", filtered);
   await link(player, "Back").click();
   await expect(player).toHaveURL(filtered);
   await expect(link(player, game.title)).toBeVisible();
@@ -275,7 +277,7 @@ test("every owner screen passes axe in light and dark, and fits 390px with long 
 
     await inBothThemes([owner, newcomer, undecided], async (check) => {
       await undecided.goto("/venue/setup");
-      await check(undecided, "setup", heading(undecided, "Set up your venue account"));
+      await check(undecided, "setup", button(undecided, "Continue"));
       await button(undecided, "Continue").click();
       await check(undecided, "setup errors", undecided.getByText("Enter your business name"));
 
@@ -288,13 +290,13 @@ test("every owner screen passes axe in light and dark, and fits 390px with long 
       await check(owner, "account sheet", button(owner, /sign out/i));
 
       await owner.goto("/venue/listings/new");
-      await check(owner, "new listing", heading(owner, "Add venue"));
+      await check(owner, "new listing", button(owner, "Publish venue"));
       await owner.getByLabel("Price in manat").fill("20000");
       await button(owner, "Publish venue").click();
       await check(owner, "new listing errors", owner.getByText("Name your venue"));
 
       await owner.goto(edit);
-      await check(owner, "edit listing", heading(owner, "Edit venue"));
+      await check(owner, "edit listing", button(owner, "Save changes"));
       await owner.getByLabel("Price in manat").fill("90");
       await button(owner, "Preview").click();
       await check(owner, "preview with changes", button(owner, "Save changes"));
@@ -304,7 +306,7 @@ test("every owner screen passes axe in light and dark, and fits 390px with long 
       await check(owner, "remove sheet", keep);
 
       await owner.goto(`${edit}?view=preview`);
-      await check(owner, "preview", owner.getByText("This is what players see."));
+      await check(owner, "preview", button(owner, "Edit"));
 
       await newcomer.goto(edit); // someone else's
       await check(newcomer, "not available", heading(newcomer, "This venue is not available"));

@@ -14,7 +14,7 @@ test("light is the default and uses the warm linen page", async ({ page, baseURL
   await page.goto("/app");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page.locator("body")).toHaveCSS("background-color", LIGHT_BG);
-  const font = await page.locator("h1").evaluate((el) => getComputedStyle(el).fontFamily);
+  const font = await page.locator("main h1").evaluate((el) => getComputedStyle(el).fontFamily);
   expect(font).toMatch(/Montserrat/i);
   await page.screenshot({ path: "test-results/proof-light.png", fullPage: true });
 });

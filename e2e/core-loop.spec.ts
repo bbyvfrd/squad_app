@@ -235,7 +235,7 @@ test("a full game takes no more requests", async ({ browser, baseURL }) => {
     await setTheme(organizer, "dark");
     await organizer.goto(game.url);
     await expectColors(
-      organizer.getByText("Hosting", { exact: true }),
+      organizer.getByRole("main").getByText("Hosting", { exact: true }),
       "--fg-primary",
       "--bg-page",
     );
