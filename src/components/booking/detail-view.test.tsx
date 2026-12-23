@@ -476,6 +476,13 @@ describe("focus after a write", () => {
     el.focus();
     await act(async () => fireEvent.click(el));
   }
+  // A browser drops focus to the body once the running button is disabled; jsdom
+  // keeps it, so the write does it here.
+  const write = (error?: Error | null) => async () => {
+    (document.activeElement as HTMLElement).blur();
+    if (error) throw error;
+    return undefined as never;
+  };
   async function landsOnAction(text: string) {
     await act(async () => landRefresh());
     expect(action()).toHaveFocus();
@@ -502,6 +509,8 @@ describe("focus after a write", () => {
       "You cancelled this game",
     ],
   ])("lands on the new status after %s", async (name, before, after, text) => {
+    vi.mocked(bookingClient.act).mockImplementation(write());
+    vi.mocked(bookingClient.cancelGame).mockImplementation(write());
     render(<RefreshTo before={before} after={after} />);
     await press(name);
     await press(name, within(screen.getByRole("dialog")).getByRole);
@@ -516,7 +525,7 @@ describe("focus after a write", () => {
       "This game is full",
     ],
   ])("lands on the new status after %s", async (_, error, after, text) => {
-    if (error) vi.mocked(bookingClient.requestSpot).mockRejectedValue(error);
+    vi.mocked(bookingClient.requestSpot).mockImplementation(write(error));
     render(<RefreshTo before={game({ viewerLevel: "amateur" })} after={after} />);
     await press("Request spot");
     await press(/send request/i);
