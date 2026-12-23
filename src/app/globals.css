@@ -335,3 +335,97 @@ a:has(> [data-pending]) {
   opacity: 0.5;
   transition-delay: 120ms;
 }
+
+/* 19. Filters that open in a sheet (FilterButton, FilterSheet). A button with something on
+       takes the selected look of a chip (section 12). Reset and Show stay on the screen while
+       the choices scroll under them. */
+.sqapp-filterbtn {
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  color: var(--fg-primary);
+}
+.sqapp-filterbtn:hover {
+  box-shadow: inset 0 0 0 1px var(--rule-hairline-strong);
+}
+.sqapp-filterbtn.is-active {
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1.5px var(--fg-primary);
+}
+.sqapp-filterbtn-n {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: var(--r-pill);
+  background: var(--fg-primary);
+  color: var(--bg-page);
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.sqapp-filter-groups {
+  display: grid;
+  gap: 24px;
+}
+.sqapp-filter-title {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--fg-primary);
+}
+.sqapp-filter-hint {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  color: var(--fg-body);
+}
+.sqapp-filter-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.sqapp-filter-options > .sq-chip {
+  min-height: 44px;
+}
+/* the foot brings the sheet's bottom padding, so nothing shows under it */
+.sqapp-sheet-host .sq-sheet:has(.sqapp-filter-reset) {
+  padding-bottom: 0;
+}
+.sqapp-sheet-host .sq-sheet-foot:has(.sqapp-filter-reset) {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -22px;
+  padding: 12px 22px calc(22px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg-surface);
+}
+.sq-sheet-foot:has(.sqapp-filter-reset) > .sq-btn {
+  min-width: 0;
+  padding: 0 10px;
+}
+.sq-sheet-foot > .sqapp-filter-reset {
+  flex: 0 0 30%;
+}
+/* the close button's 34px, up to the 44px target; to the left, as the right would widen
+   the sheet */
+.sqapp-sheet-host .sq-sheet-close {
+  position: relative;
+}
+.sqapp-sheet-host .sq-sheet-close::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0 -5px -10px;
+}

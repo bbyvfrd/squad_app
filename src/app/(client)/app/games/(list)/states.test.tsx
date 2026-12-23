@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import GamesError from "./error";
 import Loading from "./loading";
 
-let query = "sport=padel&city=baku&day=2026-12-26";
+let query = "sport=padel&city=baku&day=2026-12-26&time=night&level=amateur&spots=1";
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(query),
 }));
@@ -20,7 +20,7 @@ describe.each([
     expect(chips.getByRole("link", { name: "Padel" })).toHaveAttribute("aria-current", "page");
     expect(chips.getByRole("link", { name: "Tennis" })).toHaveAttribute(
       "href",
-      "/app/games?city=baku&day=2026-12-26&sport=tennis",
+      "/app/games?sport=tennis&city=baku&day=2026-12-26&time=night&level=amateur&spots=1",
     );
   });
 });

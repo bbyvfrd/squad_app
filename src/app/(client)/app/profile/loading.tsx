@@ -22,6 +22,7 @@ export default function Loading() {
             <SkeletonText width="32%" />
           </div>
         </div>
+        <Skeleton style={{ width: 44, height: 44, borderRadius: 12 }} />
       </div>
 
       <div className="hm-sec">

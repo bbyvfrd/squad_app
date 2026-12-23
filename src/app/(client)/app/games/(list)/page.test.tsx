@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { countOpenGames, listOpenGames } from "@/lib/booking/reads";
 import { BookingError } from "@/lib/booking/errors";
@@ -8,8 +8,9 @@ import { toSearchParams, type PageParams } from "@/lib/ui/list-url";
 import GamesPage from "./page";
 
 let address = new URLSearchParams();
+const push = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
   useSearchParams: () => address,
 }));
 vi.mock("@/lib/auth/guards", () => ({
@@ -73,6 +74,14 @@ beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
   };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+  push.mockReset();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => new Promise(() => {})), // the live count has its own tests
+  );
   list.mockReset();
   counts.mockReset();
   list.mockResolvedValue({ items: [game(1), game(2)], nextCursor: null });
@@ -82,16 +91,18 @@ afterEach(() => vi.useRealTimers());
 
 describe("the filters of Games", () => {
   it("asks the list and the counts for what the address says", async () => {
-    await show({ sport: "padel", city: "ganja", day: "2026-12-26" });
-    const q = { sport: "padel", city: "ganja", day: "2026-12-26" };
+    const params = { sport: "padel", city: "ganja", day: "2026-12-26" };
+    await show({ ...params, time: "evening,night", level: "amateur", spots: "1" });
+    const q = { ...params, time: ["evening", "night"], level: ["amateur"], spots: true };
     expect(asked()).toEqual([q]);
     expect(counts.mock.calls.map(([asked]) => asked)).toEqual([q]);
     expect(chosen("Filter by sport")).toEqual([expect.stringContaining("Padel")]);
     expect(chosen("Filter by day")).toEqual(["Saturday, 26 December"]);
     expect(screen.getByRole("button", { name: "City: Ganja" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filters, 3 on" })).toBeInTheDocument();
   });
   it.each([
-    ["unknown", { sport: "cricket", city: "atlantis", day: "2026-12-22" }],
+    ["unknown", { sport: "cricket", city: "atlantis", day: "2026-12-22", time: "noon" }],
     ["repeated", { sport: ["padel", "gym"], city: ["baku", "baku"], day: ["a", "b"] }],
   ])("counts %s values as no filter", async (_, params) => {
     await show(params);
@@ -99,11 +110,14 @@ describe("the filters of Games", () => {
     expect(chosen("Filter by sport")).toEqual(["All"]);
     expect(chosen("Filter by day")).toEqual([]);
     expect(screen.getByRole("button", { name: "City: All cities" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
   });
   it("keeps the others when one changes, and starts from the first page", async () => {
-    await show({ sport: "padel", city: "baku", day: "2026-12-26", cursor: "abc" });
-    expect(hrefOf("Tennis")).toBe("/app/games?city=baku&day=2026-12-26&sport=tennis");
-    expect(hrefOf("Tomorrow")).toBe("/app/games?sport=padel&city=baku&day=2026-12-24");
+    const rest = { time: "morning", level: "amateur", spots: "1", cursor: "abc" };
+    await show({ sport: "padel", city: "baku", day: "2026-12-26", ...rest });
+    const kept = "time=morning&level=amateur&spots=1";
+    expect(hrefOf("Tennis")).toBe(`/app/games?sport=tennis&city=baku&day=2026-12-26&${kept}`);
+    expect(hrefOf("Tomorrow")).toBe(`/app/games?sport=padel&city=baku&day=2026-12-24&${kept}`);
   });
   it("goes back to all days from the chosen day", async () => {
     await show({ sport: "padel", day: "2026-12-26" });
@@ -123,6 +137,47 @@ describe("the filters of Games", () => {
     ]);
     expect(names[13]).toBe("Tuesday, 5 January 2027");
     expect(hrefOf("Friday, 25 December, no games")).toBe("/app/games?day=2026-12-25");
+  });
+});
+
+describe("the filter sheet of Games", () => {
+  const button = (name: string | RegExp) => screen.getByRole("button", { name });
+  const tap = (name: string | RegExp) => fireEvent.click(button(name));
+  const on = () =>
+    within(screen.getByRole("dialog"))
+      .getAllByRole("button", { pressed: true })
+      .map((b) => b.textContent);
+
+  it("opens on what is on, and applies the changes together with the filters outside it", async () => {
+    await show({ sport: "padel", day: "2026-12-26", time: "morning", spots: "1", cursor: "abc" });
+    tap("Filters, 2 on");
+    expect(on()).toEqual(["Morning06:00 to 12:00", "Has spots left"]);
+    tap(/^Night/);
+    tap("Advanced");
+    tap("Beginner");
+    tap("Has spots left");
+    expect(push).not.toHaveBeenCalled();
+    const query = "sport=padel&day=2026-12-26&time=morning%2Cnight&level=beginner%2Cadvanced";
+    expect(vi.mocked(fetch).mock.lastCall![0]).toBe(`/api/v1/games/counts?${query}`);
+    tap("Show games");
+    expect(push).toHaveBeenCalledExactlyOnceWith(`/app/games?${query}`);
+  });
+  it("drops the changes when it is closed", async () => {
+    await show({ time: "morning" });
+    tap("Filters, 1 on");
+    tap(/^Evening/);
+    tap("Close");
+    expect(push).not.toHaveBeenCalled();
+    tap("Filters, 1 on");
+    expect(on()).toEqual(["Morning06:00 to 12:00"]);
+  });
+  it("resets only what is in it", async () => {
+    await show({ sport: "gym", city: "baku", time: "morning", level: "amateur", spots: "1" });
+    tap("Filters, 3 on");
+    tap("Reset");
+    expect(screen.queryAllByRole("button", { pressed: true })).toEqual([]);
+    tap("Show games");
+    expect(push).toHaveBeenCalledExactlyOnceWith("/app/games?sport=gym&city=baku");
   });
 });
 
@@ -197,14 +252,18 @@ describe("Games with nothing to show", () => {
     expect(hrefOf("Create game")).toBe("/app/games/new");
     expect(screen.queryByRole("link", { name: "Clear filters" })).toBeNull();
   });
-  it.each([{ sport: "gym" }, { city: "baku" }, { day: "2026-12-24" }])(
-    "says No games match for %o, with a way to clear it and to create a game",
-    async (params) => {
-      await show(params);
-      expect(heading()).toBe("No games match");
-      expect(screen.getByRole("status")).toHaveTextContent("No games match");
-      expect(hrefOf("Clear filters")).toBe("/app/games");
-      expect(hrefOf("Create game")).toBe("/app/games/new");
-    },
-  );
+  it.each([
+    { sport: "gym" },
+    { city: "baku" },
+    { day: "2026-12-24" },
+    { time: "night" },
+    { level: "amateur" },
+    { spots: "1" },
+  ])("says No games match for %o, with a way to clear it and to create a game", async (params) => {
+    await show(params);
+    expect(heading()).toBe("No games match");
+    expect(screen.getByRole("status")).toHaveTextContent("No games match");
+    expect(hrefOf("Clear filters")).toBe("/app/games");
+    expect(hrefOf("Create game")).toBe("/app/games/new");
+  });
 });

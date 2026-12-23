@@ -5,10 +5,19 @@ import { getProfile } from "@/lib/profile/reads";
 import type { Profile } from "@/lib/profile/types";
 import ProfilePage from "./page";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 vi.mock("@/lib/auth/guards", () => ({
   requirePlayer: vi.fn(async () => ({ id: "viewer", email: "viewer@example.com" })),
 }));
 vi.mock("@/lib/profile/reads", () => ({ getProfile: vi.fn() }));
+vi.mock("@/lib/venues/reads", () => ({
+  listCities: vi.fn(async () => [
+    { key: "baku", name: "Baku" },
+    { key: "ganja", name: "Ganja" },
+  ]),
+}));
 vi.mock("@/components/booking/account-settings", () => ({
   AccountSettings: () => <button type="button">Sign out</button>,
 }));
@@ -37,8 +46,8 @@ async function show(over: Partial<Profile> = {}) {
 const valueOf = (term: string) => screen.getByText(term).closest("div");
 const levels = () =>
   within(screen.getByRole("list", { name: "Your levels" }))
-    .getAllByRole("listitem")
-    .map((li) => li.textContent);
+    .getAllByRole("button")
+    .map((b) => b.textContent);
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -71,7 +80,7 @@ describe("Profile", () => {
     expect(valueOf("Hosted")).toHaveTextContent("0");
     expect(screen.queryByText("Most played")).toBeNull();
     expect(screen.getByText("City not set")).toBeInTheDocument();
-    expect(levels().every((l) => l?.endsWith("Not set"))).toBe(true);
+    expect(levels().every((l) => l?.includes("Not set"))).toBe(true);
     expect(screen.queryByRole("alert")).toBeNull();
   });
 

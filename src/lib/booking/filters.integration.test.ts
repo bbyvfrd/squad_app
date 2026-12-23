@@ -10,6 +10,7 @@ import { cities, venues } from "@/lib/db/schema";
 import { createOwner, insertVenue } from "@/lib/venues/venues.fixtures";
 import { createUser, gameInput } from "./booking.fixtures";
 import { cancelGame, createGame } from "./games";
+import { actOnParticipation, requestSpot } from "./participations";
 import { countOpenGames, listOpenGames } from "./reads";
 import type { CreateGameInput, GameFilters } from "./schemas";
 
@@ -99,6 +100,106 @@ describe("open games by city", () => {
   });
 });
 
+describe("open games by time of day", () => {
+  it("goes by the start time in Baku, with the edge in the later part", async () => {
+    const { day, game, list } = await setUp();
+    const at: Record<string, string> = {};
+    for (const time of [
+      "00:30", // still the day before in UTC
+      "05:59",
+      "06:00",
+      "11:59",
+      "12:00",
+      "16:59",
+      "17:00",
+      "20:59",
+      "21:00",
+    ]) {
+      at[await game(baku(day(3), time))] = time;
+    }
+    const nextNight = await game(baku(day(4), "00:30"));
+    const times = async (time: GameFilters["time"]) =>
+      (await list({ day: day(3), time })).map((id) => at[id]);
+
+    expect(await times(["morning"])).toEqual(["06:00", "11:59"]);
+    expect(await times(["afternoon"])).toEqual(["12:00", "16:59"]);
+    expect(await times(["evening"])).toEqual(["17:00", "20:59"]);
+    // both ends of the same date, not the night that follows it
+    expect(await times(["night"])).toEqual(["00:30", "05:59", "21:00"]);
+    expect(await times(["morning", "evening"])).toEqual(["06:00", "11:59", "17:00", "20:59"]);
+    expect(await list({ day: day(4), time: ["night"] })).toEqual([nextNight]);
+  });
+});
+
+describe("open games by level", () => {
+  it("shows the chosen levels and the games for all levels", async () => {
+    const { day, game, list } = await setUp();
+    const at = (hour: string, skillLevel: CreateGameInput["skillLevel"]) =>
+      game(baku(day(1), `${hour}:00`), { skillLevel });
+    const all = await at("10", null);
+    const beginner = await at("11", "beginner");
+    const amateur = await at("12", "amateur");
+    const advanced = await at("13", "advanced");
+    const levels = (...level: NonNullable<GameFilters["level"]>) => list({ day: day(1), level });
+
+    expect(await list({ day: day(1) })).toEqual([all, beginner, amateur, advanced]);
+    expect(await levels("amateur")).toEqual([all, amateur]);
+    expect(await levels("beginner", "advanced")).toEqual([all, beginner, advanced]);
+    expect(await levels("professional")).toEqual([all]);
+  });
+});
+
+describe("open games with spots left", () => {
+  // A game two players fill, the organizer being one.
+  async function forTwo(over: Partial<CreateGameInput> = {}) {
+    const all = await setUp();
+    const make = (offset: number, time: string) =>
+      all.game(baku(all.day(offset), time), { capacity: 2, ...over });
+    const ask = async (gameId: string) =>
+      (await requestSpot(await createUser("Filter Player"), gameId, all.now)).id;
+    const fill = async (gameId: string) => {
+      const id = await ask(gameId);
+      await actOnParticipation(all.org, id, "approve", all.now);
+      return id;
+    };
+    return { ...all, make, ask, fill };
+  }
+
+  it("counts confirmed players only, and follows a game as it fills up and opens again", async () => {
+    const { org, day, now, list, counts, make, ask, fill } = await forTwo();
+    const quiet = await make(1, "10:00");
+    const asked = await make(1, "11:00");
+    await ask(asked); // a request takes no spot
+    const filling = await make(1, "12:00");
+    const q = { day: day(1), spots: true } as const;
+    expect(await list(q)).toEqual([quiet, asked, filling]);
+
+    const taken = await fill(filling);
+    expect(await list(q)).toEqual([quiet, asked]);
+    expect((await counts(q)).total).toBe(2);
+    expect(await list({ day: day(1) })).toEqual([quiet, asked, filling]);
+
+    await actOnParticipation(org, taken, "remove", now);
+    expect(await list(q)).toEqual([quiet, asked, filling]);
+  });
+
+  it("gives full pages, with the full games left out before the page is cut", async () => {
+    const { org, day, now, make, fill } = await forTwo();
+    const open: string[] = [];
+    for (const hour of [10, 12, 14, 16]) {
+      await fill(await make(1, `${hour}:00`));
+      open.push(await make(1, `${hour + 1}:00`));
+    }
+    const page = (cursor?: string) =>
+      listOpenGames(org, { day: day(1), spots: true, limit: 2, cursor }, now);
+    const first = await page();
+    expect(first.items.map((g) => g.id)).toEqual(open.slice(0, 2));
+    const second = await page(first.nextCursor!);
+    expect(second.items.map((g) => g.id)).toEqual(open.slice(2));
+    expect(second.nextCursor).toBeNull();
+  });
+});
+
 describe("open games at a typed place", () => {
   it("are found under the city they were given, and counted there", async () => {
     const { day, game, list, counts } = await setUp();
@@ -146,27 +247,80 @@ describe("countOpenGames", () => {
     expect((await counts({ venue: venueId, sport: "padel", day: day(0) })).total).toBe(0);
   });
 
+  it("fades the days by time, level and spots left too", async () => {
+    const { org, day, now, game, counts } = await setUp();
+    const venueId = await insertVenue(await createOwner());
+    const at = (offset: number, time: string, over: Partial<CreateGameInput> = {}) =>
+      game(baku(day(offset), time), { venueId, capacity: 2, ...over });
+    const full = await at(1, "09:00", { skillLevel: "beginner" });
+    const { id } = await requestSpot(await createUser("Filter Player"), full, now);
+    await actOnParticipation(org, id, "approve", now);
+    await at(2, "22:00", { skillLevel: "beginner" });
+    await at(3, "09:00", { skillLevel: "advanced" });
+    await at(4, "09:00");
+    const on = async (q: GameFilters) => {
+      const { total, days } = await counts({ venue: venueId, ...q });
+      return { total, days: days.flatMap((d, i) => (d.count ? [i] : [])) };
+    };
+
+    expect(await on({})).toEqual({ total: 4, days: [1, 2, 3, 4] });
+    expect(await on({ time: ["morning"] })).toEqual({ total: 3, days: [1, 3, 4] });
+    expect(await on({ level: ["beginner"] })).toEqual({ total: 3, days: [1, 2, 4] });
+    expect(await on({ spots: true })).toEqual({ total: 3, days: [2, 3, 4] });
+    const together = { time: ["morning"], level: ["beginner"], spots: true } satisfies GameFilters;
+    expect(await on(together)).toEqual({ total: 1, days: [4] });
+    // the chosen day narrows the total, and the days stay as they were
+    expect(await on({ ...together, day: day(3) })).toEqual({ total: 0, days: [4] });
+  });
+
   it("counts the games the list shows for every mix of filters", async () => {
-    const { day, game, list, counts } = await setUp();
+    const { org, day, now, game, list, counts } = await setUp();
     const owner = await createOwner();
+    const player = await createUser("Filter Player");
     const inBaku = await insertVenue(owner, { city: "baku" });
     const inGanja = await insertVenue(owner, { city: "ganja" });
     for (const venueId of [inBaku, inGanja]) {
       for (const sport of ["running", "swimming"] as const) {
-        await game(baku(day(2), "08:00"), { venueId, sport });
-        await game(baku(day(6), "08:00"), { venueId, sport });
+        const over = { venueId, sport, capacity: 2 };
+        await game(baku(day(2), "08:00"), over);
+        await game(baku(day(2), "22:00"), { ...over, skillLevel: "beginner" });
+        const full = await game(baku(day(6), "08:00"), { ...over, skillLevel: "amateur" });
+        const { id } = await requestSpot(player, full, now);
+        await actOnParticipation(org, id, "approve", now);
       }
     }
-    for (const venue of [inBaku, inGanja])
-      for (const city of [undefined, "baku", "ganja"])
-        for (const sport of [undefined, "running", "tennis"] as const)
-          for (const chosen of [undefined, day(2), day(3)]) {
-            const q = { venue, city, sport, day: chosen };
-            const mine = await list(q);
-            expect((await counts(q)).total, JSON.stringify(q)).toBe(mine.length);
-          }
-    expect(await list({ venue: inBaku, city: "baku", sport: "running", day: day(2) })).toHaveLength(
-      1,
+    const mixes: GameFilters[] = [];
+    for (const city of [undefined, "baku", "ganja"])
+      for (const sport of [undefined, "running", "tennis"] as const)
+        for (const chosen of [undefined, day(2), day(3)])
+          for (const time of [undefined, ["morning"], ["morning", "night"]] as const)
+            for (const level of [undefined, ["amateur"]] as const)
+              for (const spots of [undefined, true] as const)
+                mixes.push({
+                  venue: inBaku,
+                  city,
+                  sport,
+                  day: chosen,
+                  time: time && [...time],
+                  level: level && [...level],
+                  spots,
+                });
+    await Promise.all(
+      mixes.map(async (q) => {
+        const [{ total }, shown] = await Promise.all([counts(q), list(q)]);
+        expect(total, JSON.stringify(q)).toBe(shown.length);
+      }),
     );
+    const all = { venue: inBaku, city: "baku", sport: "running" } as const;
+    expect(await list(all)).toHaveLength(3);
+    expect(await list({ ...all, level: ["amateur"] })).toHaveLength(2);
+    const every: GameFilters = {
+      ...all,
+      day: day(2),
+      time: ["morning"],
+      level: ["amateur"],
+      spots: true,
+    };
+    expect(await list(every)).toHaveLength(1);
   });
 });

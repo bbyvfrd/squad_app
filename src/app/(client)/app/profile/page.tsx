@@ -1,19 +1,24 @@
 import { AccountSettings } from "@/components/booking/account-settings";
+import { DetailsCard } from "@/components/profile/details-card";
+import { LevelRow } from "@/components/profile/level-row";
 import { Icon } from "@/components/ui/icon";
 import { Link } from "@/components/ui/link";
-import { SkillTag } from "@/components/ui/skill-tag";
 import { SportGlyph } from "@/components/ui/sport-chip";
 import { requirePlayer } from "@/lib/auth/guards";
 import { SPORT_KEYS } from "@/lib/booking/types";
 import { getProfile } from "@/lib/profile/reads";
-import { initials } from "@/lib/ui/initials";
 import { sportLabel } from "@/lib/ui/mappings";
+import { listCities } from "@/lib/venues/reads";
 
 export const dynamic = "force-dynamic";
 
 // Not drawn. Only its owner sees this screen: it reads the signed-in user and takes no id.
 export default async function ProfilePage() {
-  const { name, email, city, levels, stats } = await getProfile(await requirePlayer());
+  const user = await requirePlayer();
+  const [{ name, email, city, levels, stats }, cities] = await Promise.all([
+    getProfile(user),
+    listCities(),
+  ]);
 
   return (
     <div className="v1-scroll">
@@ -21,19 +26,7 @@ export default async function ProfilePage() {
         <h1>Profile</h1>
       </div>
 
-      <div className="pf-card pf-who">
-        <span className="pf-av" aria-hidden>
-          {initials(name)}
-        </span>
-        <div>
-          <p className="pf-name">{name}</p>
-          <p className="pf-line">{email}</p>
-          <p className="pf-line pf-city">
-            <Icon name="location_on" size={16} />
-            {city?.name ?? "City not set"}
-          </p>
-        </div>
-      </div>
+      <DetailsCard name={name} email={email} city={city} cities={cities} />
 
       <SectionHead title="Your games" />
       <dl className="pf-stats">
@@ -65,16 +58,9 @@ export default async function ProfilePage() {
 
       <SectionHead title="Your levels" id="levels" />
       <ul className="pf-card pf-levels" aria-labelledby="levels">
-        {SPORT_KEYS.map((sport) => {
-          const level = levels[sport];
-          return (
-            <li key={sport} className="pf-level">
-              <SportGlyph sport={sport} size={24} className="pf-sport" />
-              <span className="pf-level-name">{sportLabel(sport)}</span>
-              {level ? <SkillTag level={level} /> : <span className="pf-level-none">Not set</span>}
-            </li>
-          );
-        })}
+        {SPORT_KEYS.map((sport) => (
+          <LevelRow key={sport} sport={sport} level={levels[sport]} />
+        ))}
       </ul>
 
       <SectionHead title="Settings" />

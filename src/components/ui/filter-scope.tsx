@@ -45,6 +45,13 @@ export function useFilterParams(): URLSearchParams {
   );
 }
 
+// Changes the filters from code. Outside a FilterScope it just goes there.
+export function useFilterGo(): (href: string) => void {
+  const scope = use(ScopeContext);
+  const router = useRouter();
+  return scope?.go ?? ((href) => router.push(href));
+}
+
 // A link that changes a filter. Outside a FilterScope it is a plain link.
 export function FilterLink({
   href,
