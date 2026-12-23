@@ -1,6 +1,8 @@
 // src/lib/booking/time.ts
 // Baku time (spec §8). Azerbaijan is UTC+4 with no DST since 2016, so a fixed offset
 // converts form input exactly; display goes through Intl so it stays correct anyway.
+import type { TimeOfDay } from "./types";
+
 export const APP_TIME_ZONE = "Asia/Baku";
 const BAKU_OFFSET = "+04:00";
 const BAKU_OFFSET_MS = 4 * 3_600_000;
@@ -46,6 +48,15 @@ export function bakuDayBounds(day: string): { from: Date; to: Date } {
   const from = new Date(bakuLocalToIso(day, "00:00"));
   return { from, to: new Date(from.getTime() + DAY_MS) };
 }
+
+// The hours in Baku each time of day starts and ends at, the end not included. Night has the
+// two ends of one date, before 6 and from 21.
+export const TIME_HOURS: Record<TimeOfDay, { from: number; to: number }> = {
+  morning: { from: 6, to: 12 },
+  afternoon: { from: 12, to: 17 },
+  evening: { from: 17, to: 21 },
+  night: { from: 21, to: 6 },
+};
 
 // " 2027" when the date is not in the current Baku year, so a mistyped year shows. `now`
 // is the server's render time, so the server and the browser print the same words.
