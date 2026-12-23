@@ -10,7 +10,17 @@ import type { VenueDetail } from "@/lib/venues/types";
 
 // Port of VenuePage (design/screens/venues/screens-venues-v1.jsx, board 52). No server-only
 // import here: the owner's preview will render it in the browser.
-export function VenueView({ venue, backHref }: { venue: VenueDetail; backHref: string }) {
+export function VenueView({
+  venue,
+  backHref,
+  games,
+  actions,
+}: {
+  venue: VenueDetail;
+  backHref: string;
+  games?: React.ReactNode; // what goes under "Open games here"
+  actions?: React.ReactNode;
+}) {
   const [first, ...rest] = venue.sports;
   return (
     <div className="v1-scroll is-flush">
@@ -70,7 +80,17 @@ export function VenueView({ venue, backHref }: { venue: VenueDetail; backHref: s
         </>
       )}
 
+      {games && (
+        <>
+          <div className="hm-sec">
+            <h2 className="hm-sec-title">Open games here</h2>
+          </div>
+          {games}
+        </>
+      )}
+
       <p className="vv-updated">Updated {formatDate(venue.updatedAt)}</p>
+      {actions && <div className="v1-action">{actions}</div>}
     </div>
   );
 }

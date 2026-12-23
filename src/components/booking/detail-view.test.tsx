@@ -148,6 +148,23 @@ describe("DetailView content", () => {
     expect(screen.getByRole("heading", { name: "About this game" })).toBeInTheDocument();
     expect(screen.getByText("Bring both shirts.")).toBeInTheDocument();
   });
+  it("links a game at a listed venue to the venue page", () => {
+    const venue = {
+      id: "v1",
+      name: "Sahil Park",
+      address: "12 Shore Street, Sabail",
+      city: { key: "baku", name: "Baku" },
+    };
+    render(<DetailView now={NOW} game={game({ venue })} />);
+    const link = screen.getByRole("link", { name: /Sahil Park/ });
+    expect(link).toHaveAttribute("href", "/app/venues/v1");
+    expect(link).toHaveAccessibleName("Sahil Park 12 Shore Street, Sabail, Baku");
+  });
+  it("shows a typed or saved place as plain text", () => {
+    render(<DetailView now={NOW} game={game({ locationText: "School yard" })} />);
+    expect(screen.getByText("School yard")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /School yard/ })).toBeNull();
+  });
   it("shows the organizer card to players only", () => {
     const { rerender } = render(<DetailView now={NOW} game={game()} />);
     expect(screen.getByRole("heading", { name: "Organizer" })).toBeInTheDocument();

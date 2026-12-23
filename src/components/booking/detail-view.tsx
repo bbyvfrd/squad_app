@@ -16,6 +16,7 @@ import { formatDayLong, formatTimeRange } from "@/lib/booking/time";
 import type { GameDetail } from "@/lib/booking/types";
 import { detailState, type DetailState, nothingPending } from "@/lib/booking/view";
 import { cn } from "@/lib/ui/cn";
+import { venuePlace } from "@/lib/venues/format";
 import { initials } from "@/lib/ui/initials";
 import { sportLabel } from "@/lib/ui/mappings";
 import { Banner } from "./banner";
@@ -269,16 +270,7 @@ export function DetailView({
             </div>
           </div>
         </div>
-        <div className="v1-infocard">
-          <span className="v1-info-ic">
-            <Icon name="location_on" size={24} />
-          </span>
-          <div className="v1-info-body">
-            <div className={cn("v1-info-title", !game.locationText && "is-unset")}>
-              {game.locationText || "Location not set"}
-            </div>
-          </div>
-        </div>
+        <Place game={game} />
       </div>
 
       {organizing && <PendingRow game={game} names={pendingNames} />}
@@ -344,6 +336,38 @@ export function DetailView({
           subject={organizer}
         />
       )}
+    </div>
+  );
+}
+
+// A listed venue links to its page; a typed or saved place is text.
+function Place({ game: { venue, locationText } }: { game: GameDetail }) {
+  if (venue) {
+    return (
+      <Link href={`/app/venues/${venue.id}`} className="v1-infocard">
+        <span className="v1-info-ic">
+          <Icon name="stadium" size={24} />
+        </span>
+        <span className="v1-info-body">
+          <span className="v1-info-title block">{venue.name}</span>{" "}
+          <span className="v1-info-sub block">{venuePlace(venue)}</span>
+        </span>
+        <span className="v1-row-go">
+          <Icon name="chevron_right" size={24} />
+        </span>
+      </Link>
+    );
+  }
+  return (
+    <div className="v1-infocard">
+      <span className="v1-info-ic">
+        <Icon name="location_on" size={24} />
+      </span>
+      <div className="v1-info-body">
+        <div className={cn("v1-info-title", !locationText && "is-unset")}>
+          {locationText || "Location not set"}
+        </div>
+      </div>
     </div>
   );
 }

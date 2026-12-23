@@ -1,7 +1,12 @@
 import { notFound } from "next/navigation";
+import { GameCard } from "@/components/booking/game-card";
+import { ButtonLink } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
 import { VenueView } from "@/components/venues/venue-view";
 import { requireUser } from "@/lib/auth/session";
+import { listOpenGames } from "@/lib/booking/reads";
 import { idSchema } from "@/lib/booking/schemas";
+import { PAGE_SIZE, type Page, type GameSummary } from "@/lib/booking/types";
 import { isVenueError } from "@/lib/venues/errors";
 import { getVenue } from "@/lib/venues/reads";
 
@@ -10,10 +15,41 @@ export const dynamic = "force-dynamic";
 export default async function VenuePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!idSchema.safeParse(id).success) notFound();
-  await requireUser();
+  const user = await requireUser();
   const venue = await getVenue(id).catch((e: unknown) => {
     if (isVenueError(e) && e.code === "NOT_FOUND") notFound();
     throw e;
   });
-  return <VenueView venue={venue} backHref="/app/venues" />;
+  const games = await listOpenGames(user.id, { venue: id });
+  return (
+    <VenueView
+      venue={venue}
+      backHref="/app/venues"
+      games={<OpenGames {...games} />}
+      actions={
+        <ButtonLink href={`/app/games/new?venue=${id}`}>
+          <Icon name="add" size={20} />
+          Create game here
+        </ButtonLink>
+      }
+    />
+  );
+}
+
+// The first page only: a venue with more open games than that is rare.
+function OpenGames({ items, nextCursor }: Page<GameSummary>) {
+  if (items.length === 0) {
+    return <p className="vv-quiet">No open games here yet. Be the first to get one going.</p>;
+  }
+  const now = new Date().toISOString();
+  return (
+    <>
+      <div className="vv-games">
+        {items.map((g) => (
+          <GameCard key={g.id} game={g} now={now} />
+        ))}
+      </div>
+      {nextCursor && <p className="v1-more">Showing the first {PAGE_SIZE} games.</p>}
+    </>
+  );
 }
