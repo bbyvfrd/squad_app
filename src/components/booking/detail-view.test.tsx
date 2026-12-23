@@ -308,7 +308,8 @@ describe("request flow", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(toast).toHaveBeenCalledWith({ message, variant: "error" });
     expect(router.refresh).toHaveBeenCalledTimes(refreshes);
-    expect(button(/request spot/i)).toBeEnabled();
+    // the action stays held until the refresh transition ends
+    await waitFor(() => expect(button(/request spot/i)).toBeEnabled());
     fireEvent.click(button(/request spot/i));
     expect(inSheet(/send request/i)).toBeEnabled();
   });
