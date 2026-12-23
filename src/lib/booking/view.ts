@@ -1,6 +1,6 @@
 // src/lib/booking/view.ts
 // UI derivations shared by every core loop screen (spec §4 viewer states). Pure.
-import { foldSearch } from "@/lib/venues/search";
+import { foldSearch } from "@/lib/search/fold";
 import type { GameDetail, GameSummary, Viewer } from "./types";
 
 export type DetailState =

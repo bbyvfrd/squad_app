@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AccountSettings } from "@/components/booking/account-settings";
+import { ReturnHere } from "@/components/booking/list-return";
 import { DetailsCard } from "@/components/profile/details-card";
 import { LevelRow } from "@/components/profile/level-row";
 import { Icon } from "@/components/ui/icon";
@@ -49,13 +50,15 @@ export default async function ProfilePage() {
           </div>
         )}
       </dl>
-      <Link href="/app/my-games?role=playing&when=past" className="v1-opt">
-        <span className="v1-opt-ic">
-          <Icon name="event" size={20} />
-        </span>
-        <span className="v1-opt-title">Past games</span>
-        <Icon name="chevron_right" size={20} className="v1-row-go" />
-      </Link>
+      <ReturnHere>
+        <Link href="/app/my-games?role=playing&when=past" className="v1-opt">
+          <span className="v1-opt-ic">
+            <Icon name="event" size={20} />
+          </span>
+          <span className="v1-opt-title">Past games</span>
+          <Icon name="chevron_right" size={20} className="v1-row-go" />
+        </Link>
+      </ReturnHere>
 
       <SectionHead title="Your levels" id="levels" />
       <ul className="pf-card pf-levels" aria-labelledby="levels">

@@ -1,6 +1,7 @@
 // src/components/venues/venue-view.tsx
+import { BackToList } from "@/components/booking/list-return";
 import { Icon } from "@/components/ui/icon";
-import { IconButton, IconLink } from "@/components/ui/icon-button";
+import { IconButton } from "@/components/ui/icon-button";
 import { SportGlyph, SportTint } from "@/components/ui/sport-chip";
 import { SportTag } from "@/components/ui/sport-tag";
 import { formatDate } from "@/lib/booking/time";
@@ -21,7 +22,7 @@ export function VenueView({
   actions,
 }: {
   venue: Omit<VenueDetail, "updatedAt"> & { updatedAt: string | null };
-  backHref?: string; // one of the two
+  backHref?: string; // one of the two. The list it was opened from comes first
   onBack?: () => void;
   preview?: boolean;
   titleId?: string; // to move the focus to the heading
@@ -42,7 +43,7 @@ export function VenueView({
       <SportTint sport={first} className="v1-hero">
         <div className="v1-hero-top">
           {backHref ? (
-            <IconLink href={backHref} icon="arrow_back" label="Back" className="v1-back" />
+            <BackToList fallback={backHref} />
           ) : (
             <IconButton onClick={onBack} icon="arrow_back" label="Back" className="v1-back" />
           )}

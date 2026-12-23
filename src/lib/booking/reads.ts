@@ -29,6 +29,7 @@ import {
   sports,
   venues,
 } from "@/lib/db/schema";
+import { hasText } from "@/lib/search/sql";
 import { savedPlace } from "@/lib/venues/format";
 import type { City } from "@/lib/venues/types";
 import { decodeCursor, encodeCursor } from "./cursor";
@@ -219,6 +220,11 @@ function openGames(q: GameFilters, now: Date): SQL[] {
   if (q.day) {
     const { from, to } = bakuDayBounds(q.day);
     conds.push(gte(games.startsAt, from), lt(games.startsAt, to));
+  }
+  if (q.q) {
+    // the place on the card: a listed venue's current one, or the saved text without a listing
+    const saved = and(isNull(venues.id), hasText(q.q, games.locationText));
+    conds.push(or(hasText(q.q, games.title, venues.name, venues.address), saved)!);
   }
   if (q.time) {
     const hour = sql`extract(hour from ${startInBaku})`;

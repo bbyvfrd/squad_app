@@ -1,8 +1,9 @@
 // src/lib/venues/schemas.ts
 // Venue validation at the /api/v1 boundary (venues spec §4). Pure: the owner forms reuse it.
 import { z } from "zod";
-import { noNul } from "@/lib/booking/schemas";
+import { limitSchema, noNul } from "@/lib/booking/schemas";
 import { SPORT_KEYS } from "@/lib/booking/types";
+import { searchSchema } from "@/lib/search/text";
 import {
   ADDRESS_MAX,
   BUSINESS_MAX,
@@ -11,7 +12,6 @@ import {
   NAME_MAX,
   PRICE_MAX,
   PRICE_UNITS,
-  SEARCH_MAX,
   VENUE_ORDERS,
 } from "./types";
 
@@ -66,9 +66,7 @@ export const venueFiltersSchema = z
   .object({
     sport: z.enum(SPORT_KEYS).optional(),
     city: text(40).optional(),
-    q: text(SEARCH_MAX)
-      .optional()
-      .transform((v) => v || undefined),
+    q: searchSchema,
     unit: z.enum(PRICE_UNITS).optional(), // alone: priced this way, at any price
     maxPrice: maxPrice.optional(),
     games: z
@@ -81,5 +79,6 @@ export const venueFiltersSchema = z
 export type VenueFilters = z.output<typeof venueFiltersSchema>;
 export const listVenuesQuerySchema = venueFiltersSchema.safeExtend({
   sort: z.enum(VENUE_ORDERS).optional(),
+  limit: limitSchema.optional(),
   cursor: z.string().min(1).max(500).optional(),
 });

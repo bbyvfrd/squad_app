@@ -44,6 +44,20 @@ describe("Back on an item opened from a list", () => {
     openFrom("/app/games?city=baku", "/app/games/g2");
     expect(back()).toBe("/app/games"); // this is g1
   });
+  it.each(["/app/search?q=sahil&games=10", "/app/profile", "/app"])(
+    "returns to %s as well",
+    (screenAddress) => {
+      openFrom(screenAddress);
+      expect(back()).toBe(screenAddress);
+    },
+  );
+  it("goes by the screen My games was opened from last", () => {
+    path = "/app/my-games";
+    openFrom("/app/profile", "/app/my-games?role=playing&when=past");
+    expect(back()).toBe("/app/profile");
+    openFrom("/app", "/app/my-games?role=playing");
+    expect(back()).toBe("/app");
+  });
   it("forgets once a list is on screen again", () => {
     openFrom("/app/games?city=baku");
     render(<ReturnHere>a list</ReturnHere>).unmount();

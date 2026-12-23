@@ -1,23 +1,12 @@
 // src/lib/venues/reads.ts
 // Read models for venue pages and GET endpoints (venues spec §5).
 import "server-only";
-import {
-  and,
-  asc,
-  count,
-  eq,
-  inArray,
-  isNull,
-  lte,
-  or,
-  sql,
-  type AnyColumn,
-  type SQL,
-} from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { requireAccountType } from "@/lib/auth/account";
 import { PAGE_SIZE, SPORT_KEYS, type Page, type SportKey } from "@/lib/booking/types";
 import { db } from "@/lib/db/client";
 import { cities, sports, venueOwnerProfiles, venues, venueSports } from "@/lib/db/schema";
+import { hasText } from "@/lib/search/sql";
 import {
   decodePriceCursor,
   decodeVenueCursor,
@@ -26,7 +15,6 @@ import {
 } from "./cursor";
 import { VenueError } from "./errors";
 import type { VenueFilters } from "./schemas";
-import { FOLD_FROM, FOLD_TO, likePattern } from "./search";
 import { PRICE_UNITS } from "./types";
 import type { City, Price, PriceUnit, VenueDetail, VenueOrder, VenueSummary } from "./types";
 
@@ -58,10 +46,6 @@ export async function hasLiveVenues(): Promise<boolean> {
   return rows.length > 0;
 }
 
-// Folds a column the way foldSearch folds the text it is compared with.
-const folded = (column: AnyColumn) =>
-  sql`lower(translate(${column}, ${FOLD_FROM}::text, ${FOLD_TO}::text))`;
-
 // A to Z in Azerbaijani order. The index venues_live_name_idx uses the same collation.
 const byName = sql`${venues.name} collate "az-x-icu"`;
 
@@ -79,6 +63,7 @@ const ORDERS = {
   // Hourly, then per visit, then without a price. Equal prices go A to Z.
   price: {
     by: [
+      // where the unit is in PRICE_UNITS
       sql`case ${venues.priceUnit} when 'hour' then 0 when 'visit' then 1 else 2 end`,
       sql`coalesce(${venues.priceAmount}, 0)`,
       byName,
@@ -117,15 +102,7 @@ function liveVenues(q: VenueFilters): (SQL | undefined)[] {
       ),
     );
   }
-  if (q.q) {
-    const pattern = likePattern(q.q);
-    conds.push(
-      or(
-        sql`${folded(venues.name)} like ${pattern}`,
-        sql`${folded(venues.address)} like ${pattern}`,
-      ),
-    );
-  }
+  if (q.q) conds.push(hasText(q.q, venues.name, venues.address));
   return conds;
 }
 

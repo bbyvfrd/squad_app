@@ -1,6 +1,6 @@
-// src/lib/venues/search.test.ts
+// src/lib/search/fold.test.ts
 import { expect, it } from "vitest";
-import { foldSearch, likePattern } from "./search";
+import { foldSearch, likePattern } from "./fold";
 
 it.each([
   ["İDMAN Zalı", "idman zali"],

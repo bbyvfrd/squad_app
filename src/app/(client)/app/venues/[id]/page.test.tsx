@@ -12,6 +12,7 @@ import VenuePage from "./page";
 
 const NOT_FOUND = new Error("next: not found");
 vi.mock("next/navigation", () => ({
+  usePathname: () => `/app/venues/${ID}`,
   notFound: () => {
     throw NOT_FOUND;
   },
