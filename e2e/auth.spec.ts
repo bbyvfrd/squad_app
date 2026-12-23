@@ -44,17 +44,17 @@ test.describe("auth screens render", () => {
   });
 });
 
-test("signup method toggle swaps email <-> phone fields", async ({ page }) => {
-  await page.goto("/signup");
-  // Email is the default method: the email field is present, no phone field yet.
-  await expect(page.getByLabel("Email")).toBeVisible();
-  await expect(page.getByLabel("Phone number")).toHaveCount(0);
-
-  // Toggle to Phone: the phone-number field appears and the email field is gone.
-  await page.getByRole("button", { name: "Phone" }).click();
-  await expect(page.getByLabel("Phone number")).toBeVisible();
-  await expect(page.getByLabel("Email")).toHaveCount(0);
-});
+// Phone codes, Google, Apple and password reset have no backend yet, so neither screen
+// offers them.
+for (const path of ["/signup", "/signin"]) {
+  test(`${path} offers only email and password`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByLabel("Email")).toBeVisible();
+    await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /phone|google|apple/i })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /forgot/i })).toHaveCount(0);
+  });
+}
 
 // Short-viewport scroll guard (Plan 07 review fix 1). The screens used to pin each
 // page to the viewport (`position:absolute; inset:0` inside a 100dvh column), so on a

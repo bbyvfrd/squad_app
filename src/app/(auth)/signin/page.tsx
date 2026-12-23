@@ -7,20 +7,15 @@ import { Icon } from "@/components/ui/icon";
 import { AuField } from "@/components/auth/auth-field";
 import { AuButton } from "@/components/auth/auth-button";
 import { AuthScreen } from "@/components/auth/auth-screen";
-import { PhoneField } from "@/components/auth/phone-field";
-import { MethodTabs, type AuthMethod } from "@/components/auth/method-tabs";
 import { BackButton } from "@/components/auth/back-button";
 import { RememberToggle } from "@/components/auth/remember-toggle";
-import { Divider } from "@/components/auth/divider";
-import { SocialRow } from "@/components/auth/social-row";
 import { AuthClientError, authClient } from "@/lib/auth/client";
 
-// Sign in (artboards 09 Email + 10 Phone) as ONE screen with a method toggle.
-// Ports `B_LogIn` (email) + `B_Phone` (phone) verbatim: back button, title,
-// sub, MethodTabs, then a per-method body. Email → /app; phone →
-// /verify?flow=signin. The phone-frame wrapper is dropped; the `(auth)` layout
-// owns the centered mobile column. The email path now calls `authClient` (Plan 08
-// auth backend); the phone path is still an inert UI seam.
+// Sign in (artboard 09 Email). Ports `B_LogIn`: back button, title, sub, then the email
+// form, which calls `authClient` and goes to /app. The phone-frame wrapper is dropped;
+// the `(auth)` layout owns the centered mobile column. The design's phone tab (artboard
+// 10), Google/Apple row and "Forgot?" link are left out until they have a backend:
+// MethodTabs, PhoneField and SocialRow wait in components/auth, the reset page at /forgot.
 
 // From the prototype's `titleStyle()` (base size 34, used as-is on this screen).
 const titleStyle: CSSProperties = {
@@ -59,20 +54,14 @@ const SIGNIN_ERRORS: Record<string, string> = {
 
 export default function SignInPage() {
   const router = useRouter();
-  const [method, setMethod] = useState<AuthMethod>("email");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [phone, setPhone] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function submit() {
-    if (method !== "email") {
-      router.push("/verify?flow=signin"); // phone tab stays inert this plan
-      return;
-    }
     setError(null);
     setSubmitting(true);
     try {
@@ -90,83 +79,54 @@ export default function SignInPage() {
       <BackButton onClick={() => router.push("/welcome")} />
 
       <h1 style={{ ...titleStyle, marginTop: 26, marginBottom: 6 }}>Welcome back</h1>
-      <p style={subStyle}>Sign in with email or phone.</p>
+      <p style={subStyle}>Sign in with your email.</p>
 
-      <MethodTabs value={method} onChange={setMethod} />
-
-      {method === "email" ? (
-        <>
-          <div style={{ display: "flex", flexDirection: "column", gap: 15 }}>
-            <AuField
-              label="Email"
-              icon="mail"
-              type="email"
-              value={email}
-              onChange={setEmail}
-              placeholder="you@email.com"
-              autoComplete="email"
-            />
-            <AuField
-              label="Password"
-              icon="lock"
-              type={showPassword ? "text" : "password"}
-              value={password}
-              onChange={setPassword}
-              autoComplete="current-password"
-              trailing={
-                <button
-                  type="button"
-                  style={revealBtnStyle}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  aria-pressed={showPassword}
-                  onClick={() => setShowPassword((s) => !s)}
-                >
-                  <Icon name="visibility" size={20} fill={showPassword} />
-                </button>
-              }
-            />
-          </div>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              marginTop: 18,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <RememberToggle
-                checked={remember}
-                onChange={setRemember}
-                labelledBy="remember-label"
-              />
-              <span
-                id="remember-label"
-                style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--steel-500)" }}
-              >
-                Stay signed in
-              </span>
-            </div>
-            <Link className="au-link" href="/forgot" style={{ fontSize: 13 }}>
-              Forgot?
-            </Link>
-          </div>
-        </>
-      ) : (
-        <>
-          <PhoneField value={phone} onChange={setPhone} />
-          <p
-            style={{
-              margin: "12px 2px 0",
-              fontFamily: "var(--font-body)",
-              fontSize: 13,
-              color: "var(--steel-400)",
-            }}
-          >
-            We&apos;ll text you a 6-digit code. No password to remember.
-          </p>
-        </>
-      )}
+      <div style={{ display: "flex", flexDirection: "column", gap: 15 }}>
+        <AuField
+          label="Email"
+          icon="mail"
+          type="email"
+          value={email}
+          onChange={setEmail}
+          placeholder="you@email.com"
+          autoComplete="email"
+        />
+        <AuField
+          label="Password"
+          icon="lock"
+          type={showPassword ? "text" : "password"}
+          value={password}
+          onChange={setPassword}
+          autoComplete="current-password"
+          trailing={
+            <button
+              type="button"
+              style={revealBtnStyle}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              onClick={() => setShowPassword((s) => !s)}
+            >
+              <Icon name="visibility" size={20} fill={showPassword} />
+            </button>
+          }
+        />
+      </div>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          marginTop: 18,
+        }}
+      >
+        <RememberToggle checked={remember} onChange={setRemember} labelledBy="remember-label" />
+        <span
+          id="remember-label"
+          style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--steel-500)" }}
+        >
+          Stay signed in
+        </span>
+      </div>
 
       <div style={{ flex: 1, minHeight: 24 }} />
 
@@ -186,14 +146,8 @@ export default function SignInPage() {
 
       <div style={{ marginBottom: 16 }}>
         <AuButton trailingArrow onClick={submit} disabled={submitting}>
-          {method === "email" ? "Log in" : "Send code"}
+          Log in
         </AuButton>
-      </div>
-      <div style={{ marginBottom: 16 }}>
-        <Divider />
-      </div>
-      <div style={{ marginBottom: 18 }}>
-        <SocialRow />
       </div>
       <div className="au-foot au-foot-light">
         New here?{" "}
