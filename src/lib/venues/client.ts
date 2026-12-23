@@ -1,8 +1,9 @@
 // src/lib/venues/client.ts
 // Browser-safe venue client: the only lib/venues module client components call. Never
 // imports lib/db.
-import { get, send } from "@/lib/api/client";
+import { get, send, sendDelete } from "@/lib/api/client";
 import type { Page, SportKey } from "@/lib/booking/types";
+import type { VenueBody } from "./schemas";
 import type { VenueSummary } from "./types";
 
 export const venuesClient = {
@@ -18,5 +19,22 @@ export const venuesClient = {
   // Venue setup. A repeat keeps the first details and succeeds.
   async createProfile(body: { businessName: string; contactPhone: string }): Promise<void> {
     await send("POST", "/api/v1/me/venue-profile", body, "venueProfile");
+  },
+  // Keep the key across retries: a replay answers with the venue the first one made.
+  async create(
+    body: VenueBody,
+    idempotencyKey: string,
+  ): Promise<{ id: string; replayed: boolean }> {
+    const { result, status } = await send<{ id: string }>("POST", "/api/v1/venues", body, "venue", {
+      "idempotency-key": idempotencyKey,
+    });
+    return { id: result.id, replayed: status === 200 };
+  },
+  // Replaces the whole listing.
+  async update(id: string, body: VenueBody): Promise<void> {
+    await send("PUT", `/api/v1/venues/${id}`, body, "venue");
+  },
+  async remove(id: string): Promise<void> {
+    await sendDelete(`/api/v1/venues/${id}`);
   },
 };

@@ -60,3 +60,56 @@ describe("venuesClient.createProfile", () => {
     });
   });
 });
+
+const LISTING = {
+  name: "Sahil Park",
+  sports: ["football" as const],
+  city: "baku",
+  address: "12 Shore Street, Sabail",
+  phone: "+994005550101",
+  description: null,
+  price: null,
+};
+
+describe("venuesClient.create", () => {
+  it.each([
+    [201, false],
+    [200, true],
+  ])("sends the key, and on %i reports replayed: %s", async (status, replayed) => {
+    const fetch = answer(json(status, { venue: { id: "v1" } }));
+    await expect(venuesClient.create(LISTING, "key-1")).resolves.toEqual({ id: "v1", replayed });
+    const [path, init] = fetch.mock.calls[0]!;
+    expect(path).toBe("/api/v1/venues");
+    expect(init).toMatchObject({
+      method: "POST",
+      headers: { "x-squad-csrf": "1", "idempotency-key": "key-1" },
+    });
+    expect(JSON.parse(init.body)).toEqual(LISTING);
+  });
+});
+
+describe("venuesClient.update", () => {
+  it("puts the whole listing", async () => {
+    const fetch = answer(json(200, { venue: { id: "v1" } }));
+    await expect(venuesClient.update("v1", LISTING)).resolves.toBeUndefined();
+    const [path, init] = fetch.mock.calls[0]!;
+    expect(path).toBe("/api/v1/venues/v1");
+    expect(init).toMatchObject({ method: "PUT", headers: { "x-squad-csrf": "1" } });
+    expect(JSON.parse(init.body)).toEqual(LISTING);
+  });
+});
+
+describe("venuesClient.remove", () => {
+  it("resolves on 204", async () => {
+    const fetch = answer(new Response(null, { status: 204 }));
+    await expect(venuesClient.remove("v1")).resolves.toBeUndefined();
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/v1/venues/v1",
+      expect.objectContaining({ method: "DELETE" }),
+    );
+  });
+  it("fails on a 200 page from a captive portal", async () => {
+    answer(new Response("<html>Sign in to the wifi</html>", { status: 200 }));
+    await expect(venuesClient.remove("v1")).rejects.toThrow("Unexpected response");
+  });
+});

@@ -2,6 +2,7 @@
 // Read models for venue pages and GET endpoints (venues spec §5).
 import "server-only";
 import { and, asc, eq, inArray, isNull, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
+import { requireAccountType } from "@/lib/auth/account";
 import { PAGE_SIZE, SPORT_KEYS, type Page, type SportKey } from "@/lib/booking/types";
 import { db } from "@/lib/db/client";
 import { cities, sports, venueOwnerProfiles, venues, venueSports } from "@/lib/db/schema";
@@ -123,6 +124,27 @@ async function withSports(rows: SummaryRow[]): Promise<VenueSummary[]> {
 }
 
 export async function getVenue(id: string): Promise<VenueDetail> {
+  return readVenue(id);
+}
+
+// The owner's own listing. Someone else's is NOT_FOUND, like one that does not exist.
+export async function getMyVenue(ownerId: string, id: string): Promise<VenueDetail> {
+  return readVenue(id, eq(venues.ownerId, ownerId));
+}
+
+// No paging: an owner has at most VENUE_CAP.
+export async function listMyVenues(ownerId: string): Promise<VenueSummary[]> {
+  await requireAccountType(ownerId, "venue");
+  const rows = await db
+    .select(summaryColumns)
+    .from(venues)
+    .innerJoin(cities, eq(cities.id, venues.cityId))
+    .where(and(eq(venues.ownerId, ownerId), live))
+    .orderBy(asc(byName), asc(venues.id));
+  return withSports(rows);
+}
+
+async function readVenue(id: string, owned?: SQL): Promise<VenueDetail> {
   const [[row], played] = await Promise.all([
     db
       .select({
@@ -133,7 +155,7 @@ export async function getVenue(id: string): Promise<VenueDetail> {
       })
       .from(venues)
       .innerJoin(cities, eq(cities.id, venues.cityId))
-      .where(and(eq(venues.id, id), live)),
+      .where(and(eq(venues.id, id), live, owned)),
     db
       .select({ key: sports.key })
       .from(venueSports)
