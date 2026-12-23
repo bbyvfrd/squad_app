@@ -1,23 +1,23 @@
 // src/lib/venues/filters.integration.test.ts
 // What narrows and orders the venues, in the list and in its count (discovery spec,
 // "Reading venues").
-import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
-import { client, db } from "@/lib/db/client";
+import { createUser, gameInput } from "@/lib/booking/booking.fixtures";
+import { cancelGame, createGame } from "@/lib/booking/games";
+import { actOnParticipation, requestSpot } from "@/lib/booking/participations";
+import type { CreateGameInput } from "@/lib/booking/schemas";
+import { client } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
-import { venues } from "@/lib/db/schema";
-import { listVenues } from "./reads";
-import type { VenueInput } from "./schemas";
+import { countVenues, listVenues } from "./reads";
+import type { VenueFilters, VenueInput } from "./schemas";
 import type { PriceUnit } from "./types";
 import { createOwner, insertVenue } from "./venues.fixtures";
 
 afterAll(async () => {
   await client.end();
 });
-
-type Query = Omit<Parameters<typeof listVenues>[0], "q">;
 
 // The database is shared, so a test's venues carry its own word, and it searches for it.
 // Hex, so folding leaves it alone.
@@ -26,9 +26,13 @@ async function setUp() {
   const owner = await createOwner();
   const venue = (name: string, over: Partial<VenueInput> = {}) =>
     insertVenue(owner, { name: `${name} ${word}`, ...over });
-  const names = async (q: Query = {}) =>
-    (await listVenues({ ...q, q: word })).items.map((v) => v.name.replace(` ${word}`, ""));
-  return { word, venue, names };
+  // The names the filters leave, once the count agrees with the list.
+  const left = async (q: VenueFilters, now?: Date) => {
+    const { items } = await listVenues({ ...q, q: word }, now);
+    expect(await countVenues({ ...q, q: word }, now)).toBe(items.length);
+    return items.map((v) => v.name.replace(` ${word}`, ""));
+  };
+  return { word, venue, left };
 }
 const per = (unit: PriceUnit, amount: number) => ({ price: { unit, amount } });
 
@@ -49,9 +53,10 @@ describe("venues by lowest price", () => {
   ];
 
   it("lists hourly prices, then per visit, then none, and equal prices A to Z", async () => {
-    const { venue, names } = await setUp();
+    const { word, venue } = await setUp();
     for (const [name, over] of [...PRICED].reverse()) await venue(name, over);
-    expect(await names({ sort: "price" })).toEqual([
+    const { items } = await listVenues({ q: word, sort: "price" });
+    expect(items.map((v) => v.name.replace(` ${word}`, ""))).toEqual([
       "Zeytun",
       "Hilltop",
       "Xəzər",
@@ -98,5 +103,83 @@ describe("venues by lowest price", () => {
     const priced = await cursorOf("price");
     await expect(listVenues({ sort: "name", cursor: priced })).rejects.toMatchObject(refused);
     await expect(listVenues({ cursor: priced })).rejects.toMatchObject(refused);
+  });
+});
+
+describe("venues by price", () => {
+  it("compares one unit only, up to the price and including it", async () => {
+    const { venue, left } = await setUp();
+    await venue("Hour 40", per("hour", 40));
+    await venue("Hour 41", per("hour", 41));
+    await venue("Hour 200", per("hour", 200));
+    await venue("Visit 12", per("visit", 12));
+    await venue("Visit 45", per("visit", 45));
+    await venue("Without");
+    expect(await left({ unit: "hour", maxPrice: 40 })).toEqual(["Hour 40"]);
+    expect(await left({ unit: "visit", maxPrice: 40 })).toEqual(["Visit 12"]);
+    // at any price: still only those with that kind of price
+    expect(await left({ unit: "hour" })).toEqual(["Hour 200", "Hour 40", "Hour 41"]);
+    expect(await left({ unit: "visit" })).toEqual(["Visit 12", "Visit 45"]);
+    expect(await left({})).toHaveLength(6);
+  });
+
+  it("combines with the city and the sport, and pages by price within them", async () => {
+    const { word, venue, left } = await setUp();
+    const tennis = { sports: ["tennis" as const], city: "ganja" };
+    await venue("A", { ...tennis, ...per("hour", 50) });
+    await venue("B", { ...tennis, ...per("hour", 20) });
+    await venue("C", { ...tennis, ...per("hour", 90) });
+    await venue("Elsewhere", { ...tennis, city: "baku", ...per("hour", 20) });
+    await venue("No tennis", { city: "ganja", ...per("hour", 20) });
+    const q = { sport: "tennis", city: "ganja", unit: "hour", maxPrice: 60 } as const;
+    expect(await left(q)).toEqual(["A", "B"]);
+    const first = await listVenues({ ...q, q: word, sort: "price", limit: 1 });
+    const next = await listVenues({
+      ...q,
+      q: word,
+      sort: "price",
+      limit: 1,
+      cursor: first.nextCursor!,
+    });
+    expect([...first.items, ...next.items].map((v) => v.name)).toEqual([`B ${word}`, `A ${word}`]);
+    expect(next.nextCursor).toBeNull();
+  });
+});
+
+describe("venues with upcoming games", () => {
+  const NOW = new Date("2071-03-04T10:00:00Z"); // far from every other test's games
+  const at = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000).toISOString();
+
+  it("needs an open game that hasn't started, in the chosen sport. A full one counts", async () => {
+    const { venue, left } = await setUp();
+    const organizer = await createUser("Venue Filter Organizer");
+    const both = { sports: ["football" as const, "tennis" as const] };
+    const before = new Date(NOW.getTime() - 24 * 3_600_000);
+    const play = async (venueId: string | null, over: Partial<CreateGameInput> = {}) =>
+      createGame(
+        organizer,
+        gameInput({ venueId, locationText: null, startsAt: at(60), ...over }),
+        undefined,
+        before,
+      );
+    await venue("Quiet", both);
+    await play(null); // nowhere: matches no venue, and hides none
+    const football = await venue("Football", both);
+    await play(football);
+    await play(football, { startsAt: at(120) }); // two games, one venue
+    const tennis = await venue("Tennis", both);
+    await play(tennis, { sport: "tennis" });
+    await play(await venue("Started", both), { startsAt: at(0) });
+    const full = await play(await venue("Full", both), { startsAt: at(1), capacity: 2 });
+    const spot = await requestSpot(await createUser("Venue Filter Player"), full.id, before);
+    await actOnParticipation(organizer, spot.id, "approve", before);
+    const { id } = await play(await venue("Cancelled", both));
+    await cancelGame(organizer, id, NOW);
+
+    const games = true as const;
+    expect(await left({ games }, NOW)).toEqual(["Football", "Full", "Tennis"]);
+    expect(await left({ games, sport: "football" }, NOW)).toEqual(["Football", "Full"]);
+    expect(await left({ games, sport: "tennis" }, NOW)).toEqual(["Tennis"]);
+    expect(await left({ sport: "tennis" }, NOW)).toHaveLength(6);
   });
 });

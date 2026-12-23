@@ -4,12 +4,13 @@ import { AuthError } from "@/lib/auth/errors";
 import { VenueError } from "@/lib/venues/errors";
 
 vi.mock("@/lib/auth/session", () => ({ requireUser: vi.fn() }));
-vi.mock("@/lib/venues/reads", () => ({ listVenues: vi.fn() }));
+vi.mock("@/lib/venues/reads", () => ({ listVenues: vi.fn(), countVenues: vi.fn() }));
 vi.mock("@/lib/venues/writes", () => ({ createVenue: vi.fn() }));
 
 import { requireUser } from "@/lib/auth/session";
-import { listVenues } from "@/lib/venues/reads";
+import { countVenues, listVenues } from "@/lib/venues/reads";
 import { createVenue } from "@/lib/venues/writes";
+import { GET as COUNT } from "./count/route";
 import { GET, POST } from "./route";
 
 const get = (query = "") => GET(new Request(`http://localhost/api/v1/venues${query}`));
@@ -46,6 +47,8 @@ describe("GET /api/v1/venues", () => {
     "?sport=cricket",
     `?q=${"a".repeat(81)}`,
     "?q=%00",
+    "?sort=",
+    "?sort=cheapest",
     "?limit=0",
     "?limit=21",
     "?limit=1e1",
@@ -60,6 +63,65 @@ describe("GET /api/v1/venues", () => {
     const res = await get("?cursor=garbage");
     expect(res.status).toBe(400);
     await expect(res.json()).resolves.toEqual(INVALID);
+  });
+});
+
+describe("GET /api/v1/venues/count", () => {
+  const url = (query: string) => new Request(`http://localhost/api/v1/venues?${query}`);
+  beforeEach(() => {
+    vi.mocked(countVenues).mockResolvedValue(7);
+  });
+
+  it("takes the filters the list takes, and answers with the total", async () => {
+    const query = "sport=padel&city=baku&q=%20sahil%20&unit=hour&maxPrice=40&games=1";
+    const asked = {
+      sport: "padel",
+      city: "baku",
+      q: "sahil",
+      unit: "hour",
+      maxPrice: 40,
+      games: true,
+    };
+    const res = await COUNT(url(query));
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ total: 7 });
+    expect(countVenues).toHaveBeenCalledWith(asked);
+    await GET(url(`${query}&sort=price`));
+    expect(listVenues).toHaveBeenCalledWith({ ...asked, sort: "price" });
+  });
+  it("takes the top of the slider as any price, in both", async () => {
+    await COUNT(url("unit=visit&maxPrice=150"));
+    await GET(url("unit=visit&maxPrice=150"));
+    expect(countVenues).toHaveBeenCalledWith({ unit: "visit" });
+    expect(listVenues).toHaveBeenCalledWith({ unit: "visit" });
+  });
+  it.each([
+    "sport=cricket",
+    "unit=",
+    "unit=day",
+    "maxPrice=40", // an hour or a visit?
+    "unit=hour&maxPrice=",
+    "unit=hour&maxPrice=0",
+    "unit=hour&maxPrice=42",
+    "unit=hour&maxPrice=155",
+    "unit=hour&maxPrice=040",
+    "unit=hour&maxPrice=4e1",
+    "unit=hour&maxPrice=-5",
+    "games=",
+    "games=0",
+    "games=true",
+  ])("refuses %s, and so does the list", async (query) => {
+    for (const res of [await COUNT(url(query)), await GET(url(query))]) {
+      expect(res.status).toBe(400);
+      await expect(res.json()).resolves.toEqual(INVALID);
+    }
+    expect(countVenues).not.toHaveBeenCalled();
+    expect(listVenues).not.toHaveBeenCalled();
+  });
+  it("is 401 signed out, and reads nothing", async () => {
+    vi.mocked(requireUser).mockRejectedValue(new AuthError("UNAUTHORIZED", 401));
+    expect((await COUNT(url(""))).status).toBe(401);
+    expect(countVenues).not.toHaveBeenCalled();
   });
 });
 

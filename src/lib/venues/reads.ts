@@ -1,8 +1,9 @@
 // src/lib/venues/reads.ts
 // Read models for venue pages and GET endpoints (venues spec §5).
 import "server-only";
-import { and, asc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, lte, sql, type SQL } from "drizzle-orm";
 import { requireAccountType } from "@/lib/auth/account";
+import { venuesWithOpenGames } from "@/lib/booking/reads";
 import { PAGE_SIZE, SPORT_KEYS, type Page, type SportKey } from "@/lib/booking/types";
 import { db } from "@/lib/db/client";
 import { cities, sports, venueOwnerProfiles, venues, venueSports } from "@/lib/db/schema";
@@ -87,7 +88,7 @@ const ORDERS = {
 
 // The live venues, narrowed by the filters that are on. The list and the count share it, so
 // they can't disagree. Needs cities joined.
-function liveVenues(q: VenueFilters): (SQL | undefined)[] {
+function liveVenues(q: VenueFilters, now: Date): (SQL | undefined)[] {
   const conds: (SQL | undefined)[] = [live];
   if (q.city) conds.push(eq(cities.key, q.city));
   if (q.sport) {
@@ -103,15 +104,23 @@ function liveVenues(q: VenueFilters): (SQL | undefined)[] {
     );
   }
   if (q.q) conds.push(hasText(q.q, venues.name, venues.address));
+  // A price in one unit is never compared with one in the other. Without a maximum the unit
+  // alone decides, so a venue with no price is left out either way.
+  if (q.unit) {
+    conds.push(eq(venues.priceUnit, q.unit));
+    if (q.maxPrice) conds.push(lte(venues.priceAmount, q.maxPrice));
+  }
+  if (q.games) conds.push(inArray(venues.id, venuesWithOpenGames(q.sport, now)));
   return conds;
 }
 
 export async function listVenues(
   q: VenueFilters & { sort?: VenueOrder; cursor?: string; limit?: number },
+  now: Date = new Date(),
 ): Promise<Page<VenueSummary>> {
   const limit = q.limit ?? PAGE_SIZE;
   const order = ORDERS[q.sort ?? "name"];
-  const conds = liveVenues(q);
+  const conds = liveVenues(q, now);
   if (q.cursor) {
     const after = order.after(q.cursor);
     if (!after) throw new VenueError("INVALID_INPUT");
@@ -130,6 +139,15 @@ export async function listVenues(
     items: await withSports(page),
     nextCursor: rows.length > limit && last ? order.cursor(last) : null,
   };
+}
+
+export async function countVenues(q: VenueFilters, now: Date = new Date()): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(venues)
+    .innerJoin(cities, eq(cities.id, venues.cityId))
+    .where(and(...liveVenues(q, now)));
+  return row?.n ?? 0;
 }
 
 type SummaryRow = Omit<VenueSummary, "sports" | "price"> & {

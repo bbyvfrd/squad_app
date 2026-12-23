@@ -11,6 +11,7 @@ import {
   gt,
   gte,
   inArray,
+  isNotNull,
   isNull,
   lt,
   lte,
@@ -208,7 +209,8 @@ export async function getGameDetail(
 const startInBaku = sql`${games.startsAt} at time zone ${sql.raw(`'${APP_TIME_ZONE}'`)}`;
 
 // The open games that haven't started, narrowed by the filters that are on. The list and
-// the counts share it, so they can't disagree. Needs sports and liveVenue joined.
+// the counts share it, so they can't disagree. Needs sports joined, and liveVenue too for a
+// city or a text.
 function openGames(q: GameFilters, now: Date): SQL[] {
   const conds: SQL[] = [eq(games.status, "open"), isNull(games.deletedAt), gt(games.startsAt, now)];
   if (q.sport) conds.push(eq(sports.key, q.sport));
@@ -245,6 +247,15 @@ function openGames(q: GameFilters, now: Date): SQL[] {
   }
   return conds;
 }
+
+// The listed venues with at least one open game, in `sport` if there is one. For the Venues
+// list, so that both lists mean the same by an open game.
+export const venuesWithOpenGames = (sport: SportKey | undefined, now: Date) =>
+  db
+    .select({ id: games.venueId })
+    .from(games)
+    .innerJoin(sports, eq(sports.id, games.sportId))
+    .where(and(isNotNull(games.venueId), ...openGames({ sport }, now)));
 
 export async function listOpenGames(
   viewerId: string,
