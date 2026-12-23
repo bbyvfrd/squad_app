@@ -340,8 +340,8 @@ export function DetailView({
   );
 }
 
-// A listed venue links to its page; a typed or saved place is text.
-function Place({ game: { venue, locationText } }: { game: GameDetail }) {
+// A listed venue links to its page; a typed or saved place is text, with its city.
+function Place({ game: { venue, locationText, city } }: { game: GameDetail }) {
   if (venue) {
     return (
       <Link href={`/app/venues/${venue.id}`} className="v1-infocard">
@@ -367,6 +367,7 @@ function Place({ game: { venue, locationText } }: { game: GameDetail }) {
         <div className={cn("v1-info-title", !locationText && "is-unset")}>
           {locationText || "Location not set"}
         </div>
+        {locationText && city && <div className="v1-info-sub">{city.name}</div>}
       </div>
     </div>
   );

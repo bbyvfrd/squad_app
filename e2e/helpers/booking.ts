@@ -141,6 +141,7 @@ export async function createGame(
     startsAt?: string;
     title?: string;
     locationText?: string;
+    city?: string;
     venueId?: string;
     notes?: string;
   } = {},
@@ -154,6 +155,18 @@ export async function createGame(
     ...over,
   });
   return { id: game.id, title, url: `/app/games/${game.id}` };
+}
+
+// Types a place on Create game. The field is a picker while any venue is listed, which other
+// tests running now decide.
+export async function typePlace(page: Page, place: string) {
+  const add = page.getByRole("button", { name: /add a location/i });
+  const field = page.getByRole("textbox", { name: /^Location/ });
+  await expect(add.or(field)).toBeVisible();
+  if (await field.isVisible()) return field.fill(place);
+  await add.click();
+  await page.getByLabel("Search venues or type a place").fill(place);
+  await page.getByRole("button", { name: `Use "${place}"` }).click();
 }
 
 export async function requestSpot(page: Page, gameId: string): Promise<string> {

@@ -10,6 +10,7 @@ import {
   overflowing,
   requestSpot,
   tokenColor,
+  typePlace,
   tomorrowInBaku,
   setTheme,
   withUsers,
@@ -28,6 +29,8 @@ const stat = (page: Page, term: string) =>
     .locator("dl > div")
     .filter({ has: page.getByText(term, { exact: true }), visible: true })
     .locator("dd");
+// By role: "Capacity" has the word in it too.
+const cityField = (page: Page) => page.getByRole("combobox", { name: /^City/ });
 const inDialog = (page: Page, name: string | RegExp) =>
   page.getByRole("dialog").getByRole("button", { name });
 
@@ -38,19 +41,39 @@ test("organizer creates, player requests, organizer approves, player is confirme
   await withUsers(browser, baseURL, 2, async (organizer, player) => {
     const title = `Core loop ${Date.now()}`;
 
-    // Organizer creates a game.
+    // Organizer creates a game at a typed place, with its city.
     await organizer.goto("/app/games/new");
     await organizer.getByRole("button", { name: "Football" }).click();
     await organizer.getByLabel("Title").fill(title);
     await organizer.getByLabel("Date").fill(tomorrowInBaku());
     await organizer.getByLabel("Start time").fill("19:30");
+    await typePlace(organizer, "School yard");
+    await cityField(organizer).selectOption({ label: "Ganja" });
     await organizer.getByRole("button", { name: /create game/i }).click();
     await expect(organizer).toHaveURL(/\/app\/games\/[0-9a-f-]{36}$/);
     await expect(organizer.getByRole("heading", { name: title })).toBeVisible();
     const gameUrl = organizer.url();
+    await expect(organizer.getByText("Ganja", { exact: true })).toBeVisible();
 
-    // Player requests a spot.
-    await player.goto(gameUrl);
+    // The next form starts with that city.
+    await organizer.goto("/app/games/new");
+    await typePlace(organizer, "Another yard");
+    await expect(cityField(organizer)).toHaveValue("ganja");
+
+    // Player finds it by its city, not under another, and requests a spot.
+    const tomorrow = `day=${tomorrowInBaku()}`;
+    await player.goto(`/app/games?${tomorrow}`);
+    const pickCity = async (from: string, to: string) => {
+      await button(player, `City: ${from}`).click();
+      await player.getByRole("dialog").getByRole("link", { name: to }).click();
+      await expect(button(player, `City: ${to}`)).toBeVisible();
+      await expect(player.locator('[aria-busy="false"]')).toBeVisible();
+    };
+    await pickCity("All cities", "Baku");
+    await expect(player.getByRole("link", { name: title })).toHaveCount(0);
+    await pickCity("Baku", "Ganja");
+    await player.getByRole("link", { name: title }).click();
+    await expect(player).toHaveURL(gameUrl);
     await player.getByRole("button", { name: /request spot/i }).click();
     await player.getByRole("button", { name: /skip for now/i }).click();
     await player.getByRole("button", { name: /send request/i }).click();
@@ -274,6 +297,7 @@ test("no core loop screen scrolls sideways at 390px with long words", async ({
       const long = () => ({
         title: `W${Date.now()}${"w".repeat(60)}`,
         locationText: url.slice(0, 120),
+        city: "nakhchivan",
         notes: `Meet here ${url}`,
         // soon, so it is on Home and on the first page of Games
         startsAt: new Date(Date.now() + 30 * 60_000).toISOString(),
@@ -320,7 +344,7 @@ test("no core loop screen scrolls sideways at 390px with long words", async ({
 });
 
 test("every core loop screen passes axe in light and dark", async ({ browser, baseURL }) => {
-  test.slow(); // thirty two audits
+  test.slow(); // thirty four audits
   // a deployment is slower. Either way it ends well before the game below starts, and
   // the cleanup cancels that game, so a retry never meets it
   if (process.env.PLAYWRIGHT_BASE_URL) test.setTimeout(240_000);
@@ -381,6 +405,9 @@ test("every core loop screen passes axe in light and dark", async ({ browser, ba
       await expect(inDialog(organizer, /^Show \d/)).toHaveAttribute("aria-busy", "false");
       await expectAccessible(organizer, `${theme} filter sheet`);
       await audit(organizer, "/app/games/new", button(organizer, "Create game"));
+      await typePlace(organizer, "School yard");
+      await expect(cityField(organizer)).toBeVisible();
+      await expectAccessible(organizer, `${theme} Create game with a city`);
       await audit(organizer, asked.url, heading(organizer, asked.title), "organizer detail");
       await audit(organizer, "/app/my-games?role=hosting", listed(organizer));
       await audit(player, "/app/my-games?role=playing", listed(player));

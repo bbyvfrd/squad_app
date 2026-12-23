@@ -10,6 +10,7 @@ import { toast } from "@/components/ui/toast";
 import { attemptWrite, bookingClient } from "@/lib/booking/client";
 import { formatDayLong, formatTimeRange } from "@/lib/booking/time";
 import { SKILL_LEVELS, type GameDetail, type SkillLevel } from "@/lib/booking/types";
+import { placeLine } from "@/lib/booking/view";
 import { cn } from "@/lib/ui/cn";
 import { SKILL_LABEL, sportInSentence } from "@/lib/ui/mappings";
 
@@ -190,7 +191,7 @@ export function RequestFlow({
               </span>
               <span className="v1-summary-line">
                 <Icon name="location_on" size={16} className="v1-summary-ic" />
-                {game.locationText || "Location not set"}
+                {placeLine(game) || "Location not set"}
               </span>
               <span className="v1-summary-line">
                 <Icon name="signal_cellular_alt" size={16} className="v1-summary-ic" />

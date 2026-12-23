@@ -4,7 +4,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { ensureClientProfile } from "@/lib/auth/bootstrap";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
-import { games, participations, sports, venues } from "@/lib/db/schema";
+import { cities, games, participations, sports, venues } from "@/lib/db/schema";
 import { savedPlace } from "@/lib/venues/format";
 import { BookingError } from "./errors";
 import { lockGameFacts, type Tx } from "./facts";
@@ -39,6 +39,13 @@ async function liveVenue(tx: Tx, id: string) {
   return venue;
 }
 
+// The city of a typed place. An unknown key is bad input.
+async function cityIdOf(tx: Tx, key: string): Promise<number> {
+  const [city] = await tx.select({ id: cities.id }).from(cities).where(eq(cities.key, key));
+  if (!city) throw new BookingError("INVALID_INPUT");
+  return city.id;
+}
+
 // `idempotencyKey` (a UUID the caller keeps across retries) becomes the game's primary
 // key, so the database itself refuses a second game for it.
 export async function createGame(
@@ -65,6 +72,7 @@ export async function createGame(
 
   return db.transaction(async (tx) => {
     const venue = input.venueId ? await liveVenue(tx, input.venueId) : null;
+    const typedCityId = input.city ? await cityIdOf(tx, input.city) : null;
     const inserted = await tx
       .insert(games)
       .values({
@@ -76,7 +84,7 @@ export async function createGame(
         endsAt,
         capacity: input.capacity,
         venueId: input.venueId,
-        cityId: venue?.cityId,
+        cityId: venue ? venue.cityId : typedCityId,
         locationText: venue ? savedPlace(venue) : input.locationText,
         skillLevel: input.skillLevel,
         notes: input.notes,

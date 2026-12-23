@@ -21,6 +21,8 @@ const instant = z.iso
   .datetime({ offset: true })
   .refine((v) => new Date(v).getUTCFullYear() <= 2099);
 
+const CITY_KEY_MAX = 40;
+
 const optionalText = (max: number) =>
   z
     .string()
@@ -45,6 +47,7 @@ export const createGameSchema = z
     endsAt: instant.nullish().transform((v) => v ?? null),
     capacity: z.number().int().min(CAPACITY_MIN).max(CAPACITY_MAX),
     locationText: optionalText(LOCATION_MAX),
+    city: optionalText(CITY_KEY_MAX), // a city key; the write checks that it exists
     venueId: idSchema.nullish().transform((v) => v ?? null), // a listed venue
     skillLevel: z
       .enum(SKILL_LEVELS)
@@ -53,7 +56,9 @@ export const createGameSchema = z
     notes: optionalText(NOTES_MAX),
   })
   // a game is at a listed venue or at a typed place
-  .refine((g) => !g.venueId || !g.locationText, { path: ["venueId"] });
+  .refine((g) => !g.venueId || !g.locationText, { path: ["venueId"] })
+  // a listed venue brings its own city, and a city alone is not a place
+  .refine((g) => !g.city || !!g.locationText, { path: ["city"] });
 export type CreateGameInput = z.output<typeof createGameSchema>;
 export type CreateGameBody = z.input<typeof createGameSchema>;
 
@@ -76,7 +81,7 @@ const someOf = <const T extends readonly string[]>(values: T) =>
 export const gameFiltersSchema = z.object({
   sport: z.enum(SPORT_KEYS).optional(),
   venue: idSchema.optional(),
-  city: z.string().trim().min(1).max(40).refine(noNul).optional(), // a city key
+  city: z.string().trim().min(1).max(CITY_KEY_MAX).refine(noNul).optional(), // a city key
   day: day.optional(),
   time: someOf(TIMES_OF_DAY).optional(),
   level: someOf(SKILL_LEVELS).optional(),

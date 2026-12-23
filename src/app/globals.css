@@ -405,12 +405,13 @@ dialog.sqapp-sheet-host::backdrop {
 .sq-sheet-foot > .sqapp-filter-reset {
   flex: 0 0 30%;
 }
-/* the close button's 34px, up to the 44px target */
+/* the close button's 34px, up to the 44px target; to the left, as the right would widen
+   the sheet */
 .sqapp-sheet-host .sq-sheet-close {
   position: relative;
 }
 .sqapp-sheet-host .sq-sheet-close::after {
   content: "";
   position: absolute;
-  inset: -5px;
+  inset: -5px 0 -5px -10px;
 }
