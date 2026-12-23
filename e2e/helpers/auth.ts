@@ -8,12 +8,16 @@
 // same-origin Origin — so we resolve the origin from the configured baseURL and send both.
 import { expect, type Page } from "@playwright/test";
 
-export async function authenticate(page: Page, baseURL: string | undefined) {
+export async function authenticate(
+  page: Page,
+  baseURL: string | undefined,
+  fullName = "E2E Tester",
+) {
   const origin = new URL(baseURL ?? "http://127.0.0.1:3000").origin;
   const email = `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
   const res = await page.request.post("/api/v1/auth/signup", {
     headers: { "content-type": "application/json", "x-squad-csrf": "1", origin },
-    data: { email, password: "password1", fullName: "E2E Tester", displayName: null },
+    data: { email, password: "password1", fullName, displayName: null },
   });
   expect(res.status(), await res.text()).toBe(201);
 }

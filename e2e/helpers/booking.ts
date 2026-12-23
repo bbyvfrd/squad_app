@@ -15,6 +15,7 @@ export async function withUsers(
   baseURL: string | undefined,
   count: number,
   body: (...pages: Page[]) => Promise<void>,
+  names: string[] = [],
 ) {
   const contexts: BrowserContext[] = [];
   try {
@@ -23,7 +24,7 @@ export async function withUsers(
       const context = await browser.newContext({ baseURL, reducedMotion: "reduce" });
       contexts.push(context);
       const page = await context.newPage();
-      await authenticate(page, baseURL);
+      await authenticate(page, baseURL, names[pages.length]);
       pages.push(page);
     }
     await body(...pages);
@@ -67,8 +68,17 @@ export async function api<T>(
 }
 
 // A game for tomorrow, 19:30 Baku, unless told otherwise.
-export async function createGame(page: Page, over: { capacity?: number; startsAt?: string } = {}) {
-  const title = `E2E ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+export async function createGame(
+  page: Page,
+  over: {
+    capacity?: number;
+    startsAt?: string;
+    title?: string;
+    locationText?: string;
+    notes?: string;
+  } = {},
+) {
+  const title = over.title ?? `E2E ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
   const { game } = await api<{ game: { id: string } }>(page, "POST", "/api/v1/games", {
     sport: "football",
     title,
@@ -105,3 +115,18 @@ export async function expectColors(target: Locator, background: string, color: s
 export async function setTheme(page: Page, theme: "light" | "dark") {
   await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
 }
+
+// What is wider than it may be: the page itself, and anything inside an open sheet
+// (a modal dialog's overflow does not widen the page).
+export const overflowing = (page: Page) =>
+  page.evaluate(() => {
+    const found: string[] = [];
+    const { scrollWidth } = document.documentElement;
+    if (scrollWidth > innerWidth) found.push(`page ${scrollWidth}px`);
+    for (const el of document.querySelectorAll("dialog[open] *")) {
+      const { overflowX } = getComputedStyle(el);
+      if (overflowX !== "visible" || el.clientWidth === 0) continue;
+      if (el.scrollWidth > el.clientWidth + 1) found.push(`${el.className} ${el.scrollWidth}px`);
+    }
+    return found;
+  });

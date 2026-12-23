@@ -6,6 +6,7 @@ import {
   createGame,
   expectColors,
   expectStatus,
+  overflowing,
   requestSpot,
   tokenColor,
   tomorrowInBaku,
@@ -198,6 +199,89 @@ test("a cancelled game says so to its players", async ({ browser, baseURL }) => 
     await expect(status(player, /This game was cancelled/)).toBeVisible();
     await expect(button(player, "Request spot")).toHaveCount(0);
   });
+});
+
+test("Back after Create game shows Home with the game under Hosting", async ({
+  browser,
+  baseURL,
+}) => {
+  await withUsers(browser, baseURL, 1, async (page) => {
+    const title = `Back home ${Date.now()}`;
+    await page.goto("/app");
+    await page.getByRole("link", { name: "Create game" }).click();
+    await page.getByRole("button", { name: "Football" }).click();
+    await page.getByLabel("Title").fill(title);
+    await page.getByLabel("Date").fill(tomorrowInBaku());
+    await page.getByLabel("Start time").fill("19:30");
+    await page.getByRole("button", { name: /create game/i }).click();
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/app$/);
+    await expect(page.getByRole("heading", { name: "Hosting" })).toBeVisible();
+    await expect(page.getByRole("link", { name: title }).first()).toBeVisible();
+  });
+});
+
+test("no core loop screen scrolls sideways at 390px with long words", async ({
+  browser,
+  baseURL,
+}) => {
+  test.slow(); // many screens
+  const names = ["Organizer" + "o".repeat(40), "Player" + "p".repeat(40)];
+  await withUsers(
+    browser,
+    baseURL,
+    2,
+    async (organizer, player) => {
+      for (const page of [organizer, player]) {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.emulateMedia({ reducedMotion: "reduce" });
+      }
+      const url = `https://www.google.com/maps/place/${"x".repeat(80)}`;
+      const long = () => ({
+        title: `W${Date.now()}${"w".repeat(60)}`,
+        locationText: url.slice(0, 120),
+        notes: `Meet here ${url}`,
+        // soon, so it is on Home and on the first page of Games
+        startsAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+      });
+      const asked = await createGame(organizer, long());
+      const fresh = await createGame(organizer, long());
+      await requestSpot(player, asked.id);
+
+      const fits = async (page: Page, path: string, ready: Locator) => {
+        await page.goto(path);
+        await expect(ready).toBeVisible();
+        expect.soft(await overflowing(page), path).toEqual([]);
+      };
+      const listed = (page: Page) => page.getByRole("link", { name: asked.title }).first();
+      const heading = (page: Page, name: string) => page.getByRole("heading", { name });
+
+      await fits(organizer, "/app", listed(organizer));
+      await fits(organizer, "/app/games", listed(organizer));
+      await fits(organizer, "/app/games/new", button(organizer, "Create game"));
+      await fits(organizer, asked.url, heading(organizer, asked.title));
+      await fits(organizer, `${asked.url}/requests`, button(organizer, /^Approve /));
+      await fits(organizer, "/app/my-games?role=hosting", listed(organizer));
+      await fits(player, "/app/my-games?role=playing", listed(player));
+      await fits(player, asked.url, button(player, "Cancel request"));
+
+      await fits(player, "/app", listed(player));
+      await player.getByRole("button", { name: "Account" }).click();
+      await expect(button(player, "Sign out")).toBeVisible();
+      expect.soft(await overflowing(player), "account sheet").toEqual([]);
+
+      await fits(player, fresh.url, button(player, "Request spot"));
+      await button(player, "Request spot").click();
+      await expect(button(player, "Skip for now")).toBeVisible();
+      expect.soft(await overflowing(player), "level sheet").toEqual([]);
+      await button(player, "Skip for now").click();
+      await expect(button(player, "Send request")).toBeVisible();
+      expect.soft(await overflowing(player), "request sheet").toEqual([]);
+    },
+    names,
+  );
 });
 
 test("every core loop screen passes axe in light and dark", async ({ browser, baseURL }) => {
