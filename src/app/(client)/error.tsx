@@ -8,7 +8,9 @@ import { GamesLoadError } from "@/components/booking/games-load-error";
 export default function ClientError({ retry }: { retry: () => void }) {
   return (
     <div className="v1-scroll">
-      <GamesLoadError title="This screen didn't load" retry={retry} />
+      <div className="mt-s3">
+        <GamesLoadError title="This screen didn't load" retry={retry} />
+      </div>
     </div>
   );
 }
