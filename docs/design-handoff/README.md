@@ -23,3 +23,4 @@ The design medium is **HTML/CSS/JS** — these are prototypes, not production co
 - `mobile-screens-squad/README.md` — this file
 - `mobile-screens-squad/chats/` — conversation transcripts (read these!)
 - `mobile-screens-squad/project/` — the `Mobile screens SQUAD` project files (HTML prototypes, assets, components)
+- `core-loop/`: the core loop screens (Plan 09). Read `core-loop/README.md` for the artboard map and the agreed deviations.

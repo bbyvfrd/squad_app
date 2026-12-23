@@ -68,6 +68,7 @@ erDiagram
 -- Enums
 CREATE TYPE participation_status AS ENUM ('requested','approved','declined','cancelled');
 CREATE TYPE game_status          AS ENUM ('open','cancelled');   -- 'completed' deferred
+CREATE TYPE participation_actor  AS ENUM ('player','organizer'); -- who cancelled (migration 0006)
 -- Ordered low→high so app code can compute "below required" (advisory only).
 CREATE TYPE skill_level          AS ENUM ('beginner','intermediate','amateur','advanced','professional');
 
@@ -174,8 +175,11 @@ CREATE TABLE participations (
   status        participation_status NOT NULL DEFAULT 'requested',
   requested_at  timestamptz NOT NULL DEFAULT now(),
   decided_at    timestamptz,
+  cancelled_by  participation_actor,          -- set only when status = 'cancelled'
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT chk_participations_cancelled_by
+    CHECK ((status = 'cancelled') = (cancelled_by IS NOT NULL)),
   CONSTRAINT uq_participation UNIQUE (game_id, player_id)   -- ★ one request per player
 );
 
@@ -186,7 +190,7 @@ CREATE TABLE venue_sports (
 );
 ```
 
-**Confirmed decisions:** `games.organizer_id` is `ON DELETE CASCADE` (account deletion removes its games + cascades to participations; soft-delete is the normal path anyway); `location_text` is nullable for v1. **UUID PKs are UUIDv7 generated in `lib/booking`** (time-ordered — avoids the random-v4 B-tree index fragmentation flagged in Database Schema Design), so PK columns carry **no** `gen_random_uuid()` default and the app always supplies the id.
+**Confirmed decisions:** `games.organizer_id` is `ON DELETE CASCADE` (account deletion removes its games + cascades to participations; soft-delete is the normal path anyway); `location_text` is nullable for v1. **UUID PKs are UUIDv7 generated in `lib/booking`** (time-ordered — avoids the random-v4 B-tree index fragmentation flagged in Database Schema Design), so PK columns carry **no** `gen_random_uuid()` default and the app always supplies the id. One exception: a game created with an `Idempotency-Key` header takes that UUID as its id (§6).
 
 ## 4. Indexing strategy
 
@@ -226,6 +230,8 @@ Primary keys are auto-indexed; FK columns that aren't already index-leading get 
 | participations                | the player **or** the game's organizer               | any client (has `client_profiles`), on an open game | organizer (approve/decline) · player (cancel own) |
 | venues                        | public non-deleted                                   | venue owner                                         | owner                                             |
 | venue_sports                  | public                                               | venue owner                                         | venue owner                                       |
+
+**The organizer holds a participation.** `createGame` writes the game and the organizer's own `approved` participation in one transaction. The organizer therefore takes a spot: capacity and the confirmed count include them. Their row cannot be approved, declined, removed or cancelled.
 
 ### Enable RLS + policies (all 10 tables)
 
@@ -324,34 +330,46 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 
 ### Enforced in the app layer (not RLS)
 
-- **Capacity** — approve only if `approved_count < capacity`, inside a transaction. v1 approvals are organizer-driven and low-contention, so a counted check suffices — **no Redis lock** (see Double-Booking Prevention). The seam to add a `SELECT … FOR UPDATE` / range-exclusion path later lives in `lib/booking`.
-- **Status state machine** — `requested → approved|declined` (organizer); `requested|approved → cancelled` (player/organizer). RLS grants coarse row access; transition validity is server-authoritative in code.
+- **Capacity** — a request and an approval both need `approved_count < capacity`. `lib/booking` locks the game row (`SELECT … FOR UPDATE`) before it counts, so two approvals cannot both take the last spot. **No Redis lock** (see Double-Booking Prevention).
+- **Status state machine** — `requested → approved|declined` (organizer); `requested|approved → cancelled` by the player (`cancelled_by = 'player'`); `approved → cancelled` by the organizer (remove, `cancelled_by = 'organizer'`). A player who cancelled can request again (`cancelled → requested`); a declined or removed player cannot. Nothing changes once the game has started or is cancelled. RLS grants coarse row access; transition validity is server-authoritative in code.
 
 ## 6. API surface & versioning
 
 **Style:** app-owned REST route handlers (`app/api/v1/...`) → `lib/booking` → Drizzle. Supabase PostgREST is **not** exposed directly (keeps the DB seam swappable). JSON/HTTPS; Supabase JWT (SSR cookie / Bearer).
 
-**Versioning:** **URI versioning (`/api/v1`).** Whole-surface version; additive changes stay in v1, breaking changes → v2 with a `Sunset` deprecation window. Contract generated as **OpenAPI from Zod** (one source for validation + typed client).
+**Versioning:** **URI versioning (`/api/v1`).** Whole-surface version; additive changes stay in v1, breaking changes → v2 with a `Sunset` deprecation window. Contract generated as **OpenAPI from Zod** (one source for validation + typed client). OpenAPI generation is not built yet.
 
-| Method + path                                        | Purpose                                                  | Guard              |
-| ---------------------------------------------------- | -------------------------------------------------------- | ------------------ |
-| `GET/PATCH /me`                                      | Profile + capabilities                                   | self               |
-| `POST /me/client-profile` · `POST /me/venue-profile` | Enable a surface                                         | self               |
-| `GET /sports`                                        | Reference list                                           | any                |
-| `GET /games?sport=&from=&cursor=`                    | Browse open upcoming games                               | client             |
-| `POST /games`                                        | Create game                                              | organizer          |
-| `GET /games/:id`                                     | Detail + venue context + spots-remaining + viewer status | client             |
-| `PATCH /games/:id`                                   | Edit / cancel                                            | owning organizer   |
-| `GET /games/:id/participations`                      | Requests for a game                                      | owning organizer   |
-| `POST /games/:id/participations`                     | Request a spot (idempotent → 409 on dup)                 | player             |
-| `PATCH /participations/:id`                          | `{action: approve\|decline\|cancel}`                     | organizer / player |
-| `GET /me/games` · `GET /me/participations`           | Dashboards                                               | self               |
-| `GET /venues?sport=&cursor=` · `GET /venues/:id`     | Browse / read venue context                              | any auth           |
-| `POST /venues` · `PATCH /venues/:id`                 | Create / edit listing (`supported_sports[]` inline)      | venue owner        |
-| `GET /me/venues`                                     | Venue-owner dashboard                                    | self               |
-| `GET /games/by-token/:shareToken`                    | Resolve invite link                                      | seam               |
+| Method + path                                        | Purpose                                                  | Guard              | Status                                        |
+| ---------------------------------------------------- | -------------------------------------------------------- | ------------------ | --------------------------------------------- |
+| `GET/PATCH /me`                                      | Profile + capabilities                                   | self               | not built                                     |
+| `POST /me/client-profile` · `POST /me/venue-profile` | Enable a surface                                         | self               | not built                                     |
+| `GET /sports`                                        | Reference list                                           | any                | not built                                     |
+| `GET /games?sport=&from=&cursor=`                    | Browse open upcoming games                               | client             | shipped, without `from`; 20 per page          |
+| `POST /games`                                        | Create game                                              | organizer          | shipped                                       |
+| `GET /games/:id`                                     | Detail + venue context + spots-remaining + viewer status | client             | shipped, without venue context                |
+| `PATCH /games/:id`                                   | Edit / cancel                                            | owning organizer   | shipped: `{action: cancel}` only, no edit     |
+| `GET /games/:id/participations`                      | Requests for a game                                      | owning organizer   | shipped                                       |
+| `POST /games/:id/participations`                     | Request a spot (idempotent → 409 on dup)                 | player             | shipped                                       |
+| `PATCH /participations/:id`                          | `{action: approve\|decline\|remove\|cancel}`             | organizer / player | shipped                                       |
+| `GET /me/games` · `GET /me/participations`           | Dashboards                                               | self               | `/me/games` shipped; `/me/participations` not |
+| `PUT /me/sport-skills/:sport`                        | Save own level for a sport                               | self               | shipped                                       |
+| `GET /venues?sport=&cursor=` · `GET /venues/:id`     | Browse / read venue context                              | any auth           | not built                                     |
+| `POST /venues` · `PATCH /venues/:id`                 | Create / edit listing (`supported_sports[]` inline)      | venue owner        | not built                                     |
+| `GET /me/venues`                                     | Venue-owner dashboard                                    | self               | not built                                     |
+| `GET /games/by-token/:shareToken`                    | Resolve invite link                                      | seam               | not built                                     |
 
-**Conventions:** action-based participation PATCH (state machine stays server-side) · error envelope `{error:{code,message,details?}}` with standard HTTP codes (`409` duplicate request, `422` semantic) · cursor/keyset pagination on `(starts_at, id)` · Zod validation at every boundary · optional `Idempotency-Key` header seam on creates · rate-limiting documented as a deferred seam.
+The auth endpoints under `/api/v1/auth` are also live; this table does not list them.
+
+**`GET /me/games`** takes `role=hosting|playing` and `when=upcoming|past`. It returns at most 50 games and has no cursor. `playing` leaves out the viewer's own games.
+
+**`Idempotency-Key` on `POST /games`** (shipped):
+
+- Optional header. It must be a UUID, and it becomes the game's id.
+- A new game answers 201. A replay of the organizer's own key answers 200 with the same id; the body of the replay is not applied.
+- A malformed key, or a key that is another organizer's game id, answers 400 `INVALID_INPUT`.
+- Clients must send a fresh UUID (v7 preferred) per game and reuse it only to retry that game.
+
+**Conventions:** action-based participation PATCH (state machine stays server-side) · error envelope `{error:{code,message,details?}}` with standard HTTP codes (`409` duplicate request, `422` semantic) · cursor/keyset pagination on `(starts_at, id)` · Zod validation at every boundary · optional `Idempotency-Key` header on creates (shipped for `POST /games`) · rate-limiting documented as a deferred seam.
 
 ## 7. Security — defense in depth
 
@@ -372,7 +390,7 @@ Outside-in; infra layers reuse the foundation plan, data layers come from this d
 
 **Open / deferred (with seams):**
 
-- Mandatory-vs-optional field rules for game creation & venue listings (PRD open questions) — validation, not structure.
+- Mandatory-vs-optional field rules for venue listings (PRD open question) — validation, not structure. For games the founder answered on 2026-10-02: sport, title, start and capacity are required, the rest optional. The vault sync is still owed.
 - The invite/share **artifact** (token mechanism reserved via `games.share_token`; the artifact itself undefined).
 - Cross-surface account behavior (one identity holding both a client and venue profile) — structurally supported, UX deferred.
 - Capacity counter optimization (maintained count vs. live `count(*)`) — only if profiling demands it.

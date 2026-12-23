@@ -75,14 +75,16 @@ All endpoints require a session (cookie or Bearer). Mutations run the CSRF gate 
 | Method and path | Who | Input | Success |
 |---|---|---|---|
 | `GET /games` | signed in | query `sport?`, `cursor?` | 200 `{ items: GameSummary[], nextCursor: string \| null }` |
-| `POST /games` | signed in | `CreateGameBody` | 201 `{ game: { id } }` |
+| `POST /games` | signed in | `CreateGameBody`, optional header `Idempotency-Key` | 201 `{ game: { id } }`; 200 with the same body for a replay |
 | `GET /games/:id` | signed in | | 200 `{ game: GameDetail }` |
 | `PATCH /games/:id` | organizer | `{ action: "cancel" }` | 200 `{ game: { id, status: "cancelled" } }` |
 | `GET /games/:id/participations` | organizer | | 200 `{ requests: RequestRow[] }` |
 | `POST /games/:id/participations` | signed in, not the organizer | `{}` | 201 `{ participation: { id, status: "requested" } }` |
 | `PATCH /participations/:id` | organizer (`approve`, `decline`, `remove`) or the player (`cancel`) | `{ action }` | 200 `{ participation: { id, status, cancelledBy } }` |
-| `GET /me/games` | signed in | query `role` = `hosting` or `playing`, `when` = `upcoming` or `past` | 200 `{ items: GameSummary[] }` |
+| `GET /me/games` | signed in | query `role` = `hosting` or `playing`, `when` = `upcoming` or `past` | 200 `{ items: GameSummary[] }`, at most 50, no cursor |
 | `PUT /me/sport-skills/:sport` | signed in | `{ level }` | 200 `{ skill: { sport, level } }` |
+
+**`Idempotency-Key`:** optional on `POST /games`. It must be a UUID and becomes the game's id. A replay of the organizer's own key answers 200; the body of the replay is not applied. A malformed key, or another organizer's key, answers 400 INVALID_INPUT. Clients must send a fresh UUID (v7 preferred) per game and reuse it only to retry that game.
 
 **Types:**
 
@@ -149,6 +151,8 @@ type CreateGameBody = {
 
 `requestSpot`, `actOnParticipation` and `cancelGame` run in one transaction that first locks the game row (`SELECT ... FOR UPDATE`), then counts approved rows and applies the guards. Two approvals racing for the last spot serialize on that lock; the second gets GAME_FULL. `uq_participation` backstops a double tap; a unique violation maps to ALREADY_REQUESTED.
 
+`createGame` is idempotent when the caller sends an `Idempotency-Key`: the key is the game's primary key, so a retry, or a concurrent double submit, finds the first game and creates nothing. The web form makes one key per mounted form and reuses it on every retry. Without the header, each call creates a game.
+
 ## 8. Time
 
 Store `timestamptz` (UTC). The API takes and returns ISO 8601 strings. The web form joins its date and time inputs as Baku local time with a fixed `+04:00` offset (Azerbaijan has had no DST since 2016). Display uses `Intl.DateTimeFormat` with `timeZone: "Asia/Baku"`, `en-GB`: short day "Tue 2 Jun", long day "Tuesday, 2 June", time "19:30", range "19:30 to 21:00".
@@ -157,7 +161,7 @@ Store `timestamptz` (UTC). The API takes and returns ISO 8601 strings. The web f
 
 | Screen | Route | Artboards | Reads (server) | Writes (browser client) |
 |---|---|---|---|---|
-| Home | `/app` | 11, 12 | `listMyGames` (hosting and playing, upcoming), `listOpenGames` (first 2) | none |
+| Home | `/app` | 11, 12 | `listMyGames` (hosting and playing, upcoming, first 2; Playing lists only requested and approved), `listOpenGames` (first 2) | none |
 | Games | `/app/games?sport=` | 13 | `listOpenGames` | none |
 | Create game | `/app/games/new` | 33 to 38 | none | `createGame` |
 | Game detail | `/app/games/[id]` | 14, 20 to 27, 45 to 48 | `getGameDetail` | `requestSpot`, `setSportSkill`, `act` (cancel), `cancelGame` |
@@ -174,4 +178,4 @@ Pages are server components that call `lib/booking` read functions with the sess
 
 ## 11. Vault sync owed
 
-Record in the brainstorm vault, then re-sync `docs/context/`: D8 (required fields), D9 (organizer takes a spot), D4 and D5 (removal is final), D10 (skippable level prompt, no note on requests).
+Record in the brainstorm vault, then re-sync `docs/context/`: D8 (required fields), D9 (organizer takes a spot), D4 and D5 (removal is final), D10 (skippable level prompt, no note on requests). Also decided during the build: `Idempotency-Key` semantics on create (§5); Playing on Home lists only requested and approved (§9).

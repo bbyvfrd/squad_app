@@ -39,7 +39,7 @@ Identity uses **split profiles** (one auth account → a base `profiles` row + o
 | **City**          | `cities`                                                 | id, key (e.g. 'baku'), name; lookup table seeded with major Azerbaijani cities                                                                                                                                                                                                                           |
 | **Venue**         | `venues` (+ `venue_sports`)                              | id, owner_id, name, supported sports (via `venue_sports`), address, contact_info, description                                                                                                                                                                                                            |
 | **Game**          | `games`                                                  | id, organizer_id, optional venue_id, sport_id (→ `sports` lookup), title, starts_at, `ends_at` (nullable, CHECK > starts_at), `skill_level` (nullable = all levels), `city_id`, capacity, location_text, notes, status, share_token                                                                      |
-| **Participation** | `participations`                                         | id, game_id, player_id, status (`requested`\|`approved`\|`declined`\|`cancelled`); `UNIQUE(game_id, player_id)`                                                                                                                                                                                          |
+| **Participation** | `participations`                                         | id, game_id, player_id, status (`requested`\|`approved`\|`declined`\|`cancelled`), cancelled_by (`player`\|`organizer`, set only when cancelled); `UNIQUE(game_id, player_id)`                                                                                                                           |
 
 ## Tech stack
 
@@ -89,7 +89,7 @@ Dockerfile
 
 ## Conventions
 
-- **Domain hot path in one module.** All create-game / request / approve / cancel write logic goes through `lib/booking/`. This localizes a future concurrency upgrade (e.g., a lock + `SELECT … FOR UPDATE`) if real contended slot-booking ever enters scope.
+- **Domain hot path in one module.** All create-game / request / approve / cancel write logic goes through `lib/booking/`. Request, decision and cancel transactions lock the game row first (`SELECT … FOR UPDATE`).
 - **Idempotent writes.** Enforce idempotency on core-loop mutations with DB unique constraints — e.g. unique `(game_id, player_id)` participation. A player can request a spot only once; double-taps must not create duplicates.
 - **Status is the single source of participation truth.** Player and organizer views render the same `requested/approved/declined/cancelled` model.
 - **Skill levels are advisory — the organizer decides.** `games.skill_level` and `client_sport_skills` drive the organizer's "below required" indicator and discovery filtering only. Nothing in the DB or RLS gates a join request based on skill; the `lib/booking` layer may prompt for a level but never blocks the insert.
@@ -99,19 +99,22 @@ Dockerfile
 - **Design-system upgrades are a file swap.** `src/styles/squad/` is generated — never hand-edit. To upgrade: re-run `pnpm sync:design` (and `--icons` if the inventory changed), read `docs/context/design/CHANGELOG.md`, run the theme E2E. Version pin: `src/styles/squad/VERSION`.
 - **New icon = two steps.** Add the ligature name to `src/styles/squad/icon-inventory.txt` AND `src/lib/ui/icon-names.ts` (parity-tested), then `pnpm sync:design --icons`.
 - **Auth/first-run screens live in `app/(auth)/`** (light-only Direction B), composed from `src/components/auth/` on the SQUAD tokens. Plan 08 wired the email/password path to Supabase (see the auth-backend bullet below); phone OTP / OAuth remain inert UI seams. Adding an auth icon follows the same two-step icon workflow (add to inventory + `ICON_NAMES`, then `pnpm sync:design --icons`). Auth routes: `/boot /welcome /signup /verify /intent /signin`.
-- **Auth backend is wired (Plan 08).** Email+password only for the demo; phone OTP / OAuth / password-reset are reserved seams (inert UI). `@supabase/ssr` is imported in **exactly three** files — `src/lib/auth/{server-client,update-session,session}.ts` — each starting `import "server-only"`; **the browser never imports `@supabase/*`** (screens call `src/lib/auth/client.ts` → `/api/v1/auth/*`). One resolver `getCurrentUser(req?)` reads either an httpOnly cookie (web) or an `Authorization: Bearer` (native seam, verified locally via JWKS). Endpoints: `POST /api/v1/auth/{signup,signin,signout}` + `GET /api/v1/auth/session`; **no token is ever returned in a response body** (web = cookies only), **no `/refresh`**. Every cookie-auth POST runs `assertBrowserMutation` (fail-closed Origin/Referer + `x-squad-csrf` header), gated in CI by `check:csrf`; the `check:auth-logging` gate forbids `console.*` of a caught error/req/body under `api/v1/auth`. Route guarding lives in `src/proxy.ts` (Next 16 middleware→proxy rename); pages are cookie-only, but an `/api/` request with a Bearer and **no** `sb-*-auth-token` cookie passes the proxy unverified, so every guarded `/api` handler's first statement must be `await requireUser(req)` (gated in CI by `check:require-user`). **RLS is inert over the Drizzle owner connection** — app-layer ownership checks (`requireUser` + per-query filters) are the only enforcement on `/api/v1`; see `docs/context/db-schema-and-backend-design.md` §5 + `rls.integration.test.ts`. Migration 0005 made `handle_new_user` idempotent. Email confirmations are **OFF for the demo** (must be re-enabled before public launch). Lazy client-surface bootstrap (`ensureClientProfile`) fires once in the `/app` layout guard, never from a GET.
+- **Auth backend is wired (Plan 08).** Email+password only for the demo; phone OTP / OAuth / password-reset are reserved seams (inert UI). `@supabase/ssr` is imported in **exactly three** files — `src/lib/auth/{server-client,update-session,session}.ts` — each starting `import "server-only"`; **the browser never imports `@supabase/*`** (screens call `src/lib/auth/client.ts` → `/api/v1/auth/*`). One resolver `getCurrentUser(req?)` reads either an httpOnly cookie (web) or an `Authorization: Bearer` (native seam, verified locally via JWKS). Endpoints: `POST /api/v1/auth/{signup,signin,signout}` + `GET /api/v1/auth/session`; **no token is ever returned in a response body** (web = cookies only), **no `/refresh`**. Every cookie-auth POST runs `assertBrowserMutation` (fail-closed Origin/Referer + `x-squad-csrf` header), gated in CI by `check:csrf`; the `check:auth-logging` gate forbids `console.*` of a caught error/req/body under `api/v1/auth`. Route guarding lives in `src/proxy.ts` (Next 16 middleware→proxy rename); pages are cookie-only, but an `/api/` request with a Bearer and **no** `sb-*-auth-token` cookie passes the proxy unverified, so every guarded `/api` handler's first statement must be `await requireUser(req)` (gated in CI by `check:require-user`). **RLS is inert over the Drizzle owner connection** — app-layer ownership checks (`requireUser` + per-query filters) are the only enforcement on `/api/v1`; see `docs/context/db-schema-and-backend-design.md` §5 + `rls.integration.test.ts`. Migration 0005 made `handle_new_user` idempotent. Email confirmations are **OFF for the demo** (must be re-enabled before public launch). Lazy client-surface bootstrap (`ensureClientProfile`) fires in the `/app` layout guard and in the core loop writes (create game, request spot, set level), never from a GET API handler.
+- **Core loop is wired (Plan 09).** Domain logic lives in `src/lib/booking/`; pages call its reads, and writes go through `/api/v1` (`games`, `games/[id]`, `games/[id]/participations`, `participations/[id]`, `me/games`, `me/sport-skills/[sport]`). Every mutation runs `assertBrowserMutation`. `POST /api/v1/games` takes an optional `Idempotency-Key` (a fresh UUID per game). The browser writes only through `bookingClient` (`src/lib/booking/client.ts`); `attemptWrite` asks for `router.refresh()` only when the server answered, and the create form never refreshes, so input survives offline. Components are in `src/components/booking/`, styles in `src/app/(client)/core-loop.css`. Design: `docs/superpowers/specs/2026-10-05-core-loop-design.md`.
 
 ## Commands
 
-> Target scripts — confirm against `package.json` once the skeleton (plan `docs/plans/01-app-skeleton.md`) lands.
+> Scripts from `package.json`. Integration and migration commands need the local Supabase stack running.
 
 ```bash
-npm run dev          # local dev server
-npm run lint         # ESLint + Prettier
-npm run typecheck    # tsc --noEmit
-npm test             # Vitest (unit/integration on ephemeral Postgres)
-npm run test:e2e     # Playwright core-loop smoke
-npm run db:migrate   # apply SQL migrations
+pnpm dev               # local dev server
+pnpm lint              # ESLint
+pnpm format:check      # Prettier
+pnpm typecheck         # tsc --noEmit
+pnpm test              # Vitest unit tests
+pnpm dotenv -e .env.local -- pnpm test:integration   # Vitest on the local Postgres
+pnpm test:e2e          # Playwright (needs a build: it runs `pnpm start`)
+pnpm dotenv -e .env.local -- pnpm exec drizzle-kit migrate   # apply SQL migrations
 ```
 
 ## CI/CD
@@ -165,5 +168,5 @@ Flag these to the user instead of choosing for them (they need a vault brainstor
 
 1. Should venue-owner accounts be fully separate from client accounts, or can one identity reach both surfaces later?
 2. What exact invite/share artifact do organizers get in v1? (reserve an entry point; don't define it)
-3. Which game-creation fields are mandatory vs optional?
+3. Which game-creation fields are mandatory vs optional? **Answered** by the founder on 2026-10-02: sport, title, start and capacity are required, the rest optional. The vault sync is still owed.
 4. Which venue-listing fields are mandatory vs optional?
