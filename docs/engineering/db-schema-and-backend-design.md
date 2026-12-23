@@ -224,6 +224,8 @@ Driven by the real query patterns, not speculative:
 | `venue_sports(sport_id)`                                                | "Venues supporting sport X"                                 |
 | `client_sport_skills(sport_id)`                                         | "All players with a level for sport X"                      |
 
+The filters added in Plan 11 needed no new index. The numbers are in the [discovery spec](specs/2026-12-23-discovery-and-profile-design.md), under Schema.
+
 Primary keys are auto-indexed; FK columns that aren't already index-leading get their own index above.
 
 ## 5. Authorization & RLS (defense in depth)
@@ -362,7 +364,8 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `POST /me/venue-profile`                             | Venue setup: the account becomes a venue                 | undecided or venue | shipped                                       |
 | `GET /cities`                                        | Reference list                                           | any auth           | shipped                                       |
 | `GET /sports`                                        | Reference list                                           | any                | not built                                     |
-| `GET /games?sport=&venue=&from=&cursor=`             | Browse open upcoming games                               | any auth           | shipped, without `from`; 20 per page          |
+| `GET /games`                                         | Browse, filter and search open upcoming games            | any auth           | shipped; filters below                        |
+| `GET /games/counts`                                  | How many games the same filters leave, in all and by day | any auth           | shipped                                       |
 | `POST /games`                                        | Create game                                              | organizer          | shipped                                       |
 | `GET /games/:id`                                     | Detail + venue context + spots-remaining + viewer status | client             | shipped                                       |
 | `PATCH /games/:id`                                   | Edit / cancel                                            | owning organizer   | shipped: `{action: cancel}` only, no edit     |
@@ -372,9 +375,10 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `GET /me/games` · `GET /me/participations`           | Dashboards                                               | self               | `/me/games` shipped; `/me/participations` not |
 | `GET /me/profile`                                    | Own name, email, city, levels and stats                  | self, not a venue  | shipped                                       |
 | `PATCH /me/profile`                                  | Change own name, city or both; an empty city clears it   | self, not a venue  | shipped                                       |
-| `GET /me/starting-city` | City a typed place starts with: the profile's, or the last created game's | self | shipped |
+| `GET /me/starting-city`                              | City a typed place starts with, see below                | self               | shipped                                       |
 | `PUT /me/sport-skills/:sport`                        | Save own level for a sport                               | self               | shipped                                       |
-| `GET /venues?sport=&city=&q=&cursor=`                | Browse and search live venues                            | any auth           | shipped; 20 per page                          |
+| `GET /venues`                                        | Browse, filter, search and sort live venues              | any auth           | shipped; filters below                        |
+| `GET /venues/count`                                  | How many venues the same filters leave                   | any auth           | shipped                                       |
 | `GET /venues/:id`                                    | One live venue                                           | any auth           | shipped                                       |
 | `POST /venues`                                       | Publish a listing, at most 10 per owner                  | venue              | shipped                                       |
 | `PUT /venues/:id` · `DELETE /venues/:id`             | Replace or remove a listing                              | its owner          | shipped                                       |
@@ -382,6 +386,15 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `GET /games/by-token/:shareToken`                    | Resolve invite link                                      | seam               | not built                                     |
 
 The auth endpoints under `/api/v1/auth` are also live; this table does not list them.
+
+**Filters.** All are optional and combine with "and". A malformed value is `INVALID_INPUT`. The [discovery spec](specs/2026-12-23-discovery-and-profile-design.md) has the rules.
+
+- `GET /games` and `GET /games/counts`: `sport`, `venue` (id), `city` (key), `day` (a Baku date, YYYY-MM-DD), `time` (`morning`, `afternoon`, `evening`, `night`), `level`, `spots=1` (has spots left), `q`. `time` and `level` take several values separated by commas, combined with "or".
+- `GET /venues` and `GET /venues/count`: `sport`, `city`, `q`, `unit` (`hour` or `visit`), `maxPrice` (5 to 150 in steps of 5; below 150 it needs `unit`, and 150 means any price), `games=1` (has upcoming games).
+- The two lists also take `limit` (1 to 20, 20 by default) and `cursor`. `GET /venues` takes `sort` (`name` or `price`), and refuses a cursor from the other order.
+- `GET /games/counts` returns `{total, days}`, with `days` holding the next 14 Baku days. `total` follows `day`, and `days` doesn't. `GET /venues/count` returns `{total}`.
+
+**`GET /me/starting-city`** returns `{city}`: the profile's city, or else the city of the organizer's last created game that had one, or null.
 
 **`city` on `POST /games`** is a city key, for a typed place (`locationText`) only. With a `venueId`, without a place, or unknown, it is `INVALID_INPUT`. A returned game has `city`: the listed venue's current one, or the one saved with the game.
 

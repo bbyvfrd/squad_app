@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** done, except the founder's look
+**Status:** done
 
 **Detail:** Spec: Reading games, Screens and access. F3, F5, F7, F8, S1, S2, S3. Stories 11 to 16, 18, 27 to 31. The sheet, its filter button and its count button are built to be shared with Venues in ticket 05.
 

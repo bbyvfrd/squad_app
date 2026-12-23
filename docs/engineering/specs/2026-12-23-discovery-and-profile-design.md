@@ -1,6 +1,6 @@
 # Finding games, search and profile (Plan 11)
 
-**Status:** Approved by the founder on 2026-12-23. Not built yet.
+**Status:** Approved by the founder on 2026-12-23. Built by 2026-12-24 on `feat/discovery-and-profile`, not released yet. Build tickets: [11-discovery-and-profile-tickets](../plans/11-discovery-and-profile-tickets/README.md). Where the build settled something the approved text left open or said otherwise, the text now says what was built, and "Settled while building" lists it.
 **Implements:** "Locked: finding games, search and profile" in [decisions.md](../../product/decisions.md)
 **Builds on:** the [core loop spec](2026-10-05-core-loop-design.md) and the [venues spec](2026-12-23-venues-design.md). It replaces D2 (sport is the only filter), D11 (tabs) and the sorting part of V8 (A to Z only).
 **Screens:** not drawn. There is no prototype, by the founder's choice.
@@ -164,6 +164,22 @@ The grilling didn't cover these. They follow from the decisions above. The found
 | S10 | A level can be changed but not removed | A level never blocks anyone, so nothing depends on removing it |
 | S11 | "Past games" opens My games on Playing, Past | Hosting is one tap away on the same screen |
 
+### Settled while building
+
+| # | What was built | Why |
+| --- | --- | --- |
+| B1 | "Show more" on Search reads the group again, five longer, and the address holds how many are shown. It stops at 50 and asks for a narrower search. The approved text had it follow the list's cursor | Back can then bring back everything that was on screen |
+| B2 | `GET /me/starting-city` was added to the API | A native app needs the same first city in Create game |
+| B3 | A price unit alone means any price in that unit. It counts as a filter that is on, and hides venues without a price and those priced the other way. The slider is off until a unit is picked | An hour and a visit can't be compared |
+| B4 | Reset in the Venues sheet also returns the order to A to Z | The order is in the sheet |
+| B5 | The sheet's button says "Show games" or "Show venues", without a number, while a count is slow or has failed. With no result it says "Show 0 games" and still works | A failed count shouldn't block the filters |
+| B6 | One unknown value in a list, such as `time=morning,noon`, drops that whole filter on the page | Half a filter would show games nobody asked for |
+| B7 | Search offers a sport from two letters on. When only a sport matches, Create game isn't offered. The city of a typed place isn't searched | One letter fits nearly every sport |
+| B8 | Create game asks for a city once a place is typed, and doesn't ask if the cities can't be read. "Last game" is the last created one, at a listed venue or cancelled ones included | The city must never stop a game from being created |
+| B9 | An account that hasn't chosen a side yet reads as an empty profile. Only a venue account is refused. Changing a profile makes the account a player | Reading must not write |
+| B10 | On Profile, all eight sports are listed, with "Not set" where there is no level. "Most played" is hidden until a first game | A new profile must look normal |
+| B11 | The place of the Venues tab stays empty until it is known whether there are venues | Tabs that move under a finger cause wrong taps |
+
 ### Reading games
 
 - The open games read gains city, day, times of day, levels, spots left and search text. Every one is optional and they combine with "and". Values inside times and levels combine with "or".
@@ -194,7 +210,7 @@ The grilling didn't cover these. They follow from the decisions above. The found
 ### Profile
 
 - One read returns the name, email, city, level per sport and stats. One write changes the name, the city or both. Levels use the write that exists.
-- Only a player account can use them. A venue account gets the existing wrong account type error.
+- A venue account gets the existing wrong account type error.
 - The name uses the sign-up rules. The write must change the name that other people see, which is the display name when there is one.
 - Stats are counted when read. Nothing new is stored.
 - The tabs are Home, Games, Venues and Profile. Venues still appears only while a live venue exists.
@@ -212,24 +228,25 @@ Everything a screen uses is available to a native app through `/api/v1`. All of 
 | `GET /venues` | adds `unit`, `maxPrice`, `games`, `sort`, `limit` |
 | `GET /venues/count` | new. Same filters. Returns `total` |
 | `GET /me/profile` | new. Name, email, city, levels and stats |
-| `PATCH /me/profile` | new. Name, city or both. An empty city clears it |
+| `PATCH /me/profile` | new. Name, city or both. An empty city clears it. Returns the whole profile |
+| `GET /me/starting-city` | new. The city Create game starts with, or null |
 | `PUT /me/sport-skills/:sport` | unchanged |
 
-- `time` and `level` take several values separated by commas. `day` is a Baku date. `sort` is `name` or `price`. `limit` is 1 to 20.
+- `time` and `level` take several values separated by commas. `day` is a Baku date, also one outside the 14 days. `maxPrice` below 150 needs a `unit`. `sort` is `name` or `price`. `limit` is 1 to 20.
 - The API refuses a malformed value as invalid input. Only the pages ignore it.
-- There is no search endpoint. The search screen asks the games and venues lists with the same text and a limit of five, and "Show more" follows each list's own cursor.
+- There is no search endpoint. The search screen asks the games and venues lists with the same text and a limit of five, and "Show more" asks again with a limit five higher. That stays inside the server, which isn't held to the API's limit of 20: an API client gets more with the list's cursor.
 
 ### Schema
 
-No table or column is added: games and profiles already have a city, and levels have their own table. Check the query plans for the new filters on seeded data before adding any index.
+No table or column is added: games and profiles already have a city, and levels have their own table. The query plans were checked with every filter on at once, on 19,000 live venues, 90,000 games (27,000 of them open and upcoming) and 630,000 requests, on a busy laptop. Every query took under 60 ms, except counting all open games with spots left without another filter, at about 180 ms. No index was added.
 
 ### Loading and taps
 
 - Every page on both sides has its own placeholder with the shape of the page, including Home, game page, venue page, Create game, Manage requests, search, Profile and the owner's pages.
-- A placeholder only shows at once if the surrounding layout doesn't wait for data first. Both layouts read the account today, so that has to be checked and dealt with.
+- A placeholder only shows at once if the surrounding layout doesn't wait for data first. So the layouts start the account check without waiting for it, and every page waits for it before it reads anything. Someone who may not see a page gets its placeholder and is then sent away.
 - Changing a filter keeps the same page, so its placeholder doesn't show. The control reacts at once and the old list is marked as updating until the new one arrives.
 - Placeholders stand still when the phone asks for reduced motion.
-- The crooked Gym item is most likely the long label wrapping onto a second line. Reproduce it before fixing it.
+- The crooked Gym item was the long label wrapping onto a second line.
 
 ### Screens and access
 
@@ -278,6 +295,5 @@ The existing core loop and venues journeys must stay green. Staging allows about
 
 ## Further Notes
 
-- This depends on the venues work, which isn't merged yet. The build should start from it.
 - The founder asked for one decision round, then building and testing one part at a time. Good places to cut: Games filters with the city in Create game, Venues filters, Profile, search, then loading and taps. None of them needs a schema change.
 - With no drawn screens, the first look at the new layout is the built one. The top of Games carries the most risk, because the title, city, sports, days and filter button share it. Build it early and show it before the rest.

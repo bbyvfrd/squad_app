@@ -24,7 +24,7 @@
 | V5 | Price is whole manat, per hour or per visit, shown as "From 80 ₼ / hour", hidden when empty | Founder, 2026-12-23 |
 | V6 | Listings go live on save. Preview is optional. No drafts, no review. Up to 10 per owner. Duplicates are cleaned up by hand | Founder, 2026-12-23 |
 | V7 | Venues is the third tab, shown only when at least one live venue exists | Founder, 2026-12-23 |
-| V8 | One list, all cities by default, A to Z; sport and city filters; search by name or address | Founder, 2026-12-23 |
+| V8 | One list, all cities by default, A to Z; sport and city filters; search by name or address. The [discovery spec](2026-12-23-discovery-and-profile-design.md) adds price, upcoming games and a second order, lowest price | Founder, 2026-12-23 |
 | V9 | Location in Create game is a listed venue or typed text, optional, fixed after creation | Founder, 2026-12-23 |
 | V10 | A game shows the venue's current name and address, or the ones saved at creation if the listing is removed | Founder, 2026-12-23 |
 | V11 | The picker and the venue page say that SQUAD doesn't book venues | Founder, 2026-12-23 |

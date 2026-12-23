@@ -2,21 +2,21 @@
 
 Each ticket is one complete slice that can be tried on its own. Build any ticket whose blockers are done. The order comes from here. The rules, the edges to test and the reasons come from the [spec](../../specs/2026-12-23-discovery-and-profile-design.md), and there is no separate plan. F and S numbers point to its decision tables.
 
-The work is on `feat/discovery-and-profile`, which starts from `feat/venues`.
+The work is on `feat/discovery-and-profile`, which starts from `main`.
 
 | Ticket | Blocked by |
 | --- | --- |
 | [01: Games by city and day](01-games-city-day.md) (done) | None |
-| [02: Games filter sheet](02-games-filter-sheet.md) (done, waiting for the founder's look) | 01 |
+| [02: Games filter sheet](02-games-filter-sheet.md) (done) | 01 |
 | [03: Quick taps and placeholders](03-taps-placeholders.md) (done) | None |
 | [04: City for a typed place](04-typed-place-city.md) (done) | 01 |
 | [05: Venues filter sheet and order](05-venues-filter-sheet.md) (done) | 02 |
 | [06: Profile tab](06-profile-tab.md) (done) | None |
 | [07: Change my profile](07-change-profile.md) (done) | 06 |
 | [08: Search from Home](08-search.md) (done) | 01 |
-| [09: Full check and docs](09-release-check.md) | 02, 03, 04, 05, 06, 07, 08 |
+| [09: Full check and docs](09-release-check.md) (done, except asking the founder before a push) | 02, 03, 04, 05, 06, 07, 08 |
 
-The founder looks at the top of Games when 02 is done, before the tickets after it are built.
+The founder saw the top of Games on 2026-12-23, after 02, and agreed to it.
 
 ## For every ticket
 

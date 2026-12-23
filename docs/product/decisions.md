@@ -14,7 +14,7 @@ This is the only home for product decisions. Only the founder locks or reverses 
 - Skill levels are advisory. They never block a request.
 - The "How will you use SQUAD?" screen is optional. It never limits what someone can do.
 - Native iOS and Android come after the web app.
-- Venue owners, mostly businesses, have accounts separate from player accounts. Both use one sign-in system, and each gets its own onboarding and home screen. Linking an owner's player account, or several staff on one venue, can come later. Decided 2026-12-23, not built yet.
+- Venue owners, mostly businesses, have accounts separate from player accounts. Both use one sign-in system, and each gets its own onboarding and home screen. Linking an owner's player account, or several staff on one venue, can come later. Decided and built 2026-12-23.
 
 The rules for creating, requesting, removing and cancelling are D1 to D16 in the [core loop spec](../engineering/specs/2026-10-05-core-loop-design.md). They include the required game fields: sport, title, start and capacity.
 
@@ -37,7 +37,7 @@ Decided by the founder on 2026-12-23. Built the same day, not released yet. The 
 
 ## Locked: finding games, search and profile
 
-Decided by the founder on 2026-12-23. Not built yet. The details are in the [spec](../engineering/specs/2026-12-23-discovery-and-profile-design.md).
+Decided by the founder on 2026-12-23. Built by 2026-12-24, not released yet. The details are in the [spec](../engineering/specs/2026-12-23-discovery-and-profile-design.md).
 
 - Location is by city. There is no distance and no "near you".
 - Games opens on all upcoming games, soonest first, with a slider for the next 14 days. Its filters are sport, city, time of day, skill level and spots left. A chosen level also shows games for all levels.
