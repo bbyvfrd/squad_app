@@ -12,7 +12,7 @@ The work is on `feat/discovery-and-profile`, which starts from `feat/venues`.
 | [04: City for a typed place](04-typed-place-city.md) (done) | 01 |
 | [05: Venues filter sheet and order](05-venues-filter-sheet.md) | 02 |
 | [06: Profile tab](06-profile-tab.md) (done) | None |
-| [07: Change my profile](07-change-profile.md) | 06 |
+| [07: Change my profile](07-change-profile.md) (done) | 06 |
 | [08: Search from Home](08-search.md) | 01 |
 | [09: Full check and docs](09-release-check.md) | 02, 03, 04, 05, 06, 07, 08 |
 

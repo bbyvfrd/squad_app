@@ -192,7 +192,10 @@ test("a declined player is told, and cannot ask again", async ({ browser, baseUR
   });
 });
 
-test("a player can cancel a request and ask again", async ({ browser, baseURL }) => {
+test("a player can cancel a request, set a level on Profile and ask again", async ({
+  browser,
+  baseURL,
+}) => {
   await withUsers(browser, baseURL, 2, async (organizer, player) => {
     const game = await createGame(organizer);
     await requestSpot(player, game.id);
@@ -202,8 +205,18 @@ test("a player can cancel a request and ask again", async ({ browser, baseURL })
     await inDialog(player, "Cancel request").click();
     await expect(status(player, /You cancelled your request\./)).toBeFocused();
 
+    await player.goto("/app/profile");
+    await button(player, /^Football.*Not set/).click();
+    await player.getByRole("dialog").getByText("Amateur", { exact: true }).click();
+    await inDialog(player, "Save").click();
+    await expect(button(player, /^Football.*Amateur/)).toBeVisible();
+    await player.reload();
+    await expect(button(player, /^Football.*Amateur/)).toBeVisible();
+
+    // so the request doesn't ask for it
+    await player.goto(game.url);
     await button(player, "Request spot").click();
-    await button(player, "Skip for now").click();
+    await expect(player.getByRole("dialog")).toContainText("Your level: Amateur");
     await button(player, "Send request").click();
     await expect(status(player, /Waiting for/)).toBeFocused();
     await expect(status(player, /Pending/)).toBeVisible();
@@ -271,10 +284,7 @@ test("a cancelled game says so to its players", async ({ browser, baseURL }) => 
   });
 });
 
-test("Back after Create game shows Home with the game under Hosting", async ({
-  browser,
-  baseURL,
-}) => {
+test("Home shows a new game and a new name without a reload", async ({ browser, baseURL }) => {
   await withUsers(browser, baseURL, 1, async (page) => {
     const title = `Back home ${Date.now()}`;
     await page.goto("/app");
@@ -290,6 +300,52 @@ test("Back after Create game shows Home with the game under Hosting", async ({
     await expect(page).toHaveURL(/\/app$/);
     await expect(page.getByRole("heading", { name: "Hosting" })).toBeVisible();
     await expect(page.getByRole("link", { name: title }).first()).toBeVisible();
+
+    // A new name, which the network loses twice on the way.
+    const alert = page.getByRole("dialog").getByRole("alert");
+    const kept = async () => {
+      await expect(alert).toContainText("could not confirm");
+      await expect(page.getByLabel("Name")).toHaveValue("Nigar Quliyeva");
+      await expect(page.getByLabel("City")).toHaveValue("ganja");
+    };
+    await expect(page.getByRole("heading", { name: "Hi, E2E" })).toBeVisible();
+    await page.getByRole("link", { name: "Profile" }).click();
+    await button(page, "Edit your details").click();
+    await page.getByLabel("Name").fill("Nigar Quliyeva");
+    await page.getByLabel("City").selectOption("Ganja");
+    await page.context().setOffline(true);
+    await inDialog(page, "Save").click();
+    await kept();
+    await page.context().setOffline(false);
+    await page.route(
+      "**/api/v1/me/profile",
+      async (route) => {
+        await route.fetch(); // saved, but the browser never hears it
+        await route.abort("connectionreset");
+      },
+      { times: 1 },
+    );
+    await inDialog(page, "Save").click();
+    await expect(inDialog(page, "Save")).toBeEnabled();
+    await kept();
+    await inDialog(page, "Save").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByText("Nigar Quliyeva")).toBeVisible();
+    await expect(page.getByText("Ganja")).toBeVisible();
+
+    await page.goBack(); // to the Home the browser already had
+    await expect(page.getByRole("heading", { name: "Hi, Nigar" })).toBeVisible();
+    await page.getByRole("link", { name: title }).first().click();
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(page.getByText("Nigar Quliyeva").first()).toBeVisible();
+    await expect(page.getByText("E2E Tester")).toHaveCount(0);
+
+    // and the city can be taken away again
+    await page.goto("/app/profile");
+    await button(page, "Edit your details").click();
+    await page.getByLabel("City").selectOption("Not set");
+    await inDialog(page, "Save").click();
+    await expect(page.getByText("City not set")).toBeVisible();
   });
 });
 
@@ -342,6 +398,9 @@ test("no core loop screen scrolls sideways at 390px with long words", async ({
 
       await fits(player, "/app", listed(player));
       await fits(player, "/app/profile", button(player, "Sign out"));
+      await button(player, "Edit your details").click();
+      await expect(inDialog(player, "Save")).toBeVisible();
+      expect.soft(await overflowing(player), "details sheet").toEqual([]);
 
       await fits(player, fresh.url, button(player, "Request spot"));
       await button(player, "Request spot").click();
@@ -356,7 +415,7 @@ test("no core loop screen scrolls sideways at 390px with long words", async ({
 });
 
 test("every core loop screen passes axe in light and dark", async ({ browser, baseURL }) => {
-  test.slow(); // thirty audits
+  test.slow(); // thirty four audits
   // a deployment is slower. Either way it ends well before the game below starts, and
   // the cleanup cancels that game, so a retry never meets it
   if (process.env.PLAYWRIGHT_BASE_URL) test.setTimeout(240_000);
@@ -378,6 +437,15 @@ test("every core loop screen passes axe in light and dark", async ({ browser, ba
       await expect(player.getByRole("heading", { name: "Your levels" })).toBeVisible();
       await expect(button(player, "Sign out")).toBeVisible();
       await expectAccessible(player, `${theme} /app/profile`);
+      await button(player, "Edit your details").click();
+      await player.getByLabel("Name").fill("");
+      await inDialog(player, "Save").click();
+      await expect(player.getByText("Enter your name")).toBeVisible();
+      await expectAccessible(player, `${theme} details sheet`);
+      await inDialog(player, "Close").click();
+      await button(player, /^Padel/).click();
+      await expect(inDialog(player, "Save")).toBeVisible();
+      await expectAccessible(player, `${theme} level sheet on Profile`);
     }
 
     // the player's request is pending. It starts in minutes, so it is among the two
