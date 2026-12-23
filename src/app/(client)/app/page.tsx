@@ -20,10 +20,15 @@ export default async function Home() {
   const [name, hosting, playing, open] = await Promise.all([
     getDisplayName(user.id),
     listMyGames(user.id, { role: "hosting", when: "upcoming", limit: 2 }),
-    listMyGames(user.id, { role: "playing", when: "upcoming", limit: 2 }),
+    listMyGames(user.id, { role: "playing", when: "upcoming", activeOnly: true, limit: 2 }),
     listOpenGames(user.id, { limit: 2 }),
   ]);
-  const newUser = hosting.length === 0 && playing.length === 0;
+  // Games the player left or was declined from take no row, but keep the section, so
+  // that "See all" still reaches them.
+  const inactiveOnly =
+    playing.length === 0 &&
+    (await listMyGames(user.id, { role: "playing", when: "upcoming", limit: 1 })).length > 0;
+  const newUser = hosting.length === 0 && playing.length === 0 && !inactiveOnly;
 
   return (
     <div className="v1-scroll">
@@ -63,7 +68,14 @@ export default async function Home() {
             <CreateGameLink />
           </div>
           <Rows title="Hosting" href="/app/my-games?role=hosting" games={hosting} />
-          <Rows title="Playing" href="/app/my-games?role=playing" games={playing} />
+          {inactiveOnly ? (
+            <>
+              <SectionHead title="Playing" href="/app/my-games?role=playing" />
+              <p className="v1-row-sub">No pending or confirmed spots.</p>
+            </>
+          ) : (
+            <Rows title="Playing" href="/app/my-games?role=playing" games={playing} />
+          )}
         </>
       )}
 

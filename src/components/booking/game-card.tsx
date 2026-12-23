@@ -15,6 +15,7 @@ import { PARTICIPATION_BADGE } from "@/lib/ui/mappings";
 // Port of GameCard (design-handoff/core-loop/v1-shared.jsx): the Games list, Home's
 // open games and My games. The whole card is one link, so nothing inside it may be
 // interactive. A past game offers nothing to act on: no "Open", spots left or pending.
+// A player's status is not shown beside "Cancelled" (as in GameRow).
 export function GameCard({
   game,
   past,
@@ -24,7 +25,11 @@ export function GameCard({
   past?: boolean;
   requests?: boolean;
 }) {
-  const badge = viewerBadge(game.viewer);
+  const viewer = viewerBadge(game.viewer);
+  const hidden =
+    (game.viewer.role === "player" && game.status === "cancelled") ||
+    (past && viewer === "pending"); // never answered
+  const badge = hidden ? null : viewer;
   const actionable = !past && game.status !== "cancelled";
   const pending = actionable ? (game.pendingCount ?? 0) : 0;
   return (

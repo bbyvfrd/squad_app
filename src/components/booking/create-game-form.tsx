@@ -103,6 +103,9 @@ export function CreateGameForm() {
   // One per mounted form, made on the first submit and reused by every retry: if the
   // server saved the game and the answer got lost, the retry returns that game.
   const idempotencyKey = useRef<string | null>(null);
+  // Sticks once an attempt may have saved the game: a later refusal (signed out, say)
+  // answers for that retry only.
+  const uncertain = useRef(false);
   const endInput = useRef<HTMLInputElement>(null);
 
   // After the render that shows the error, with the form enabled again.
@@ -160,10 +163,9 @@ export function CreateGameForm() {
       const code = answered ? err.code : null;
       if (code === "START_IN_PAST") return showErrors({ start: bookingErrorMessage(err) });
       if (code === "END_BEFORE_START") return showErrors({ end: bookingErrorMessage(err) });
-      if (!answered || err.status >= 500) setBanner(UNCONFIRMED);
-      else if (code === "INVALID_INPUT") {
-        setBanner({ ...NOT_SAVED, title: bookingErrorMessage(err) });
-      } else setBanner(NOT_SAVED);
+      uncertain.current ||= !answered || err.status >= 500;
+      const base = uncertain.current ? UNCONFIRMED : NOT_SAVED;
+      setBanner(code === "INVALID_INPUT" ? { ...base, title: bookingErrorMessage(err) } : base);
       setFocus({ id: "create-game-banner" });
     }
   }

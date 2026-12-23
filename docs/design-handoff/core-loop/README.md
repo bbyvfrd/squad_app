@@ -61,3 +61,5 @@ Out of scope here: `screens-venues.jsx` / `venues.css` (a later plan), and the a
 - My games: a past card has no "Open" badge, no "spots left" and no pending count, so nothing reads as still open to act on ("Full" and "Cancelled" stay). The inactive Upcoming/Past tab uses `--fg-body` (`--fg-caption` fails AA). The Hosting/Playing and Upcoming/Past controls are links.
 - My games, not drawn: the past empty states say "No past games" with "Games you hosted (or requested) move here once they start.", with no button. The read has no cursor, so a longer list says "Showing the first (or latest) 50 games.".
 - Past cards are not dimmed as a whole (the design's 72% opacity takes their text under AA): the card fill goes, the title takes `--fg-body`, and only the sport chip and spots bar dim.
+- Home, Playing lists only pending and confirmed spots (as drawn). Not drawn: when every upcoming game was left or declined, the section keeps its "See all" with "No pending or confirmed spots." and no rows.
+- A game card shows a player no status beside "Cancelled", and a past card drops "Pending" for a request never answered.

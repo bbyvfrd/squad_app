@@ -195,7 +195,12 @@ export async function listOpenGames(
 
 export async function listMyGames(
   viewerId: string,
-  q: { role: "hosting" | "playing"; when: "upcoming" | "past"; limit?: number },
+  q: {
+    role: "hosting" | "playing";
+    when: "upcoming" | "past";
+    limit?: number;
+    activeOnly?: boolean; // playing: only requested and approved, not left or declined
+  },
   now: Date = new Date(),
 ): Promise<GameSummary[]> {
   const timing = q.when === "upcoming" ? gt(games.startsAt, now) : lte(games.startsAt, now);
@@ -209,7 +214,14 @@ export async function listMyGames(
             db
               .select({ id: participations.gameId })
               .from(participations)
-              .where(eq(participations.playerId, viewerId)),
+              .where(
+                and(
+                  eq(participations.playerId, viewerId),
+                  q.activeOnly
+                    ? inArray(participations.status, ["requested", "approved"])
+                    : undefined,
+                ),
+              ),
           ),
         );
   const order =
