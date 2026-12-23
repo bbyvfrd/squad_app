@@ -41,6 +41,13 @@ test("organizer creates, player requests, organizer approves, player is confirme
   await player.page.reload();
   await expectStatus(player.page, /confirmed/i);
 
+  // Both find it again under My games.
+  const listed = { name: new RegExp(title) };
+  await player.page.goto("/app/my-games?role=playing");
+  await expect(player.page.getByRole("link", listed)).toContainText("Confirmed");
+  await organizer.page.goto("/app/my-games?role=hosting");
+  await expect(organizer.page.getByRole("link", listed)).toContainText("Hosting");
+
   await organizer.context.close();
   await player.context.close();
 });

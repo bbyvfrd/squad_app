@@ -215,6 +215,36 @@ describe("listMyGames", () => {
   });
 });
 
+describe("listMyGames past and playing", () => {
+  it("splits upcoming from past at the start instant, past newest first", async () => {
+    const org = await createUser("Past Mine");
+    const base = randomSlot();
+    const early = await createGame(org, gameInput({ startsAt: iso(base) }));
+    const late = await createGame(org, gameInput({ startsAt: iso(base + 1000) }));
+    const next = await createGame(org, gameInput({ startsAt: iso(base + 1001) }));
+    const ids = async (when: "upcoming" | "past", now: number) =>
+      (await listMyGames(org, { role: "hosting", when }, new Date(now))).map((g) => g.id);
+
+    // a game starting exactly now has started
+    expect(await ids("past", base + 1000)).toEqual([late.id, early.id]);
+    expect(await ids("upcoming", base + 1000)).toEqual([next.id]);
+  });
+
+  it("lists an approved player's game under playing", async () => {
+    const org = await createUser("Approve Host");
+    const player = await createUser("Approve Player");
+    const { id } = await createGame(org, gameInput());
+    await db
+      .insert(participations)
+      .values({ id: newId(), gameId: id, playerId: player, status: "approved" });
+
+    const playing = await listMyGames(player, { role: "playing", when: "upcoming" });
+    expect(playing.find((g) => g.id === id)?.viewer.status).toBe("approved");
+    const hosting = await listMyGames(player, { role: "hosting", when: "upcoming" });
+    expect(hosting.map((g) => g.id)).not.toContain(id);
+  });
+});
+
 describe("getDisplayName", () => {
   it("prefers the display name", async () => {
     const id = await createUser("Leyla Name");
