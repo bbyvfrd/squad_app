@@ -2,6 +2,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   actOn,
+  arrived,
   cleanUp,
   createGame,
   dayInBaku,
@@ -226,6 +227,7 @@ test("a full game takes no more requests", async ({ browser, baseURL }) => {
     // controls, and the unbridged badges stay readable while looking wrong.
     await setTheme(third, "dark");
     await third.reload();
+    await arrived(third);
     await expectColors(button(third, "Request spot"), "--bg-track", "--fg-caption");
     await expectColors(
       third.getByText("Full", { exact: true }).first(),
@@ -234,8 +236,9 @@ test("a full game takes no more requests", async ({ browser, baseURL }) => {
     );
     await setTheme(organizer, "dark");
     await organizer.goto(game.url);
+    await arrived(organizer);
     await expectColors(
-      organizer.getByRole("main").getByText("Hosting", { exact: true }),
+      organizer.getByText("Hosting", { exact: true }),
       "--fg-primary",
       "--bg-page",
     );
@@ -417,6 +420,7 @@ test("every core loop screen passes axe in light and dark", async ({ browser, ba
       const audit = async (page: Page, path: string, ready: Locator, name = path) => {
         await page.goto(path);
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+        await arrived(page);
         await expect(ready).toBeVisible();
         await expectAccessible(page, `${theme} ${name}`);
       };

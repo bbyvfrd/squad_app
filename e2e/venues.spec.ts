@@ -2,6 +2,7 @@
 import { expect, request, test, type Locator, type Page } from "@playwright/test";
 import {
   api,
+  arrived,
   cleanUp,
   cleanUpLater,
   createGame,
@@ -250,6 +251,7 @@ async function inBothThemes(pages: Page[], walk: (check: Check) => Promise<void>
     for (const page of pages) await setTheme(page, theme);
     await walk(async (page, screen, ready) => {
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await arrived(page);
       await expect(ready).toBeVisible();
       await expectAccessible(page, `${theme} ${screen}`);
       expect.soft(await overflowing(page), `${theme} ${screen}`).toEqual([]);

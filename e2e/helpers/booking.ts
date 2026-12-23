@@ -227,3 +227,10 @@ export async function holdPages(page: Page) {
 
 // The grey shapes of a placeholder.
 export const shapes = (page: Page) => page.locator("main .sq-skeleton");
+
+// The page itself is here, not its placeholder. For a moment on a full load a page can be in
+// the document twice, once hidden (React's streaming): getByText would find both.
+export async function arrived(page: Page) {
+  await expect(shapes(page)).toHaveCount(0);
+  await expect(page.locator('body > div[hidden][id^="S:"] > :not(template)')).toHaveCount(0);
+}
