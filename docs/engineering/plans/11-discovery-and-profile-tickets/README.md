@@ -6,12 +6,12 @@ The work is on `feat/discovery-and-profile`, which starts from `feat/venues`.
 
 | Ticket | Blocked by |
 | --- | --- |
-| [01: Games by city and day](01-games-city-day.md) | None |
+| [01: Games by city and day](01-games-city-day.md) (done) | None |
 | [02: Games filter sheet](02-games-filter-sheet.md) | 01 |
-| [03: Quick taps and placeholders](03-taps-placeholders.md) | None |
+| [03: Quick taps and placeholders](03-taps-placeholders.md) (done) | None |
 | [04: City for a typed place](04-typed-place-city.md) | 01 |
 | [05: Venues filter sheet and order](05-venues-filter-sheet.md) | 02 |
-| [06: Profile tab](06-profile-tab.md) | None |
+| [06: Profile tab](06-profile-tab.md) (done) | None |
 | [07: Change my profile](07-change-profile.md) | 06 |
 | [08: Search from Home](08-search.md) | 01 |
 | [09: Full check and docs](09-release-check.md) | 02, 03, 04, 05, 06, 07, 08 |

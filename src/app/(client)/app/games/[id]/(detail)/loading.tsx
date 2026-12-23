@@ -1,4 +1,4 @@
-import { IconLink } from "@/components/ui/icon-button";
+import { BackToList } from "@/components/booking/list-return";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { SkeletonSpots } from "@/components/ui/spots";
 
@@ -8,7 +8,7 @@ export default function Loading() {
     <div className="v1-scroll is-flush">
       <div className="v1-hero bg-input">
         <div className="v1-hero-top">
-          <IconLink href="/app/games" icon="arrow_back" label="Back" className="v1-back" />
+          <BackToList fallback="/app/games" />
           <Skeleton style={{ width: 52, height: 23, borderRadius: 6 }} />
         </div>
         <div className="v1-hero-bottom">

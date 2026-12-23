@@ -4,6 +4,7 @@
 export const APP_TIME_ZONE = "Asia/Baku";
 const BAKU_OFFSET = "+04:00";
 const BAKU_OFFSET_MS = 4 * 3_600_000;
+const DAY_MS = 24 * 3_600_000;
 
 export function bakuLocalToIso(date: string, time: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) {
@@ -31,6 +32,21 @@ export function bakuToday(now: Date = new Date()): string {
   return `${p.year}-${p.month}-${p.day}`;
 }
 
+// The days the Games slider holds, today first.
+export const SLIDER_DAYS = 14;
+export function bakuDays(now: Date = new Date()): string[] {
+  const today = Date.parse(bakuToday(now));
+  return Array.from({ length: SLIDER_DAYS }, (_, i) =>
+    new Date(today + i * DAY_MS).toISOString().slice(0, 10),
+  );
+}
+
+// The instants a Baku date starts and ends at, the end not included.
+export function bakuDayBounds(day: string): { from: Date; to: Date } {
+  const from = new Date(bakuLocalToIso(day, "00:00"));
+  return { from, to: new Date(from.getTime() + DAY_MS) };
+}
+
 // " 2027" when the date is not in the current Baku year, so a mistyped year shows. `now`
 // is the server's render time, so the server and the browser print the same words.
 function yearSuffix(iso: string, now: string): string {
@@ -46,6 +62,19 @@ export function formatDayShort(iso: string, now: string): string {
 export function formatDayLong(iso: string, now: string): string {
   const p = parts(iso, { weekday: "long", day: "numeric", month: "long" });
   return `${p.weekday}, ${p.day} ${p.month}${yearSuffix(iso, now)}`;
+}
+
+// A Baku date over the games of that day.
+export function formatDayHeading(day: string, now: string): string {
+  const at = bakuDays(new Date(now)).indexOf(day);
+  if (at === 0) return "Today";
+  if (at === 1) return "Tomorrow";
+  return formatDayLong(bakuLocalToIso(day, "00:00"), now);
+}
+
+// "Sat", for a Baku date.
+export function formatWeekday(day: string): string {
+  return parts(bakuLocalToIso(day, "00:00"), { weekday: "short" }).weekday;
 }
 
 // "28 May 2026", for a date that can be long past.

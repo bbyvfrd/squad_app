@@ -1,7 +1,7 @@
 "use client";
 
-import { Link } from "./link";
 import { cn } from "@/lib/ui/cn";
+import { FilterLink } from "./filter-scope";
 
 const chipClass = (active?: boolean, className?: string) =>
   cn("sq-chip", active && "is-active", className);
@@ -33,12 +33,12 @@ export function ChipLink({
   children: React.ReactNode;
 }) {
   return (
-    <Link
+    <FilterLink
       href={href}
       aria-current={active ? "page" : undefined}
       className={chipClass(active, className)}
     >
       {children}
-    </Link>
+    </FilterLink>
   );
 }

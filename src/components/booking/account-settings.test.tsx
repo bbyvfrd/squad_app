@@ -1,32 +1,21 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { authClient } from "@/lib/auth/client";
-import { AccountSheet } from "./account-sheet";
+import { AccountSettings } from "./account-settings";
 
-const router = vi.hoisted(() => ({ replace: vi.fn() }));
+const router = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
-vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light" }) }));
-vi.mock("@/components/ui/theme-toggle", () => ({ ThemeChoice: () => null }));
+const setTheme = vi.hoisted(() => vi.fn());
+vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light", setTheme }) }));
 vi.mock("@/lib/auth/client", () => ({ authClient: { signOut: vi.fn() } }));
 
-// jsdom has no modal dialogs.
-beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = function () {
-    this.setAttribute("open", "");
-  };
-  HTMLDialogElement.prototype.close = function () {
-    this.removeAttribute("open");
-    this.dispatchEvent(new Event("close"));
-  };
-});
 beforeEach(() => vi.resetAllMocks());
 
-const show = () =>
-  render(<AccountSheet open onClose={vi.fn()} name="Farid" email="farid@example.com" />);
+const show = () => render(<AccountSettings />);
 const signOut = () => screen.getByRole("button", { name: "Sign out" });
 
-describe("AccountSheet sign out", () => {
+describe("AccountSettings sign out", () => {
   it("leaves for the welcome screen once the session is closed", async () => {
     vi.mocked(authClient.signOut).mockResolvedValue();
     show();
@@ -53,5 +42,14 @@ describe("AccountSheet sign out", () => {
     fireEvent.click(signOut());
     expect(screen.queryByRole("alert")).toBeNull();
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/welcome"));
+  });
+});
+
+describe("AccountSettings theme", () => {
+  it("shows the theme in use and switches to the other", () => {
+    show();
+    expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    expect(setTheme).toHaveBeenCalledWith("dark");
   });
 });

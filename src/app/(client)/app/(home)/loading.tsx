@@ -17,7 +17,6 @@ export default function Loading() {
             <SkeletonText width={120} />
           </div>
         </div>
-        <Skeleton style={{ width: 40, height: 40, borderRadius: 12 }} />
       </div>
       <SportRail />
       <Skeleton className="mt-s3 block" style={{ height: 52, borderRadius: 14 }} />

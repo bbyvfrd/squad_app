@@ -32,7 +32,7 @@ export default async function Home() {
 
   return (
     <div className="v1-scroll">
-      <HomeHeader name={name} email={user.email} today={formatDayLong(now, now)} />
+      <HomeHeader name={name} today={formatDayLong(now, now)} />
 
       <SportRail />
 

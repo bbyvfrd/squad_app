@@ -18,6 +18,9 @@ beforeEach(() => {
   vi.mocked(hasLiveVenues).mockReset();
 });
 
+// each link's text is its icon's name, then its label
+const tabs = () => screen.getAllByRole("link").map((a) => a.lastElementChild?.textContent);
+
 describe("ClientLayout", () => {
   it("shows the Venues tab while a venue is live", async () => {
     vi.mocked(hasLiveVenues).mockResolvedValue(true);
@@ -28,17 +31,17 @@ describe("ClientLayout", () => {
     vi.mocked(hasLiveVenues).mockReturnValue(new Promise(() => {}));
     await show();
     expect(screen.getByText("the screen")).toBeInTheDocument();
-    expect(screen.getAllByRole("link")).toHaveLength(2);
+    expect(tabs()).toEqual(["Home", "Games", "Profile"]);
   });
-  it("has two tabs without one", async () => {
+  it("leaves only that tab out without one", async () => {
     vi.mocked(hasLiveVenues).mockResolvedValue(false);
     await show();
-    expect(screen.getAllByRole("link")).toHaveLength(2);
+    expect(tabs()).toEqual(["Home", "Games", "Profile"]);
   });
-  it("opens the app with two tabs when the check fails", async () => {
+  it("opens the app without it when the check fails", async () => {
     vi.mocked(hasLiveVenues).mockRejectedValue(new Error("database down"));
     await show();
     expect(screen.getByText("the screen")).toBeInTheDocument();
-    expect(screen.getAllByRole("link")).toHaveLength(2);
+    expect(tabs()).toEqual(["Home", "Games", "Profile"]);
   });
 });

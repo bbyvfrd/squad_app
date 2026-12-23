@@ -96,11 +96,13 @@ async function cleanUpUser(cookie: string, baseURL: string | undefined) {
   }
 }
 
-// Tomorrow in Baku as YYYY-MM-DD, so the game is always in the future.
-export function tomorrowInBaku(): string {
-  const d = new Date(Date.now() + 28 * 3_600_000); // +24h, +4h Baku offset
+// The Baku date that many days from today, as YYYY-MM-DD.
+export function dayInBaku(days: number): string {
+  const d = new Date(Date.now() + (days * 24 + 4) * 3_600_000); // Baku is UTC+4
   return d.toISOString().slice(0, 10);
 }
+// So the game is always in the future.
+export const tomorrowInBaku = () => dayInBaku(1);
 
 export async function expectStatus(page: Page, label: RegExp) {
   await expect(page.getByText(label).first()).toBeVisible();
@@ -134,6 +136,7 @@ export async function api<T>(
 export async function createGame(
   page: Page,
   over: {
+    sport?: string;
     capacity?: number;
     startsAt?: string;
     title?: string;

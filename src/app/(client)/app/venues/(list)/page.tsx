@@ -2,6 +2,7 @@ import { EmptyBlock } from "@/components/booking/empty-block";
 import { ButtonLink } from "@/components/ui/button";
 import { VenueCard } from "@/components/venues/venue-card";
 import { requirePlayer } from "@/lib/auth/guards";
+import { toSearchParams, type PageParams } from "@/lib/ui/list-url";
 import { isVenueError } from "@/lib/venues/errors";
 import { readVenueFilters, venuesHref } from "@/lib/venues/filters";
 import { listCities, listVenues } from "@/lib/venues/reads";
@@ -11,19 +12,10 @@ export const dynamic = "force-dynamic";
 // The list of VenuesTab (design/screens/venues, board 50), under the heading and filters in
 // layout.tsx. This lives in the (list) group so its layout, loading and error screens don't
 // cover /app/venues/[id].
-export default async function VenuesPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function VenuesPage({ searchParams }: { searchParams: Promise<PageParams> }) {
   await requirePlayer();
   const params = await searchParams;
-  const query = new URLSearchParams(
-    Object.entries(params).flatMap(([name, value]) =>
-      [value ?? []].flat().map((v): [string, string] => [name, v]),
-    ),
-  );
-  const filters = readVenueFilters(query, await listCities());
+  const filters = readVenueFilters(toSearchParams(params), await listCities());
   const { sport, city, q } = filters;
   const asked = { sport, city: city?.key, q };
   const cursor = typeof params.cursor === "string" ? params.cursor : undefined;

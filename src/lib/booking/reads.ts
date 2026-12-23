@@ -9,8 +9,10 @@ import {
   desc,
   eq,
   gt,
+  gte,
   inArray,
   isNull,
+  lt,
   lte,
   ne,
   sql,
@@ -30,8 +32,11 @@ import { savedPlace } from "@/lib/venues/format";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { BookingError } from "./errors";
 import { displayStatus, hasStarted, spotsLeft } from "./rules";
+import type { GameFilters } from "./schemas";
+import { APP_TIME_ZONE, bakuDayBounds, bakuDays } from "./time";
 import {
   PAGE_SIZE,
+  type GameCounts,
   type GameDetail,
   type GameSummary,
   type Page,
@@ -40,7 +45,7 @@ import {
   type Viewer,
 } from "./types";
 
-const nameOf = (r: { fullName: string; displayName: string | null }): string =>
+export const nameOf = (r: { fullName: string; displayName: string | null }): string =>
   r.displayName?.trim() || r.fullName;
 
 const gameColumns = {
@@ -62,6 +67,8 @@ const gameColumns = {
   venueCity: { key: cities.key, name: cities.name },
 };
 
+const liveVenue = and(eq(venues.id, games.venueId), isNull(venues.deletedAt));
+
 function selectGames(where: SQL | undefined) {
   return (
     db
@@ -70,7 +77,7 @@ function selectGames(where: SQL | undefined) {
       .innerJoin(sports, eq(sports.id, games.sportId))
       .innerJoin(profiles, eq(profiles.id, games.organizerId))
       // live venues only: a removed listing leaves the game its saved place text
-      .leftJoin(venues, and(eq(venues.id, games.venueId), isNull(venues.deletedAt)))
+      .leftJoin(venues, liveVenue)
       .leftJoin(cities, eq(cities.id, venues.cityId))
       .where(where)
   );
@@ -188,15 +195,31 @@ export async function getGameDetail(
   };
 }
 
-export async function listOpenGames(
-  viewerId: string,
-  q: { sport?: SportKey; cursor?: string; limit?: number; venue?: string },
-  now: Date = new Date(),
-): Promise<Page<GameSummary>> {
-  const limit = q.limit ?? PAGE_SIZE;
+// The open games that haven't started, narrowed by the filters that are on. The list and
+// the counts share it, so they can't disagree. Needs sports and liveVenue joined.
+function openGames(q: GameFilters, now: Date): SQL[] {
   const conds: SQL[] = [eq(games.status, "open"), isNull(games.deletedAt), gt(games.startsAt, now)];
   if (q.sport) conds.push(eq(sports.key, q.sport));
   if (q.venue) conds.push(eq(games.venueId, q.venue));
+  if (q.city) {
+    // the city on the card: the venue's current one, or the saved one without a listing
+    const city = db.select({ id: cities.id }).from(cities).where(eq(cities.key, q.city));
+    conds.push(sql`coalesce(${venues.cityId}, ${games.cityId}) = (${city})`);
+  }
+  if (q.day) {
+    const { from, to } = bakuDayBounds(q.day);
+    conds.push(gte(games.startsAt, from), lt(games.startsAt, to));
+  }
+  return conds;
+}
+
+export async function listOpenGames(
+  viewerId: string,
+  q: GameFilters & { cursor?: string; limit?: number },
+  now: Date = new Date(),
+): Promise<Page<GameSummary>> {
+  const limit = q.limit ?? PAGE_SIZE;
+  const conds = openGames(q, now);
   if (q.cursor) {
     const c = decodeCursor(q.cursor);
     if (!c) throw new BookingError("INVALID_INPUT");
@@ -212,6 +235,27 @@ export async function listOpenGames(
       ? encodeCursor({ startsAt: last.startsAt.toISOString(), id: last.id })
       : null;
   return { items: (await buildSummaries(viewerId, page, now)).summaries, nextCursor };
+}
+
+// How many games the filters leave: in all (on the chosen day, if there is one), and on each
+// day of the slider. The day numbers leave the chosen day out, so the slider keeps its shape.
+export async function countOpenGames(
+  { day, ...q }: GameFilters,
+  now: Date = new Date(),
+): Promise<GameCounts> {
+  const startDay = sql<string>`to_char(${games.startsAt} at time zone ${sql.raw(`'${APP_TIME_ZONE}'`)}, 'YYYY-MM-DD')`;
+  const rows = await db
+    .select({ date: startDay, n: count() })
+    .from(games)
+    .innerJoin(sports, eq(sports.id, games.sportId))
+    .leftJoin(venues, liveVenue)
+    .where(and(...openGames(q, now)))
+    .groupBy(startDay);
+  const on = new Map(rows.map((r) => [r.date, r.n]));
+  return {
+    total: day ? (on.get(day) ?? 0) : rows.reduce((sum, r) => sum + r.n, 0),
+    days: bakuDays(now).map((date) => ({ date, count: on.get(date) ?? 0 })),
+  };
 }
 
 export async function listMyGames(

@@ -7,7 +7,7 @@ import { SportChips } from "@/components/booking/sport-chips";
 import { V1Box } from "@/components/booking/v1-field";
 import { Icon } from "@/components/ui/icon";
 import { Skeleton } from "@/components/ui/skeleton";
-import { readVenueFilters, searchText } from "@/lib/venues/filters";
+import { readVenueFilters, searchText, venuesHref } from "@/lib/venues/filters";
 import { SEARCH_MAX, type City } from "@/lib/venues/types";
 import { CityFilter } from "./city-filter";
 
@@ -158,5 +158,12 @@ export function VenueFilters({ cities }: { cities: Promise<City[]> }) {
 function LoadedCityFilter({ cities, search }: { cities: Promise<City[]>; search: string }) {
   const list = use(cities);
   if (list.length === 0) return null; // they could not be read
-  return <CityFilter cities={list} filters={readVenueFilters(new URLSearchParams(search), list)} />;
+  const filters = readVenueFilters(new URLSearchParams(search), list);
+  return (
+    <CityFilter
+      cities={list}
+      current={filters.city}
+      hrefFor={(city) => venuesHref({ ...filters, city })}
+    />
+  );
 }

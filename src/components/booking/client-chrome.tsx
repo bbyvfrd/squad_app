@@ -14,6 +14,7 @@ const TABS: TabItem[] = [
   { href: "/app/games", icon: "sports_soccer", label: "Games" },
 ];
 const VENUES: TabItem = { href: "/app/venues", icon: "stadium", label: "Venues" };
+const PROFILE: TabItem = { href: "/app/profile", icon: "person", label: "Profile" };
 
 export function ClientChrome({
   showVenues,
@@ -24,14 +25,14 @@ export function ClientChrome({
 }) {
   const pathname = usePathname();
   // The list keeps the bar even without its own tab: it has no Back button.
-  const tabRoot = [...TABS, VENUES].some((t) => t.href === pathname);
+  const tabRoot = [...TABS, VENUES, PROFILE].some((t) => t.href === pathname);
   return (
     <>
       {children}
       {tabRoot && (
         <div className="sticky bottom-0 z-30">
           {/* until it is known, the Venues tab only holds its place, so the others stay put */}
-          <Suspense fallback={<Tabbar items={[...TABS, { ...VENUES, unsure: true }]} />}>
+          <Suspense fallback={<Tabbar items={[...TABS, { ...VENUES, unsure: true }, PROFILE]} />}>
             <Tabs showVenues={showVenues} />
           </Suspense>
         </div>
@@ -50,5 +51,5 @@ export function ClientChrome({
 }
 
 function Tabs({ showVenues }: { showVenues: Promise<boolean> }) {
-  return <Tabbar items={use(showVenues) ? [...TABS, VENUES] : TABS} />;
+  return <Tabbar items={[...TABS, ...(use(showVenues) ? [VENUES] : []), PROFILE]} />;
 }
