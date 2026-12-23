@@ -101,3 +101,14 @@ describe("GamesPage", () => {
     expect(list).toHaveBeenCalledExactlyOnceWith("viewer", { sport: undefined, cursor: "abc" });
   });
 });
+
+describe("GamesPage empty title", () => {
+  it.each([
+    ["gym", "No open gym games yet"],
+    ["padel", "No open padel games yet"],
+  ])("names %s as it reads in a sentence", async (sport, title) => {
+    list.mockResolvedValue({ items: [], nextCursor: null });
+    await show({ sport });
+    expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
+  });
+});

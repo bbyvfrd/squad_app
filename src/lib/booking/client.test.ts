@@ -1,6 +1,6 @@
 // src/lib/booking/client.test.ts
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BookingClientError, bookingClient } from "./client";
+import { attemptWrite, BookingClientError, bookingClient } from "./client";
 
 function mockFetch(status: number, body: unknown) {
   const fn = vi.fn().mockResolvedValue(
@@ -59,5 +59,24 @@ describe("bookingClient", () => {
     expect(err).toBeInstanceOf(BookingClientError);
     expect((err as BookingClientError).code).toBe("UNEXPECTED");
     expect((err as BookingClientError).message).toBe("Something went wrong. Try again.");
+  });
+});
+
+// Refreshing a page while offline turns into a hard navigation, so only an answer
+// from the server (success or an error envelope) asks for one.
+describe("attemptWrite", () => {
+  it("asks for a refresh after a successful write", async () => {
+    await expect(attemptWrite(async () => {})).resolves.toEqual({ error: null, refresh: true });
+  });
+  it("asks for a refresh when the server refused", async () => {
+    const write = () => Promise.reject(new BookingClientError("GAME_FULL", 409, "Full."));
+    await expect(attemptWrite(write)).resolves.toEqual({ error: "Full.", refresh: true });
+  });
+  it("does not ask for one when the server never answered", async () => {
+    const write = () => Promise.reject(new TypeError("Failed to fetch"));
+    await expect(attemptWrite(write)).resolves.toEqual({
+      error: "Something went wrong. Try again.",
+      refresh: false,
+    });
   });
 });

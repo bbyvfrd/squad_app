@@ -25,6 +25,10 @@ const base: GameSummary = {
 };
 
 describe("GameCard", () => {
+  it("offers no spots on a cancelled game", () => {
+    render(<GameCard game={{ ...base, status: "cancelled" }} />);
+    expect(screen.queryByText(/spots left/)).toBeNull();
+  });
   it("shows when, the unset location, all levels and spots", () => {
     render(<GameCard game={base} />);
     expect(screen.getByText("Tue 2 Jun · 19:30 to 21:00")).toBeInTheDocument();
