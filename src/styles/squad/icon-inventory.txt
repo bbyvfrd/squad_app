@@ -1,8 +1,10 @@
 add
 arrow_back
 arrow_forward
+block
 bolt
 call
+chat
 check
 checklist
 chevron_right
@@ -18,6 +20,7 @@ event
 event_busy
 expand_more
 fitness_center
+flag
 group
 groups
 home
@@ -31,6 +34,8 @@ lock
 lock_open
 logout
 mail
+more_horiz
+more_vert
 open_in_new
 payments
 person

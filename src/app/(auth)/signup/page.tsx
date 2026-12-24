@@ -8,6 +8,7 @@ import { AuField } from "@/components/auth/auth-field";
 import { AuButton } from "@/components/auth/auth-button";
 import { AuthScreen } from "@/components/auth/auth-screen";
 import { BackButton } from "@/components/auth/back-button";
+import { PasswordField } from "@/components/auth/password-field";
 import { AuthClientError, authClient } from "@/lib/auth/client";
 import { intentPath, withNext } from "@/lib/auth/routing";
 import { readNext, useNext } from "@/lib/auth/use-next";
@@ -36,16 +37,6 @@ const subStyle: CSSProperties = {
   color: "var(--steel-500)",
 };
 
-// Bare reveal control sitting in AuField's trailing `.au-input-icon` slot.
-const revealBtnStyle: CSSProperties = {
-  display: "flex",
-  background: "none",
-  border: "none",
-  padding: 0,
-  cursor: "pointer",
-  color: "inherit",
-};
-
 // Inline, non-leaky messages keyed on our error envelope `code` (§3). Default is
 // generic so a vendor message never reaches the UI.
 const SIGNUP_ERRORS: Record<string, string> = {
@@ -61,7 +52,6 @@ export default function SignUpPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -119,26 +109,7 @@ export default function SignUpPage() {
           placeholder="you@email.com"
           autoComplete="email"
         />
-        <AuField
-          label="Password"
-          icon="lock"
-          type={showPassword ? "text" : "password"}
-          value={password}
-          onChange={setPassword}
-          autoComplete="new-password"
-          trailing={
-            <button
-              type="button"
-              className="au-reveal"
-              style={revealBtnStyle}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              aria-pressed={showPassword}
-              onClick={() => setShowPassword((s) => !s)}
-            >
-              <Icon name="visibility" size={20} fill={showPassword} />
-            </button>
-          }
-        />
+        <PasswordField value={password} onChange={setPassword} autoComplete="new-password" />
       </div>
 
       <div style={{ flex: 1, minHeight: 16 }} />

@@ -61,6 +61,18 @@ On 2026-12-24 the founder asked for every feature an app like this needs. We pic
 - A player can ask for a spot in a full game. The request joins the waitlist, in the order people asked, and the player sees their number.
 - When a spot opens, the organizer decides who gets it. Nobody is moved up automatically.
 
+## Chosen on 2026-12-24: game chat
+
+On 2026-12-24 the founder asked for every feature an app like this needs. Chat had been out of v1, and Claude read that as bringing it in. The details below are Claude's choices, and the founder can change any of them. More is in the [spec](../engineering/specs/2026-12-24-game-chat-design.md).
+
+- Every game has one group chat. There are no private messages between two people.
+- The organizer and players with a confirmed spot can read and write. Someone who leaves or is removed loses it at once. A newly confirmed player sees what was written before.
+- It is text only: no photos, and links can't be tapped.
+- Authors can remove their own messages. The organizer can remove any message in their game. Everyone sees that a message was removed.
+- Any message from someone else can be reported, and SQUAD gets a copy of its text. Blocking someone hides what they write from the one who blocked, except from an organizer in their own game, who has to be able to remove it.
+- It closes 24 hours after the game ends, or starts if it has no end time, and can be read after that. A cancelled game keeps its chat until then.
+- New messages arrive within about three seconds while the chat is open. There are no "seen" marks and no "typing" signs.
+
 ## Locked: implementation
 
 - One Next.js app with two route groups and one backend. The web app is responsive.

@@ -38,6 +38,25 @@ export function runContract(name: string, make: () => AuthProvider, emailBase = 
       expect(created.email).toBe(email);
     });
 
+    it("changes the password of the user it signed in", async () => {
+      const auth = make();
+      const email = emailFor("password");
+      await auth.signUp(email, "password1", { fullName: "Katherine Johnson" });
+      await auth.signIn(email, "password1");
+      await auth.updatePassword("password2");
+      await expect(auth.signIn(email, "password1")).rejects.toThrow();
+      await expect(auth.signIn(email, "password2")).resolves.toMatchObject({ user: { email } });
+    });
+
+    it("says nothing about an email without an account", async () => {
+      await expect(make().sendPasswordReset(emailFor("nobody"))).resolves.toBeUndefined();
+    });
+
+    it("changes no password and no email without a sign-in", async () => {
+      await expect(make().updatePassword("password2")).rejects.toThrow();
+      await expect(make().sendEmailChange(emailFor("other"))).rejects.toThrow();
+    });
+
     it("returns null when verifying an unknown token", async () => {
       const auth = make();
       expect(await auth.verify("bogus")).toBeNull();

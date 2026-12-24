@@ -5,10 +5,18 @@ import { AuthError, isAuthError, logAuthError } from "./errors";
 // safe, user-facing string — never the raw vendor/error text (it can carry
 // connection strings, addresses, or PII). Per-code copy is centralized here
 // so every auth handler returns identical wording.
-const MESSAGES: Record<string, string> = {
+// lib/api/http.ts uses the same words for the account endpoints under /me.
+const AUTH_MESSAGES: Record<string, string> = {
+  UNAUTHORIZED: "Sign in to continue.",
+  WRONG_ACCOUNT_TYPE: "This account can't do that.",
   INVALID_CREDENTIALS: "Email or password is incorrect.",
   EMAIL_TAKEN: "An account with this email already exists.",
   WEAK_PASSWORD: "Password is too weak.",
+  SAME_PASSWORD: "That is your password already. Choose a new one.",
+  WRONG_PASSWORD: "That password is not right.",
+  SAME_EMAIL: "That is your email already.",
+  INVALID_CODE: "That code is wrong or has expired.",
+  NOT_CONFIGURED: "This is not available right now.",
   INVALID_INPUT: "Check your details and try again.",
   RATE_LIMITED: "Too many attempts. Try again later.",
   CSRF: "Request blocked.",
@@ -16,8 +24,8 @@ const MESSAGES: Record<string, string> = {
   UNEXPECTED: "Something went wrong. Try again.",
 };
 
-function messageFor(code: string): string {
-  return MESSAGES[code] ?? MESSAGES.UNEXPECTED;
+export function messageFor(code: string): string {
+  return AUTH_MESSAGES[code] ?? AUTH_MESSAGES.UNEXPECTED;
 }
 
 export function errorResponse(code: string, message: string, status: number): NextResponse {

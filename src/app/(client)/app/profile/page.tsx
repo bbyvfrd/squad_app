@@ -75,7 +75,7 @@ export default async function ProfilePage() {
 
       <SectionHead title="Settings" />
       <div className="v1-rows">
-        <AccountSettings />
+        <AccountSettings side="/app" />
       </div>
     </div>
   );

@@ -5,7 +5,9 @@ import { cache } from "react";
 import { InviteView } from "@/components/invite/invite-view";
 import { POSTER_SIZE } from "@/components/invite/poster";
 import { getAccountType } from "@/lib/auth/account";
+import { isAuthError } from "@/lib/auth/errors";
 import { getCurrentUser } from "@/lib/auth/session";
+import type { AccountType } from "@/lib/auth/types";
 import { isBookingError } from "@/lib/booking/errors";
 import { invitePath, inviteSummary } from "@/lib/booking/invite";
 import { getGameInvite } from "@/lib/booking/reads";
@@ -61,8 +63,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 // getGameInvite lets a stranger see. Opening a link never settles an undecided account.
 export default async function InvitePage({ params }: Props) {
   const { id } = await params;
-  const [game, user] = await Promise.all([readInvite(id), getCurrentUser()]);
-  const type = user ? await getAccountType(user.id) : null;
+  const [game, session] = await Promise.all([readInvite(id), getCurrentUser()]);
+  let user = session;
+  let type: AccountType | null = null;
+  try {
+    if (user) type = await getAccountType(user.id);
+  } catch (err) {
+    if (!isAuthError(err)) throw err;
+    user = null; // the account was deleted, so this is a visitor
+  }
   if (type === "player") redirect(`/app/games/${game.id}`);
   return (
     <InviteView

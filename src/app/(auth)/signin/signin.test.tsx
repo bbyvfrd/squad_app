@@ -49,9 +49,12 @@ describe("SignInPage", () => {
     expect(screen.queryByText(/phone/i)).not.toBeInTheDocument();
   });
 
-  it("does not offer a password reset, because none is sent yet", () => {
+  it("offers a password reset, and keeps where they were going", () => {
     render(<SignInPage />);
-    expect(screen.queryByRole("link", { name: /forgot/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute(
+      "href",
+      "/forgot",
+    );
   });
 
   it("calls authClient.signIn with remember and pushes /app on success", async () => {

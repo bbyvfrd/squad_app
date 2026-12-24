@@ -12,9 +12,13 @@ type Queryable = Pick<typeof db, "select" | "update">; // db, or a transaction
 
 async function readType(q: Queryable, profileId: string): Promise<AccountType | null> {
   const [row] = await q
-    .select({ type: profiles.accountType })
+    .select({ type: profiles.accountType, deletedAt: profiles.deletedAt })
     .from(profiles)
     .where(eq(profiles.id, profileId));
+  // Tokens are verified without asking anyone, so one of a deleted account still passes for
+  // up to an hour. This is where it stops: before every write of a player or an owner, and
+  // before every page.
+  if (row?.deletedAt) throw new AuthError("UNAUTHORIZED", 401);
   return row?.type ?? null;
 }
 

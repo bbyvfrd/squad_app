@@ -3,6 +3,7 @@ paths:
   - "src/lib/booking/**/*"
   - "src/lib/venues/**/*"
   - "src/lib/profile/**/*"
+  - "src/lib/chat/**/*"
   - "src/lib/db/**/*"
   - "src/app/api/v1/**/*"
   - "src/components/booking/**/*"
@@ -25,7 +26,7 @@ paths:
 
 ## Browser writes
 
-- Components write only through a client: `bookingClient` in `src/lib/booking/client.ts`, `venuesClient` in `src/lib/venues/client.ts` or `profileClient` in `src/lib/profile/client.ts`. A client must never import `lib/db`.
+- Components write only through a client: `bookingClient` in `src/lib/booking/client.ts`, `venuesClient` in `src/lib/venues/client.ts`, `profileClient` in `src/lib/profile/client.ts` or `chatClient` in `src/lib/chat/client.ts`. A client must never import `lib/db`.
 - `attemptWrite` asks for `router.refresh()` only when the server answered. Refreshing while offline becomes a hard navigation and loses the user's input.
 - The create form refreshes only after a success: it replaces itself with the new game, then refreshes so Back shows current data.
 
@@ -40,6 +41,14 @@ paths:
 
 - Profile logic is in `src/lib/profile/`: the page calls its reads, the browser writes through `profileClient`. A level is saved through `bookingClient`.
 - A profile, its city and its stats are shown only to their owner.
+
+## Game chat
+
+- Chat logic is in `src/lib/chat/`. Every read and write starts with `chatFor` in `access.ts`: the organizer and players with a confirmed spot, checked each time.
+- Every change to a chat takes its number from `nextChange` in `writes.ts`. Writing to `game_messages` without it makes open chats miss the change.
+- The text of a removed message stays in the table for reports. Never return it to anyone in the chat.
+- What someone the reader blocked wrote is left out: `seenBy` in `reads.ts` for messages and counts, `blockersOf` for notifications. The organizer sees everything in their own game.
+- The three tables have no policy and no grant. Keep them out of the Data API.
 
 ## Schema
 

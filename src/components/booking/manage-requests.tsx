@@ -2,15 +2,18 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { PersonSheet } from "@/components/safety/person-sheet";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { IconButton } from "@/components/ui/icon-button";
 import { SkillTag } from "@/components/ui/skill-tag";
 import { Spots } from "@/components/ui/spots";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { toast } from "@/components/ui/toast";
+import { DELETED_NAME } from "@/lib/account/types";
 import { attemptWrite, bookingClient } from "@/lib/booking/client";
 import { formatAsked, formatDayShort, formatTime } from "@/lib/booking/time";
-import type { GameDetail, RequestRow } from "@/lib/booking/types";
+import type { GameDetail, Person, RequestRow } from "@/lib/booking/types";
 import { initials } from "@/lib/ui/initials";
 import { Banner } from "./banner";
 import { ConfirmSheet } from "./confirm-sheet";
@@ -42,6 +45,7 @@ export function ManageRequests({
   const [running, setRunning] = useState<{ id: string; action: Action } | null>(null);
   const [refreshing, startRefresh] = useTransition();
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [person, setPerson] = useState<Person | null>(null); // whose options are open
   // The old rows stay on screen until the refreshed data lands, so hold them all.
   const held = running !== null || refreshing;
   const pendingHeading = useRef<HTMLHeadingElement>(null);
@@ -135,6 +139,7 @@ export function ManageRequests({
                     {!readOnly && <Unseen row={r} />}
                   </div>
                   {readOnly && <StatusBadge kind="participation" status="requested" />}
+                  <PersonOptions person={r.player} onOpen={setPerson} />
                 </div>
                 <Note row={r} />
                 {!readOnly && (
@@ -210,10 +215,20 @@ export function ManageRequests({
                 {running?.id === r.id ? "Removing" : "Remove"}
               </Button>
             )}
+            {!r.isOrganizer && <PersonOptions person={r.player} onOpen={setPerson} />}
           </div>
         ))}
       </div>
 
+      {person && (
+        <PersonSheet
+          person={person}
+          about={{ gameId: game.id }}
+          open
+          onClose={() => setPerson(null)}
+          onBlocked={() => startRefresh(() => router.refresh())}
+        />
+      )}
       {/* stays mounted so closing it hands focus back to Remove */}
       <ConfirmSheet
         kind="remove"
@@ -252,6 +267,20 @@ function Summary({ game }: { game: GameDetail }) {
       </div>
       <Spots taken={game.confirmedCount} capacity={game.capacity} cancelled={cancelled} />
     </div>
+  );
+}
+
+function PersonOptions({ person, onOpen }: { person: Person; onOpen: (p: Person) => void }) {
+  if (person.name === DELETED_NAME) return null;
+  return (
+    <IconButton
+      icon="more_horiz"
+      label={`Report or block ${person.name}`}
+      ghost
+      className="sf-more"
+      aria-haspopup="dialog"
+      onClick={() => onOpen(person)}
+    />
   );
 }
 

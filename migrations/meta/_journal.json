@@ -115,10 +115,24 @@
       "breakpoints": true
     },
     {
+      "idx": 16,
+      "version": "7",
+      "when": 1798145000000,
+      "tag": "0016_game_chat",
+      "breakpoints": true
+    },
+    {
       "idx": 17,
       "version": "7",
       "when": 1798144691720,
       "tag": "0017_game_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798144900000,
+      "tag": "0018_account_safety",
       "breakpoints": true
     }
   ]

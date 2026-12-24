@@ -50,6 +50,18 @@ export const accountType = pgEnum("account_type", ["player", "venue"]);
 
 export const priceUnit = pgEnum("price_unit", ["hour", "visit"]);
 
+// Who took a chat message down.
+export const messageRemover = pgEnum("message_remover", ["author", "organizer"]);
+
+// Why someone reports a person. The labels are in lib/safety/types.ts.
+export const reportReason = pgEnum("report_reason", [
+  "harassment",
+  "unsafe",
+  "fake",
+  "spam",
+  "other",
+]);
+
 // ── A place on the map: both numbers or neither, in degrees (lib/map/point.ts) ──
 const pointColumns = () => ({ lat: doublePrecision("lat"), lng: doublePrecision("lng") });
 const pointCheck = (name: string) =>
@@ -72,6 +84,9 @@ export const profiles = pgTable(
     cityId: smallint("city_id").references(() => cities.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    // A deleted account keeps its row, without a name, so that other people's games keep
+    // their organizer and players (lib/account/delete.ts). Hidden from the Data API.
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (t) => [
     foreignKey({
@@ -79,8 +94,8 @@ export const profiles = pgTable(
       foreignColumns: [authUsers.id],
       name: "profiles_id_auth_users_fk",
     }).onDelete("cascade"),
-    // Every signed-in user may read every row, but not city_id: migration 0010 grants the
-    // other columns by name. A new column stays hidden until a migration grants it.
+    // Every signed-in user may read every row, but not city_id or deleted_at: migration 0010
+    // grants the other columns by name. A new column stays hidden until a migration grants it.
     pgPolicy("profiles_select", { for: "select", to: authenticatedRole, using: sql`true` }),
     pgPolicy("profiles_update", {
       for: "update",
@@ -417,6 +432,63 @@ export const venueSports = pgTable(
   ],
 );
 
+// ── Game chat (chat design, 2026-12-24) ──────────────────────────────────────
+// The three tables have RLS on and no policy, and migration 0016 revokes every grant: the
+// Data API sees nothing of a chat. Only lib/chat decides who may read it.
+
+// One row per chat. Raising last_change locks the row, so the changes of one chat commit in
+// the order of their numbers, and "everything after number N" never misses one.
+export const gameChats = pgTable("game_chats", {
+  gameId: uuid("game_id")
+    .primaryKey()
+    .references(() => games.id, { onDelete: "cascade" }),
+  lastChange: integer("last_change").notNull(),
+}).enableRLS();
+
+export const gameMessages = pgTable(
+  "game_messages",
+  {
+    id: uuid("id").primaryKey().notNull(), // the sender's Idempotency-Key, or newId
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    body: text("body").notNull(), // kept after a removal, for reports; never served again
+    seq: integer("seq").notNull(), // its place in the chat: the change that added it
+    change: integer("change").notNull(), // the last change to it: added or removed
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: messageRemover("removed_by"),
+  },
+  (t) => [
+    check("game_messages_body_check", sql`char_length(body) between 1 and 1000`),
+    check("game_messages_removed_check", sql`(removed_at is null) = (removed_by is null)`),
+    uniqueIndex("game_messages_seq_uq").on(t.gameId, t.seq),
+    uniqueIndex("game_messages_change_uq").on(t.gameId, t.change),
+    index("game_messages_author_idx").on(t.authorId),
+  ],
+).enableRLS();
+
+// How far each person has read, for the unread count.
+export const gameChatReads = pgTable(
+  "game_chat_reads",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    lastSeq: integer("last_seq").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.profileId] }),
+    index("game_chat_reads_profile_idx").on(t.profileId),
+  ],
+).enableRLS();
+
 // ── Notifications ─────────────────────────────────────────────────────────────
 // One line in a player's list about something that happened in a game. Written only by
 // lib/notifications. The words are not stored: they are made from `kind` and the game as it
@@ -483,4 +555,74 @@ export const pushKeys = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   () => [check("chk_push_keys_one_row", sql`id = 1`)],
+).enableRLS();
+
+// ── Safety ────────────────────────────────────────────────────────────────────
+// Who blocked whom. It works in both directions (lib/safety/blocked.ts), but only the one
+// who blocked can see or undo it.
+export const blocks = pgTable(
+  "blocks",
+  {
+    blockerId: uuid("blocker_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    blockedId: uuid("blocked_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.blockerId, t.blockedId] }),
+    check("chk_blocks_not_self", sql`blocker_id <> blocked_id`),
+    index("blocks_blocked_idx").on(t.blockedId),
+    pgPolicy("blocks_select", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`(select auth.uid()) = blocker_id`,
+    }),
+  ],
+).enableRLS();
+
+// Reports about a person, for SQUAD to read in the database. No policy: no app user can
+// read any, not even their own.
+export const reports = pgTable(
+  "reports",
+  {
+    id: uuid("id").primaryKey().notNull(), // app-supplied UUIDv7 (newId)
+    reporterId: uuid("reporter_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    reportedId: uuid("reported_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    // where it happened, if it was in a game
+    gameId: uuid("game_id").references(() => games.id, { onDelete: "set null" }),
+    // a reported message, and its text as it was: the message itself can be removed
+    messageId: uuid("message_id"),
+    messageText: text("message_text"),
+    reason: reportReason("reason").notNull(),
+    details: text("details"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    check("chk_reports_not_self", sql`reporter_id <> reported_id`),
+    check("chk_reports_message", sql`(message_id is null) = (message_text is null)`),
+    index("reports_reported_idx").on(t.reportedId, t.createdAt),
+    index("reports_reporter_idx").on(t.reporterId),
+    index("reports_game_idx")
+      .on(t.gameId)
+      .where(sql`game_id is not null`),
+  ],
+).enableRLS();
+
+// How often something was tried (lib/auth/limits.ts). The key is a hash, never an email.
+// Server only: no policy.
+export const attemptLimits = pgTable(
+  "attempt_limits",
+  {
+    key: text("key").primaryKey().notNull(),
+    tries: integer("tries").notNull(),
+    resetsAt: timestamp("resets_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("attempt_limits_resets_idx").on(t.resetsAt)],
 ).enableRLS();

@@ -12,7 +12,7 @@ vi.mock("@/lib/auth/client", () => ({ authClient: { signOut: vi.fn() } }));
 
 beforeEach(() => vi.resetAllMocks());
 
-const show = () => render(<AccountSettings />);
+const show = () => render(<AccountSettings side="/app" />);
 const signOut = () => screen.getByRole("button", { name: "Sign out" });
 
 describe("AccountSettings sign out", () => {
