@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { PageTopbar } from "@/components/booking/page-topbar";
+import { SectionHead } from "@/components/booking/section-head";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { SkeletonSpots } from "@/components/ui/spots";
 
@@ -53,12 +54,6 @@ export default function Loading() {
     </div>
   );
 }
-
-const SectionHead = ({ title }: { title: string }) => (
-  <div className="hm-sec">
-    <h2 className="hm-sec-title">{title}</h2>
-  </div>
-);
 
 const Person = ({ organizer }: { organizer?: boolean }) => (
   <>

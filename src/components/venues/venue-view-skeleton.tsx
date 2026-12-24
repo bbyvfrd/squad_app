@@ -1,6 +1,7 @@
 // src/components/venues/venue-view-skeleton.tsx
 import { BackToList } from "@/components/booking/list-return";
-import { SkeletonCard } from "@/components/booking/skeleton-card";
+import { SectionHead } from "@/components/booking/section-head";
+import { SkeletonCard, SkeletonInfo } from "@/components/booking/skeleton-card";
 import { Icon } from "@/components/ui/icon";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 
@@ -36,9 +37,9 @@ export function VenueViewSkeleton({ backHref, preview }: { backHref: string; pre
       </div>
 
       <div className="v1-info">
-        <InfoRow />
-        <InfoRow />
-        <InfoRow />
+        <SkeletonInfo />
+        <SkeletonInfo />
+        <SkeletonInfo />
       </div>
 
       <p className="vv-note is-page">
@@ -74,23 +75,3 @@ export function VenueViewSkeleton({ backHref, preview }: { backHref: string; pre
     </div>
   );
 }
-
-const SectionHead = ({ title }: { title: string }) => (
-  <div className="hm-sec">
-    <h2 className="hm-sec-title">{title}</h2>
-  </div>
-);
-
-const InfoRow = () => (
-  <div className="v1-infocard">
-    <Skeleton style={{ width: 42, height: 42, borderRadius: 12 }} />
-    <div className="v1-info-body">
-      <div className="v1-info-title">
-        <SkeletonText width="65%" />
-      </div>
-      <div className="v1-info-sub">
-        <SkeletonText width="35%" />
-      </div>
-    </div>
-  </div>
-);

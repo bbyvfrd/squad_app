@@ -1,4 +1,6 @@
 import { BackToList } from "@/components/booking/list-return";
+import { SectionHead } from "@/components/booking/section-head";
+import { SkeletonInfo } from "@/components/booking/skeleton-card";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { SkeletonSpots } from "@/components/ui/spots";
 
@@ -25,8 +27,8 @@ export default function Loading() {
       </div>
 
       <div className="v1-info">
-        <InfoCard />
-        <InfoCard />
+        <SkeletonInfo />
+        <SkeletonInfo />
       </div>
 
       <SectionHead title="Who's going" />
@@ -63,23 +65,3 @@ export default function Loading() {
     </div>
   );
 }
-
-const SectionHead = ({ title }: { title: string }) => (
-  <div className="hm-sec">
-    <h2 className="hm-sec-title">{title}</h2>
-  </div>
-);
-
-const InfoCard = () => (
-  <div className="v1-infocard">
-    <Skeleton style={{ width: 42, height: 42, borderRadius: 12 }} />
-    <div className="v1-info-body">
-      <div className="v1-info-title">
-        <SkeletonText width="60%" />
-      </div>
-      <div className="v1-info-sub">
-        <SkeletonText width="40%" />
-      </div>
-    </div>
-  </div>
-);

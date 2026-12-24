@@ -1,5 +1,6 @@
 import { Link } from "@/components/ui/link";
 import { SportChip } from "@/components/ui/sport-chip";
+import { gamesHref } from "@/lib/booking/filters";
 import { SPORT_KEYS } from "@/lib/booking/types";
 import { sportShortLabel } from "@/lib/ui/mappings";
 
@@ -11,7 +12,7 @@ export function SportRail() {
       {SPORT_KEYS.map((k) => (
         <Link
           key={k}
-          href={`/app/games?sport=${k}`}
+          href={gamesHref({ sport: k })}
           className="hm-sport"
           aria-label={sportShortLabel(k)}
         >

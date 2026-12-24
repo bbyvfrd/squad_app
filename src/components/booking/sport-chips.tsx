@@ -1,6 +1,7 @@
 import { ChipLink } from "@/components/ui/chip";
 import { Icon } from "@/components/ui/icon";
 import { SPORT_KEYS, type SportKey } from "@/lib/booking/types";
+import { listHref } from "@/lib/ui/list-url";
 import { sportIcon, sportLabel } from "@/lib/ui/mappings";
 
 // The sport filter rail (Chips in design/screens/core-loop/screens-games.jsx), shown in
@@ -14,13 +15,7 @@ export function SportChips({
   basePath?: string;
   keep?: Record<string, string | undefined>; // the list's filters; its sport is replaced
 }) {
-  const href = (sport?: SportKey) => {
-    const query = new URLSearchParams();
-    for (const [name, value] of Object.entries({ ...keep, sport })) {
-      if (value) query.set(name, value);
-    }
-    return query.size ? `${basePath}?${query}` : basePath;
-  };
+  const href = (sport?: SportKey) => listHref(basePath, { ...keep, sport });
   return (
     <nav className="v1-chips" aria-label="Filter by sport">
       <ChipLink href={href()} active={!active}>

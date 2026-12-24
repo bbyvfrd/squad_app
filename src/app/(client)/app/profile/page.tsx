@@ -1,5 +1,6 @@
 import { AccountSettings } from "@/components/booking/account-settings";
 import { ReturnHere } from "@/components/booking/list-return";
+import { SectionHead } from "@/components/booking/section-head";
 import { DetailsCard } from "@/components/profile/details-card";
 import { LevelRow } from "@/components/profile/level-row";
 import { Icon } from "@/components/ui/icon";
@@ -70,16 +71,6 @@ export default async function ProfilePage() {
       <div className="v1-rows">
         <AccountSettings />
       </div>
-    </div>
-  );
-}
-
-function SectionHead({ title, id }: { title: string; id?: string }) {
-  return (
-    <div className="hm-sec">
-      <h2 className="hm-sec-title" id={id}>
-        {title}
-      </h2>
     </div>
   );
 }

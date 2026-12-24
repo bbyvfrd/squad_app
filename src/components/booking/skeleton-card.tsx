@@ -56,3 +56,20 @@ export function SkeletonRow() {
     </div>
   );
 }
+
+// The shape of a fact about a game or a venue: an icon, a line and a smaller one.
+export function SkeletonInfo() {
+  return (
+    <div className="v1-infocard">
+      <Skeleton style={{ width: 42, height: 42, borderRadius: 12 }} />
+      <div className="v1-info-body">
+        <div className="v1-info-title">
+          <SkeletonText width="60%" />
+        </div>
+        <div className="v1-info-sub">
+          <SkeletonText width="40%" />
+        </div>
+      </div>
+    </div>
+  );
+}
