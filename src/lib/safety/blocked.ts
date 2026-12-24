@@ -1,7 +1,8 @@
 // src/lib/safety/blocked.ts
 // Whether two people are kept apart. Blocking is one person's act and works both ways, so
-// every question here is asked in both directions. The queries only, so that lib/booking can
-// use them; the writes are in writes.ts.
+// that is asked in both directions. A game chat is the exception: it only hides from the one
+// who blocked. The queries only, so that lib/booking and lib/chat can use them; the writes
+// are in writes.ts.
 import "server-only";
 import { and, eq, notExists, or, type SQL, type SQLWrapper } from "drizzle-orm";
 import { db } from "@/lib/db/client";
@@ -25,3 +26,23 @@ export async function isBlockedBetween(
 // For a list: leaves out the rows whose person (a column) and the viewer are kept apart.
 export const notBlockedFrom = (viewerId: string, person: SQLWrapper): SQL =>
   notExists(db.select({ id: blocks.blockerId }).from(blocks).where(between(viewerId, person)));
+
+// One direction: leaves out the rows whose person the viewer blocked, and not the other way.
+export const notBlockedBy = (viewerId: string, person: SQLWrapper): SQL =>
+  notExists(
+    db
+      .select({ id: blocks.blockerId })
+      .from(blocks)
+      .where(and(eq(blocks.blockerId, viewerId), eq(blocks.blockedId, person))),
+  );
+
+export async function blockersOf(
+  q: Pick<typeof db, "select">,
+  personId: string,
+): Promise<string[]> {
+  const rows = await q
+    .select({ id: blocks.blockerId })
+    .from(blocks)
+    .where(eq(blocks.blockedId, personId));
+  return rows.map((r) => r.id);
+}

@@ -22,8 +22,23 @@ import { createUser, gameInput, hoursFromNow } from "@/lib/booking/booking.fixtu
 import { createGame } from "@/lib/booking/games";
 import { actOnParticipation, requestSpot } from "@/lib/booking/participations";
 import { getGameDetail, getGameInvite } from "@/lib/booking/reads";
+import { messageForReport, readChat } from "@/lib/chat/reads";
+import { markRead, sendMessage } from "@/lib/chat/writes";
 import { client, db } from "@/lib/db/client";
-import { blocks, clientProfiles, games, participations, profiles, venues } from "@/lib/db/schema";
+import {
+  blocks,
+  clientProfiles,
+  gameChatReads,
+  games,
+  notifications,
+  participations,
+  profiles,
+  pushSubscriptions,
+  reports,
+  venues,
+} from "@/lib/db/schema";
+import { saveSubscription } from "@/lib/notifications/subscriptions";
+import { reportPlayer } from "@/lib/safety/writes";
 import { createVenue, createVenueProfile } from "@/lib/venues/writes";
 import { venueInput } from "@/lib/venues/venues.fixtures";
 import { canSignIn, codeFor, mailTo, PASSWORD, signUp, someEmail } from "./account.fixtures";
@@ -203,6 +218,40 @@ describe("deleting an account", () => {
       await db.select().from(clientProfiles).where(eq(clientProfiles.profileId, user.id)),
     ).toEqual([]);
     expect(await db.select().from(blocks).where(eq(blocks.blockerId, user.id))).toEqual([]);
+  });
+
+  it("takes their messages, notifications and phone with it, and keeps what was reported", async () => {
+    const user = await signUp("Going Away");
+    const friend = await createUser("Friend");
+    const { id: gameId } = await createGame(friend, gameInput());
+    const spot = await requestSpot(user.id, gameId);
+    await actOnParticipation(friend, spot.id, "approve");
+    await saveSubscription(user.id, {
+      endpoint: `https://push.example.com/${user.id}`,
+      p256dh: "key",
+      auth: "auth",
+    });
+    const { message } = await sendMessage(user.id, gameId, "My number is 050 123 45 67");
+    await sendMessage(friend, gameId, "Thanks");
+    await markRead(user.id, gameId, message.seq);
+    const reported = await messageForReport(friend, message.id);
+    const report = await reportPlayer(
+      friend,
+      { playerId: user.id, reason: "spam", details: null },
+      reported,
+    );
+
+    await deleteAccount(user, PASSWORD);
+
+    expect((await readChat(friend, gameId)).messages.map((m) => m.body)).toEqual(["Thanks"]);
+    const left = await Promise.all(
+      [gameChatReads, notifications, pushSubscriptions].map((t) =>
+        db.select({ id: t.profileId }).from(t).where(eq(t.profileId, user.id)),
+      ),
+    );
+    expect(left.flat()).toEqual([]);
+    const [kept] = await db.select().from(reports).where(eq(reports.id, report.id));
+    expect(kept.messageText).toBe("My number is 050 123 45 67");
   });
 
   it("leaves no way in and nothing personal behind, and frees the email", async () => {

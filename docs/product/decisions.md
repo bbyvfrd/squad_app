@@ -10,7 +10,7 @@ This is the only home for product decisions. Only the founder locks or reverses 
 - Eight fixed sports, all equal: football, basketball, tennis, volleyball, padel, running, gym/fitness, swimming. Users can't add sports.
 - Two surfaces: client (`/app`) and venue owner (`/venue`). Venue owners manage listings only and don't create games.
 - Approval by the organizer confirms the spot. There is no second confirmation.
-- Participation is `requested`, `approved`, `declined` or `cancelled`. There are no waitlists, penalties, fees or fairness rules.
+- Participation is `requested`, `approved`, `declined` or `cancelled`. There are no penalties, fees or fairness rules. A full game has a [waitlist](#built-to-confirm-editing-a-game-and-the-waitlist), which adds no status.
 - Skill levels are advisory. They never block a request.
 - The "How will you use SQUAD?" screen is optional. It never limits what someone can do.
 - Native iOS and Android come after the web app.
@@ -25,11 +25,12 @@ Decided by the founder on 2026-12-23. Built the same day, not released yet. The 
 - The player side and the owner side go public in the same release. The player side is built first.
 - The "Own or run a venue?" button on the "How will you use SQUAD?" screen is how someone becomes a venue owner. Continue and Skip lead to a player account. There is no separate choice screen. The account becomes a venue account when the business name and phone are saved, so a mistaken tap can be undone with Back.
 - An account is either a player or a venue. Only the founder can switch it, and only when it has no games, requests or listings. Existing accounts are players.
+- A listing can have one cover photo. It is optional: without one, the listing keeps its sport's color and icon. Planned as the step after venues, built 2026-12-24.
 - A listing needs a name, at least one sport, a city, an address and a phone number. A description and one "from" price are optional. The price is in whole manat, per hour or per visit, and is information only.
 - An owner can have up to 10 listings. They go live when saved, after an optional preview. There are no drafts and no review.
 - Venues is the third tab, after Home and Games. It is one list with sport and city filters and a search by name or address. The order is A to Z unless someone changes it.
-- An organizer can pick a listed venue or type any place. Location stays optional and can't be changed after the game is created.
-- A game shows the venue's current details. If the listing is removed, it shows the name and address saved when the game was created.
+- An organizer can pick a listed venue or type any place. Location stays optional.
+- A game shows the venue's current details. If the listing is removed, it shows the name and address saved when the venue was picked.
 - SQUAD doesn't book venues. The venue picker and the venue page both say so.
 - Owners don't see, approve or hear about games at their venue.
 - Only signed-in people see venues.
@@ -39,16 +40,59 @@ Decided by the founder on 2026-12-23. Built the same day, not released yet. The 
 
 Decided by the founder on 2026-12-23. Built by 2026-12-24, not released yet. The details are in the [spec](../engineering/specs/2026-12-23-discovery-and-profile-design.md).
 
-- Location is by city. There is no distance and no "near you".
+- Filters are by city. There is no filter or order by distance. Maps came later, see below.
 - Games opens on all upcoming games, soonest first, with a slider for the next 14 days. Its filters are sport, city, time of day, skill level and spots left. A chosen level also shows games for all levels.
 - Venues adds filters for price and upcoming games, and can be sorted A to Z or by lowest price.
 - Filters stay while someone opens a game or venue and goes back. Tapping the tab clears them.
 - When an organizer types a place, they can add a city. It is optional.
 - A search bar on Home finds upcoming games, venues and sports. It never finds people.
-- Profile is the last tab and only its owner sees it. It shows name, city, levels, games played, games hosted and the most played sport. Name, city and levels can be changed there.
+- Profile is the last tab and only its owner sees it. It shows name, city, levels, games played, games hosted and the most played sport. Name, city and levels can be changed there. The [picture](#chosen-on-2026-12-24-profile-photos-and-avatars), added on 2026-12-24, is the one part others see besides the name.
 - "Played" means a confirmed spot in a game that started and wasn't cancelled. It includes hosted games. The app doesn't record who turned up.
 - Every tap reacts at once and every page has a placeholder. Pages don't slide.
 - The invite link is the next feature after this one. Built 2026-12-24, see the open question below.
+
+## Built, to confirm: editing a game and the waitlist
+
+On 2026-12-24 the founder asked for every feature an app like this needs. We picked these two from that ask. Until then, editing was deferred and waitlists were out of v1. The rules are our choices and the founder can change any of them. The details are in the [spec](../engineering/specs/2026-12-24-edit-game-and-waitlist-design.md).
+
+- An organizer can change everything about a game except its sport, until it starts.
+- When the time or place changes, confirmed players keep their spots. Each player sees what it was before until they press "Got it", and the organizer sees who hasn't.
+- Capacity can't go below the confirmed players.
+- A player can ask for a spot in a full game. The request joins the waitlist, in the order people asked, and the player sees their number.
+- When a spot opens, the organizer decides who gets it. Nobody is moved up automatically.
+
+## Chosen on 2026-12-24: game chat
+
+On 2026-12-24 the founder asked for every feature an app like this needs. Chat had been out of v1, and Claude read that as bringing it in. The details below are Claude's choices, and the founder can change any of them. More is in the [spec](../engineering/specs/2026-12-24-game-chat-design.md).
+
+- Every game has one group chat. There are no private messages between two people.
+- The organizer and players with a confirmed spot can read and write. Someone who leaves or is removed loses it at once. A newly confirmed player sees what was written before.
+- It is text only: no photos, and links can't be tapped.
+- Authors can remove their own messages. The organizer can remove any message in their game. Everyone sees that a message was removed.
+- Any message from someone else can be reported, and SQUAD gets a copy of its text. Blocking someone hides what they write from the one who blocked, except from an organizer in their own game, who has to be able to remove it.
+- It closes 24 hours after the game ends, or starts if it has no end time, and can be read after that. A cancelled game keeps its chat until then.
+- New messages arrive within a few seconds while the chat is open. There are no "seen" marks and no "typing" signs.
+
+## Chosen on 2026-12-24: profile photos and avatars
+
+On 2026-12-24 the founder asked for profile photos, and for our own avatars in the SQUAD style, for men and women, when there is no photo. The details below are our choices, and the founder can change any of them. More is in the [spec](../engineering/specs/2026-12-24-profile-photos-and-avatars-design.md).
+
+- A player can have one photo. They fit it into the circle themselves, and can change or remove it at any time.
+- There are twenty avatars: eight men, eight women and four that are neither. Anyone can pick any of them.
+- The app never guesses whether someone is a man or a woman. Until they choose, they get one of the four that are neither. The "How will you use SQUAD?" screen asks, and it can be skipped.
+- Everyone signed in sees a player's picture next to their name. The public invite page shows none.
+- Nobody checks a photo before others see it. It can be reported like a player.
+
+## Maps
+
+The founder asked for maps "where it is needed" on 2026-12-24, which reverses the earlier "no maps or distance in v1". Built the same day, not released yet. The founder decided on having maps; the choices below were made while building, and are not locked. The details are in the [spec](../engineering/specs/2026-12-24-maps-design.md).
+
+- Games and Venues each have a map view beside the list, with the same filters.
+- A game's page and a venue's page show the place on a map, with directions in Google Maps, Waze or Apple Maps.
+- An exact spot is optional. A venue's owner sets it for the venue, and an organizer for a place they typed.
+- The app asks for a player's location only when they tap "My location". It stays in their browser.
+- The map is free and needs no account: MapLibre with OpenFreeMap.
+- The public invite page has no map and no coordinates.
 
 ## Locked: implementation
 
@@ -87,10 +131,8 @@ Older notes disagreed on these points. The founder's rule was that the built app
 | --- | --- | --- |
 | Payments | The need is unproven | Evidence that deposits or payments matter at launch |
 | How SQUAD makes money | No local evidence on who would pay | Evidence of willingness to pay. See [revenue](../growth/revenue.md) |
-| Maps and distance | v1 uses a text location and a city | A feature that needs real distance |
-| Venue photos | The app has no file storage | The first venues release. One cover photo per venue comes next |
+| Address search on the map, and order by distance | The free address services limit use and know few places here | Many venues close together, or a paid service |
 | Real venues added by SQUAD | A demo doesn't need them | Before public launch: 20 to 30 checked venues marked "Added by SQUAD", an "Is this your venue?" line, a handover script and a public contact address |
-| Editing a game, including its venue | It also affects confirmed players | Its own spec |
 
 ## Open questions
 

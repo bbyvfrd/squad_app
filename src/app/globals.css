@@ -228,16 +228,30 @@ dialog.sqapp-sheet-host::backdrop {
   color: var(--fg-primary);
 }
 
-/* 13. Plan 09 bridge: neutral initials for the avatar stack. The vendored .sq-av has
-       no fill of its own, only the sport-identity one, and there is no per-person
-       tint yet. Upstream to the SQUAD system later, then delete. */
+/* 13. Plan 09 bridge: a neutral fill for the avatar stack. The vendored .sq-av has none of
+       its own, only the sport-identity one. It shows on "+3", and until a picture has
+       loaded. Upstream to the SQUAD system later, then delete. */
 .sq-avatars .sq-av:not([class*="sq-sport-"]) {
   background: var(--bg-track);
   color: var(--fg-primary);
 }
-/* the vendored 10px overlap covers half of the initials beneath */
+/* the vendored 10px overlap covers too much of the face beneath */
 .sq-avatars .sq-av + .sq-av {
-  margin-left: -3px;
+  margin-left: -7px;
+}
+/* Avatar in src/components/ui/avatar.tsx: a photo or a drawn avatar, sized by its caller. */
+.sqapp-avatar {
+  display: block;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--bg-track);
+}
+.sqapp-avatar > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* 14. Plan 09 bridge: the vendored "Full" spots state is raw --steel-500, under

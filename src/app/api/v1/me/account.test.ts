@@ -14,6 +14,7 @@ vi.mock("@/lib/account/changes", () => ({
   finishEmailChange: vi.fn(),
 }));
 vi.mock("@/lib/account/delete", () => ({ deleteAccount: vi.fn() }));
+vi.mock("@/lib/chat/reads", () => ({ messageForReport: vi.fn() }));
 vi.mock("@/lib/safety/writes", () => ({
   blockPlayer: vi.fn(),
   unblockPlayer: vi.fn(),
@@ -127,7 +128,14 @@ describe("deletion", () => {
 
 describe("blocks and reports", () => {
   it("lists, blocks and unblocks", async () => {
-    const items = [{ id: OTHER, name: "Farid", blockedAt: "2026-12-24T10:00:00.000Z" }];
+    const items = [
+      {
+        id: OTHER,
+        name: "Farid",
+        picture: "/avatars/any-1.svg",
+        blockedAt: "2026-12-24T10:00:00.000Z",
+      },
+    ];
     vi.mocked(listBlocked).mockResolvedValue(items);
     await expect((await BLOCKED(req())).json()).resolves.toEqual({ items });
     expect((await BLOCK(req(), at(OTHER))).status).toBe(200);

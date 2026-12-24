@@ -3,6 +3,7 @@ import { BookingError } from "./errors";
 import {
   checkAction,
   checkCancelGame,
+  checkEditGame,
   checkRequest,
   checkSchedule,
   displayStatus,
@@ -91,10 +92,8 @@ describe("checkRequest", () => {
       ),
     ).toBeNull();
   });
-  it("blocks a full game", () => {
-    expect(codeOf(() => checkRequest(game({ confirmedCount: 4 }), null, P1, NOW))).toBe(
-      "GAME_FULL",
-    );
+  it("lets a player wait for a spot in a full game", () => {
+    expect(codeOf(() => checkRequest(game({ confirmedCount: 4 }), null, P1, NOW))).toBeNull();
   });
 });
 
@@ -157,6 +156,22 @@ describe("checkAction", () => {
     expect(
       codeOf(() => checkAction("approve", game({ confirmedCount: 4 }), part(), ORG, NOW)),
     ).toBe("GAME_FULL");
+  });
+});
+
+describe("checkEditGame", () => {
+  it("lets only the organizer edit, before the start", () => {
+    expect(codeOf(() => checkEditGame(game(), {}, ORG, NOW))).toBeNull();
+    expect(codeOf(() => checkEditGame(game(), {}, P1, NOW))).toBe("FORBIDDEN");
+    expect(codeOf(() => checkEditGame(game({ status: "cancelled" }), {}, ORG, NOW))).toBe(
+      "GAME_CANCELLED",
+    );
+    expect(codeOf(() => checkEditGame(game(), {}, ORG, START))).toBe("GAME_STARTED");
+  });
+  it("never takes a confirmed player's spot", () => {
+    const three = game({ confirmedCount: 3 });
+    expect(codeOf(() => checkEditGame(three, { capacity: 3 }, ORG, NOW))).toBeNull();
+    expect(codeOf(() => checkEditGame(three, { capacity: 2 }, ORG, NOW))).toBe("SPOTS_TAKEN");
   });
 });
 

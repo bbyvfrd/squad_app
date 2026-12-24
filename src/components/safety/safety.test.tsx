@@ -28,7 +28,11 @@ beforeAll(() => {
 });
 beforeEach(() => vi.resetAllMocks());
 
-const FARID = { id: "0198f1b2-7c3a-7d4e-8f00-00000000000f", name: "Farid" };
+const FARID = {
+  id: "0198f1b2-7c3a-7d4e-8f00-00000000000f",
+  name: "Farid",
+  picture: "/avatars/any-1.svg",
+};
 const GAME = "0198f1b2-7c3a-7d4e-8f00-00000000000a";
 const MESSAGE = "0198f1b2-7c3a-7d4e-8f00-00000000000b";
 const button = (name: string) => screen.getByRole("button", { name });
@@ -129,7 +133,12 @@ describe("PersonSheet", () => {
 describe("BlockedList", () => {
   const people = [
     { ...FARID, blockedAt: "2026-12-24T10:00:00.000Z" },
-    { id: "a", name: "Aydan", blockedAt: "2026-12-23T10:00:00.000Z" },
+    {
+      id: "a",
+      name: "Aydan",
+      picture: "/avatars/any-1.svg",
+      blockedAt: "2026-12-23T10:00:00.000Z",
+    },
   ];
   it("says how to block someone when nobody is", () => {
     render(<BlockedList people={[]} />);

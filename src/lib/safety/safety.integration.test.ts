@@ -9,7 +9,13 @@ import { keyOf, takeAttempt } from "@/lib/auth/limits";
 import { createUser, gameInput } from "@/lib/booking/booking.fixtures";
 import { createGame } from "@/lib/booking/games";
 import { actOnParticipation, requestSpot } from "@/lib/booking/participations";
-import { countOpenGames, getGameDetail, listMyGames, listOpenGames } from "@/lib/booking/reads";
+import {
+  countOpenGames,
+  getGameDetail,
+  listMyGames,
+  listOpenGames,
+  listOpenGamesOnMap,
+} from "@/lib/booking/reads";
 import { client, db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { attemptLimits, reports } from "@/lib/db/schema";
@@ -28,10 +34,12 @@ async function twoPlayers() {
   await ensureClientProfile(host);
   await ensureClientProfile(other);
   const title = `Safety ${newId()}`; // found by its text, whatever else is in the database
-  const game = (await createGame(host, gameInput({ title }))).id;
+  const game = (await createGame(host, gameInput({ title, point: { lat: 40.3777, lng: 49.892 } })))
+    .id;
   const seenBy = async (viewer: string) => ({
     listed: (await listOpenGames(viewer, { q: title })).items.length,
     counted: (await countOpenGames(viewer, { q: title })).total,
+    onMap: (await listOpenGamesOnMap(viewer, { q: title })).length,
   });
   return { host, other, game, seenBy };
 }
@@ -39,13 +47,13 @@ async function twoPlayers() {
 describe("blocking", () => {
   it.each(["the host", "the player"])("hides the game when %s blocks", async (who) => {
     const { host, other, game, seenBy } = await twoPlayers();
-    expect(await seenBy(other)).toEqual({ listed: 1, counted: 1 });
+    expect(await seenBy(other)).toEqual({ listed: 1, counted: 1, onMap: 1 });
 
     const [blocker, blocked] = who === "the host" ? [host, other] : [other, host];
     await blockPlayer(blocker, blocked);
     await blockPlayer(blocker, blocked); // again is fine
-    expect(await seenBy(other)).toEqual({ listed: 0, counted: 0 });
-    expect(await seenBy(host)).toEqual({ listed: 1, counted: 1 });
+    expect(await seenBy(other)).toEqual({ listed: 0, counted: 0, onMap: 0 });
+    expect(await seenBy(host)).toEqual({ listed: 1, counted: 1, onMap: 1 });
     await expect(getGameDetail(other, game)).rejects.toMatchObject(NOT_FOUND);
     await expect(requestSpot(other, game)).rejects.toMatchObject(NOT_FOUND);
 

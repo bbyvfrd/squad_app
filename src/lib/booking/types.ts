@@ -1,5 +1,6 @@
 // src/lib/booking/types.ts
 // Core loop vocabulary (spec §5). Pure: safe in server and browser code.
+import type { Point } from "@/lib/map/point";
 import type { City } from "@/lib/venues/types";
 
 export const SPORT_KEYS = [
@@ -38,19 +39,41 @@ export const CAPACITY_MAX = 100;
 export const TITLE_MAX = 80;
 export const LOCATION_MAX = 120;
 export const NOTES_MAX = 1000;
+export const REQUEST_NOTE_MAX = 200; // the database checks it too
 export const PAGE_SIZE = 20;
+export const MAP_MAX = 300; // the most a map view shows at once
 
-export type Person = { id: string; name: string };
+// `picture` is the address of their photo, or of an avatar: everyone has one.
+export type Person = { id: string; name: string; picture: string };
 
 // The listed venue a game is at. null when the place was typed, not set, or the listing
 // was removed.
 export type GameVenue = { id: string; name: string; address: string; city: City } | null;
+
+// When and where a game is, as a player reads it.
+export type GameTerms = {
+  startsAt: string; // ISO 8601 UTC
+  endsAt: string | null;
+  place: string | null; // on one line
+};
+
+// The terms a player last knew, once the organizer has changed them.
+export type GameChange = GameTerms & {
+  at: string; // when they last changed, ISO 8601 UTC
+};
 
 export type Viewer = {
   role: "organizer" | "player";
   participationId: string | null;
   status: ParticipationStatus | null; // null = no request yet
   cancelledBy: Actor | null;
+  change: GameChange | null; // only while the viewer holds or waits for a spot
+};
+
+// The pending requests of a full game, in the order they were made.
+export type Waitlist = {
+  count: number;
+  position: number | null; // the viewer's own place, from 1
 };
 
 export type GameSummary = {
@@ -62,6 +85,7 @@ export type GameSummary = {
   locationText: string | null; // for a live venue, its current name and address
   venue: GameVenue;
   city: City | null; // a live venue's current one, otherwise the one saved with the game
+  point: Point | null; // the exact spot, from the same place as the city
   skillLevel: SkillLevel | null; // null = all levels
   capacity: number;
   confirmedCount: number; // approved participations, organizer included
@@ -78,11 +102,15 @@ export type GameDetail = GameSummary & {
   notes: string | null;
   roster: Person[]; // every confirmed player, organizer first
   viewerLevel: SkillLevel | null; // the viewer's level for this game's sport
+  waitlist: Waitlist | null; // null while the game has spots left
 };
 
 // What the invite page shows someone without an account: no players, no notes, and only the
-// organizer's first name. See getGameInvite.
-export type GameInvite = Omit<GameSummary, "organizer" | "going" | "viewer" | "pendingCount"> & {
+// organizer's first name, and the place in words but not its spot. See getGameInvite.
+export type GameInvite = Omit<
+  GameSummary,
+  "organizer" | "going" | "viewer" | "pendingCount" | "point"
+> & {
   organizerFirstName: string;
 };
 
@@ -93,6 +121,8 @@ export type RequestRow = {
   status: ParticipationStatus;
   cancelledBy: Actor | null;
   level: SkillLevel | null; // the player's level for this game's sport
+  note: string | null; // what the player wrote to the organizer with the request
+  changeUnseen: boolean; // the time or place changed, and the player hasn't said they saw it
   requestedAt: string;
   decidedAt: string | null;
 };

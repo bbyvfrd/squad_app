@@ -183,10 +183,14 @@ describe("Data API roles cannot read a city (migration 0010)", () => {
       order by 1
     `;
     expect(rows.map((r) => r.hidden)).toEqual([
+      "anon avatar",
       "anon city_id",
       "anon deleted_at",
+      "anon photo_id",
+      "authenticated avatar",
       "authenticated city_id",
       "authenticated deleted_at",
+      "authenticated photo_id",
     ]);
   });
 });
@@ -335,6 +339,32 @@ describe("client_sports RLS: private to its owner", () => {
     ]);
     const seen = await asUser(b, (tx) => tx`select profile_id from client_sports`);
     expect(seen.map((r) => r.profile_id)).toEqual([b]);
+  });
+});
+
+describe("participations RLS: a note is between two people", () => {
+  it("shows it to the player and the organizer, and to nobody else", async () => {
+    const [organizer, player, other] = await Promise.all(
+      ["Org", "Player", "Other"].map(createUser),
+    );
+    const gameId = newId();
+    await db.insert(games).values({
+      id: gameId,
+      organizerId: organizer,
+      sportId: await footballId(),
+      title: "Private note",
+      startsAt: new Date(Date.now() + 86_400_000),
+      capacity: 10,
+    });
+    await db.insert(clientProfiles).values({ profileId: player });
+    await db
+      .insert(participations)
+      .values({ id: newId(), gameId, playerId: player, note: "I play in goal" });
+    const read = (as: string) =>
+      asUser(as, (tx) => tx`select note from participations where game_id = ${gameId}`);
+    expect(await read(player)).toHaveLength(1);
+    expect(await read(organizer)).toHaveLength(1);
+    expect(await read(other)).toHaveLength(0);
   });
 });
 

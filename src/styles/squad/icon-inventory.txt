@@ -4,6 +4,7 @@ arrow_forward
 block
 bolt
 call
+chat
 check
 checklist
 chevron_right
@@ -11,6 +12,7 @@ close
 cloud_off
 dark_mode
 delete
+directions
 directions_run
 distance
 edit
@@ -27,13 +29,18 @@ image
 inbox
 info
 light_mode
+list
 location_city
 location_on
 lock
 lock_open
 logout
 mail
+map
 more_horiz
+more_vert
+my_location
+notifications
 open_in_new
 payments
 person

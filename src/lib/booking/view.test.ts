@@ -8,6 +8,7 @@ const player = (over: Partial<Viewer> = {}): Viewer => ({
   participationId: null,
   status: null,
   cancelledBy: null,
+  change: null,
   ...over,
 });
 const g = (over: Partial<Pick<GameDetail, "status" | "started" | "viewer">>) => ({
@@ -22,6 +23,9 @@ describe("detailState", () => {
     expect(detailState(g({}))).toBe("request");
     expect(detailState(g({ status: "full" }))).toBe("full");
     expect(detailState(g({ viewer: player({ status: "requested" }) }))).toBe("pending");
+    expect(detailState(g({ status: "full", viewer: player({ status: "requested" }) }))).toBe(
+      "waitlisted",
+    );
     expect(detailState(g({ viewer: player({ status: "approved" }) }))).toBe("confirmed");
     expect(detailState(g({ viewer: player({ status: "declined" }) }))).toBe("declined");
     expect(detailState(g({ viewer: player({ status: "cancelled", cancelledBy: "player" }) }))).toBe(
@@ -55,10 +59,12 @@ describe("detailState", () => {
 
 describe("viewerBadge", () => {
   it("labels the viewer's relationship to a game", () => {
-    expect(viewerBadge(player({ role: "organizer" }))).toBe("hosting");
-    expect(viewerBadge(player())).toBeNull();
-    expect(viewerBadge(player({ status: "requested" }))).toBe("pending");
-    expect(viewerBadge(player({ status: "cancelled", cancelledBy: "organizer" }))).toBe("removed");
+    expect(viewerBadge(g({ viewer: player({ role: "organizer" }) }))).toBe("hosting");
+    expect(viewerBadge(g({ viewer: player() }))).toBeNull();
+    expect(viewerBadge(g({ viewer: player({ status: "requested" }) }))).toBe("pending");
+    expect(
+      viewerBadge(g({ viewer: player({ status: "cancelled", cancelledBy: "organizer" }) })),
+    ).toBe("removed");
   });
 });
 

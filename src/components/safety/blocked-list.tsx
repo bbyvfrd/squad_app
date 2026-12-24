@@ -2,12 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { attemptWrite } from "@/lib/api/client";
 import { safetyClient } from "@/lib/safety/client";
 import type { BlockedPerson } from "@/lib/safety/types";
-import { initials } from "@/lib/ui/initials";
 
 // The people this player blocked, on the account page.
 export function BlockedList({ people }: { people: BlockedPerson[] }) {
@@ -42,9 +42,7 @@ export function BlockedList({ people }: { people: BlockedPerson[] }) {
     <ul className="v1-rows ac-blocked">
       {people.map((person) => (
         <li key={person.id} className="v1-conf">
-          <span className="v1-req-av" aria-hidden>
-            {initials(person.name)}
-          </span>
+          <Avatar picture={person.picture} className="v1-req-av" />
           <div className="v1-req-body">
             <div className="v1-req-name">{person.name}</div>
           </div>

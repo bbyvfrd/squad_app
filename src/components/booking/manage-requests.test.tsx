@@ -35,21 +35,37 @@ beforeEach(() => vi.resetAllMocks());
 const NOW = new Date(Date.now() + 1000).toISOString();
 const row = (over: Partial<RequestRow>): RequestRow => ({
   id: "r",
-  player: { id: "x", name: "Player" },
+  player: { id: "x", name: "Player", picture: "/avatars/any-1.svg" },
   isOrganizer: false,
   status: "requested",
   cancelledBy: null,
   level: null,
+  note: null,
+  changeUnseen: false,
   requestedAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
   decidedAt: null,
   ...over,
 });
 const requests: RequestRow[] = [
-  row({ id: "r1", player: { id: "p1", name: "Farid" }, level: "advanced" }),
-  row({ id: "r2", player: { id: "p2", name: "Orxan" } }),
-  row({ id: "r0", player: { id: "o", name: "Elvin" }, isOrganizer: true, status: "approved" }),
+  row({
+    id: "r1",
+    player: { id: "p1", name: "Farid", picture: "/avatars/any-1.svg" },
+    level: "advanced",
+  }),
+  row({ id: "r2", player: { id: "p2", name: "Orxan", picture: "/avatars/any-1.svg" } }),
+  row({
+    id: "r0",
+    player: { id: "o", name: "Elvin", picture: "/avatars/any-1.svg" },
+    isOrganizer: true,
+    status: "approved",
+  }),
   // a level, so "No level set" stays unique: confirmed rows show levels too (artboard)
-  row({ id: "r3", player: { id: "p3", name: "Aydan" }, status: "approved", level: "amateur" }),
+  row({
+    id: "r3",
+    player: { id: "p3", name: "Aydan", picture: "/avatars/any-1.svg" },
+    status: "approved",
+    level: "amateur",
+  }),
 ];
 const game = (over: Partial<GameDetail> = {}): GameDetail => ({
   id: "0198f1b2-7c3a-7d4e-8f00-123456789abc",
@@ -60,19 +76,27 @@ const game = (over: Partial<GameDetail> = {}): GameDetail => ({
   locationText: null,
   venue: null,
   city: null,
+  point: null,
   skillLevel: null,
   capacity: 14,
   confirmedCount: 8,
   spotsLeft: 6,
   status: "open",
   started: false,
-  organizer: { id: "o", name: "Elvin" },
+  organizer: { id: "o", name: "Elvin", picture: "/avatars/any-1.svg" },
   going: [],
   pendingCount: 2,
   notes: null,
   roster: [],
   viewerLevel: null,
-  viewer: { role: "organizer", participationId: "r0", status: "approved", cancelledBy: null },
+  waitlist: null,
+  viewer: {
+    role: "organizer",
+    participationId: "r0",
+    status: "approved",
+    cancelledBy: null,
+    change: null,
+  },
   ...over,
 });
 const screenFor = (g: GameDetail = game(), rows: RequestRow[] = requests) => (
@@ -80,17 +104,51 @@ const screenFor = (g: GameDetail = game(), rows: RequestRow[] = requests) => (
 );
 
 describe("ManageRequests", () => {
+  it("shows a player's note, before and after approval, and nothing without one", () => {
+    const { container } = render(
+      screenFor(game(), [
+        row({
+          id: "r1",
+          player: { id: "p1", name: "Farid", picture: "/avatars/any-1.svg" },
+          note: "I play in goal",
+        }),
+        row({ id: "r2", player: { id: "p2", name: "Orxan", picture: "/avatars/any-1.svg" } }),
+        row({
+          id: "r3",
+          player: { id: "p3", name: "Aydan", picture: "/avatars/any-1.svg" },
+          status: "approved",
+          note: "At 20:00",
+        }),
+      ]),
+    );
+    expect(screen.getByText("I play in goal")).toBeInTheDocument();
+    expect(screen.getByText("At 20:00")).toBeInTheDocument();
+    expect(container.querySelectorAll(".v1-req-note")).toHaveLength(2);
+  });
   it("shows levels and blocks approvals when the game is full", () => {
     render(screenFor(game({ status: "full", spotsLeft: 0, confirmedCount: 14 })));
     expect(screen.getByText(/14 of 14/)).toBeInTheDocument();
     expect(screen.getByText("No level set")).toBeInTheDocument();
     for (const b of screen.getAllByRole("button", { name: /approve/i })) expect(b).toBeDisabled();
-    expect(screen.getAllByText("Game is full").length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: "Waitlist (2)" })).toBeInTheDocument();
+    expect(screen.getByText("Number 1")).toBeInTheDocument();
+    expect(screen.getByText("Number 2")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add spots" })).toHaveAttribute(
+      "href",
+      `/app/games/${game().id}/edit`,
+    );
     expect(screen.getAllByRole("button", { name: /remove/i })).toHaveLength(1);
     // only approving waits for a free spot
     for (const b of screen.getAllByRole("button", { name: /^(decline|remove) /i }))
       expect(b).toBeEnabled();
     expect(screen.getByText("Organizer")).toBeInTheDocument();
+  });
+  it("names the players who haven't seen a change, while it matters", () => {
+    const list = requests.map((r) => ({ ...r, changeUnseen: r.id === "r1" }));
+    const { rerender } = render(screenFor(game(), list));
+    expect(screen.getAllByText("Hasn't seen the change")).toHaveLength(1);
+    rerender(screenFor(game({ started: true }), list));
+    expect(screen.queryByText("Hasn't seen the change")).toBeNull();
   });
   it("is read only once the game has started", () => {
     render(screenFor(game({ started: true })));
@@ -311,7 +369,10 @@ describe("focus after a write", () => {
 
 describe("ManageRequests, the options of a player", () => {
   it("offers them for everyone but the organizer and a deleted account", () => {
-    const gone = row({ id: "r4", player: { id: "p4", name: "Deleted account" } });
+    const gone = row({
+      id: "r4",
+      player: { id: "p4", name: "Deleted account", picture: "/avatars/any-1.svg" },
+    });
     render(screenFor(game(), [...requests, gone]));
     const names = screen
       .getAllByRole("button", { name: /^Report or block / })

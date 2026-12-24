@@ -3,7 +3,7 @@
 // serializes every request, decision and cancel on that game, so the confirmed count
 // read here cannot change under the caller before it writes.
 import "server-only";
-import { and, count, eq, isNull } from "drizzle-orm";
+import { and, asc, count, eq, isNull } from "drizzle-orm";
 import type { db } from "@/lib/db/client";
 import { games, participations } from "@/lib/db/schema";
 import { BookingError } from "./errors";
@@ -32,4 +32,15 @@ export async function lockGameFacts(
     .from(participations)
     .where(and(eq(participations.gameId, gameId), eq(participations.status, "approved")));
   return { ...g, confirmedCount: Number(row?.n ?? 0) };
+}
+
+// The pending requests of a game by id, the oldest first. While the game is full they are its
+// waitlist, in order.
+export async function pendingInOrder(q: Pick<Tx, "select">, gameId: string): Promise<string[]> {
+  const rows = await q
+    .select({ id: participations.id })
+    .from(participations)
+    .where(and(eq(participations.gameId, gameId), eq(participations.status, "requested")))
+    .orderBy(asc(participations.requestedAt), asc(participations.id));
+  return rows.map((r) => r.id);
 }

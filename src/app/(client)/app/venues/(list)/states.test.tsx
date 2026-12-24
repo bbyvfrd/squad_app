@@ -18,7 +18,7 @@ vi.mock("@/lib/venues/reads", () => ({ listCities: vi.fn() }));
 beforeEach(() => {
   query = "sport=padel&city=baku&q=sah";
   vi.mocked(listCities).mockReset();
-  vi.mocked(listCities).mockResolvedValue([{ key: "baku", name: "Baku" }]);
+  vi.mocked(listCities).mockResolvedValue([{ key: "baku", name: "Baku", center: null }]);
 });
 
 // The layout holds the heading and the filters, so they stay in every state of the list.

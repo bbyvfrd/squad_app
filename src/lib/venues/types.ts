@@ -1,6 +1,7 @@
 // src/lib/venues/types.ts
 // Venue vocabulary (venues spec §6). Pure: safe in server and browser code.
 import type { SportKey } from "@/lib/booking/types";
+import type { Point } from "@/lib/map/point";
 
 export const NAME_MAX = 80;
 export const ADDRESS_MAX = 160;
@@ -19,7 +20,16 @@ export const MAX_PRICE = { from: 5, to: 150, step: 5 };
 export const VENUE_ORDERS = ["name", "price"] as const; // A to Z when none is asked for
 export type VenueOrder = (typeof VENUE_ORDERS)[number];
 
+// The cover photo (one per venue). Hosting takes no request over 4.5 MB, so the browser sends a
+// smaller copy; a native app must too.
+export const PHOTO_MAX_BYTES = 4 * 1024 * 1024;
+export const PHOTO_SIZES = ["card", "page"] as const;
+export type PhotoSize = (typeof PHOTO_SIZES)[number];
+export type VenuePhoto = Record<PhotoSize, string>; // the address of each size
+
 export type City = { key: string; name: string };
+// As the list of cities has it. The centre is where a map of it starts, null when not known.
+export type CityOnMap = City & { center: Point | null };
 export type Price = { amount: number; unit: PriceUnit };
 
 export type VenueSummary = {
@@ -29,6 +39,8 @@ export type VenueSummary = {
   city: City;
   address: string;
   price: Price | null;
+  photo: VenuePhoto | null;
+  point: Point | null; // the exact spot, null until the owner sets it
 };
 
 export type VenueDetail = VenueSummary & {

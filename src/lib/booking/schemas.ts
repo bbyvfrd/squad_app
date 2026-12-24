@@ -1,6 +1,7 @@
 // src/lib/booking/schemas.ts
 // Request validation at the /api/v1 boundary (spec §5). Pure: the create form reuses it.
 import { z } from "zod";
+import { optionalPoint } from "@/lib/map/point";
 import { searchSchema } from "@/lib/search/text";
 import { CITY_KEY_MAX } from "@/lib/venues/types";
 import {
@@ -9,6 +10,7 @@ import {
   LOCATION_MAX,
   NOTES_MAX,
   PAGE_SIZE,
+  REQUEST_NOTE_MAX,
   SKILL_LEVELS,
   SPORT_KEYS,
   TIMES_OF_DAY,
@@ -24,12 +26,9 @@ const instant = z.iso
   .datetime({ offset: true })
   .refine((v) => new Date(v).getUTCFullYear() <= 2099);
 
+const text = (max: number) => z.string().trim().max(max).refine(noNul);
 const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .refine(noNul)
+  text(max)
     .nullish()
     .transform((v) => (v ? v : null));
 
@@ -40,33 +39,77 @@ export const idSchema = z
   .string()
   .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
 
+const title = z.string().trim().min(1).max(TITLE_MAX).refine(noNul);
+const capacity = z.number().int().min(CAPACITY_MIN).max(CAPACITY_MAX);
+
+// Where a game is: a part of a new game, and replaced as a whole when one is edited.
+const placeFields = {
+  locationText: optionalText(LOCATION_MAX),
+  city: optionalText(CITY_KEY_MAX), // a city key; the write checks that it exists
+  point: optionalPoint, // the exact spot of a typed place
+  venueId: idSchema.nullish().transform((v) => v ?? null), // a listed venue
+};
+const placeSchema = z.object(placeFields);
+export type PlaceInput = z.output<typeof placeSchema>;
+// a game is at a listed venue or at a typed place
+const onePlace = (p: PlaceInput) => !p.venueId || !p.locationText;
+// a listed venue brings its own city and spot, and neither of them alone is a place
+const cityOfPlace = (p: PlaceInput) => !p.city || !!p.locationText;
+const pointOfPlace = (p: PlaceInput) => !p.point || !!p.locationText;
+
 export const createGameSchema = z
   .object({
     sport: z.enum(SPORT_KEYS),
-    title: z.string().trim().min(1).max(TITLE_MAX).refine(noNul),
+    title,
     startsAt: instant,
     endsAt: instant.nullish().transform((v) => v ?? null),
-    capacity: z.number().int().min(CAPACITY_MIN).max(CAPACITY_MAX),
-    locationText: optionalText(LOCATION_MAX),
-    city: optionalText(CITY_KEY_MAX), // a city key; the write checks that it exists
-    venueId: idSchema.nullish().transform((v) => v ?? null), // a listed venue
+    capacity,
+    ...placeFields,
     skillLevel: z
       .enum(SKILL_LEVELS)
       .nullish()
       .transform((v) => v ?? null),
     notes: optionalText(NOTES_MAX),
   })
-  // a game is at a listed venue or at a typed place
-  .refine((g) => !g.venueId || !g.locationText, { path: ["venueId"] })
-  // a listed venue brings its own city, and a city alone is not a place
-  .refine((g) => !g.city || !!g.locationText, { path: ["city"] });
+  .refine(onePlace, { path: ["venueId"] })
+  .refine(cityOfPlace, { path: ["city"] })
+  .refine(pointOfPlace, { path: ["point"] });
 export type CreateGameInput = z.output<typeof createGameSchema>;
 export type CreateGameBody = z.input<typeof createGameSchema>;
 
-export const gameActionSchema = z.object({ action: z.literal("cancel") });
-export const participationActionSchema = z.object({
-  action: z.enum(["approve", "decline", "remove", "cancel"]),
-});
+// What an organizer can change. A field left out stays as it is, and null empties it.
+// Strict: a sport can't change, and dropping it without a word would look like it did.
+const gameChanges = {
+  title: title.optional(),
+  startsAt: instant.optional(),
+  endsAt: instant.nullable().optional(),
+  capacity: capacity.optional(),
+  place: placeSchema
+    .refine(onePlace, { path: ["venueId"] })
+    .refine(cityOfPlace, { path: ["city"] })
+    .refine(pointOfPlace, { path: ["point"] })
+    .optional(),
+  skillLevel: z.enum(SKILL_LEVELS).nullable().optional(),
+  // not optionalText, which reads a field left out as an empty one
+  notes: text(NOTES_MAX)
+    .nullable()
+    .transform((v) => v || null)
+    .optional(),
+};
+
+export const requestSpotSchema = z.object({ note: optionalText(REQUEST_NOTE_MAX) });
+const editGameSchema = z.strictObject({ action: z.literal("edit"), ...gameChanges });
+export type EditGameInput = Omit<z.output<typeof editGameSchema>, "action">;
+export type EditGameBody = Omit<z.input<typeof editGameSchema>, "action">;
+export const gameActionSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("cancel") }),
+  editGameSchema,
+]);
+export const participationActionSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.enum(["approve", "decline", "remove", "cancel"]) }),
+  // the player has seen the new time or place; `changedAt` says which change
+  z.object({ action: z.literal("seen"), changedAt: z.iso.datetime() }),
+]);
 // A Baku date. The years are the ones Postgres can compare: see `instant`.
 const day = z.iso.date().refine((v) => v >= "2000" && v < "2100");
 

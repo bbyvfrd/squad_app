@@ -6,7 +6,7 @@ import { ensureClientProfile } from "@/lib/auth/bootstrap";
 import { takeAttempt } from "@/lib/auth/limits";
 import { isBookingError } from "@/lib/booking/errors";
 import { actOnParticipation } from "@/lib/booking/participations";
-import { nameOf } from "@/lib/booking/reads";
+import { personColumns, toPerson } from "@/lib/booking/reads";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { blocks, games, participations, profiles, reports } from "@/lib/db/schema";
@@ -65,15 +65,14 @@ export async function listBlocked(blockerId: string): Promise<BlockedPerson[]> {
   const rows = await db
     .select({
       id: profiles.id,
-      fullName: profiles.fullName,
-      displayName: profiles.displayName,
+      ...personColumns,
       blockedAt: blocks.createdAt,
     })
     .from(blocks)
     .innerJoin(profiles, eq(profiles.id, blocks.blockedId))
     .where(eq(blocks.blockerId, blockerId))
     .orderBy(desc(blocks.createdAt), desc(profiles.id));
-  return rows.map((r) => ({ id: r.id, name: nameOf(r), blockedAt: r.blockedAt.toISOString() }));
+  return rows.map((r) => ({ ...toPerson(r.id, r), blockedAt: r.blockedAt.toISOString() }));
 }
 
 // A message as the server read it, never as the browser sent it.

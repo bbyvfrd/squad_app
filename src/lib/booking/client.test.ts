@@ -70,6 +70,15 @@ describe("bookingClient", () => {
       body: JSON.stringify({ action: "approve" }),
     });
   });
+  it("sends a note only when there is one", async () => {
+    const bodyFor = async (note: string) => {
+      const fetch = mockFetch(201, { participation: { id: "p1", status: "requested" } });
+      await bookingClient.requestSpot("g1", note);
+      return (fetch.mock.calls[0][1] as RequestInit).body;
+    };
+    expect(await bodyFor("I play in goal")).toBe(JSON.stringify({ note: "I play in goal" }));
+    expect(await bodyFor("  ")).toBe("{}");
+  });
   it("throws the server's code and message", async () => {
     mockFetch(409, { error: { code: "GAME_FULL", message: "This game is full." } });
     await expect(bookingClient.requestSpot("g1")).rejects.toMatchObject({

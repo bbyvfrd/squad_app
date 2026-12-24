@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { V1Box, V1Field } from "@/components/booking/v1-field";
 import { Alert } from "@/components/ui/alert";
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Radio } from "@/components/ui/choice";
 import { Icon } from "@/components/ui/icon";
@@ -19,6 +20,7 @@ type Step = "menu" | "report" | "block";
 
 // What a player can do about another one: report them, or block them. `about` says where
 // they met, and goes into the report. With `start` it opens on one of the two at once.
+// `children` are more MenuRows for the menu.
 export function PersonSheet({
   person,
   about,
@@ -26,6 +28,7 @@ export function PersonSheet({
   open,
   onClose,
   onBlocked,
+  children,
 }: {
   person: Person;
   about?: { gameId?: string; messageId?: string };
@@ -33,6 +36,7 @@ export function PersonSheet({
   open: boolean;
   onClose: () => void;
   onBlocked?: () => void; // after a block, when what is on screen may be out of date
+  children?: React.ReactNode;
 }) {
   const [step, setStep] = useState<Step>(start);
   const [reason, setReason] = useState<ReportReason | null>(null);
@@ -97,7 +101,7 @@ export function PersonSheet({
         open={open}
         onClose={close}
         title={`Report ${person.name}`}
-        sub={`Only SQUAD sees this. ${person.name} is not told.`}
+        sub={`Only SQUAD sees this${about?.messageId ? ", with the message" : ""}. ${person.name} is not told.`}
         foot={
           <Button disabled={busy || !ready} onClick={report}>
             {busy && <span className="v1-spin" aria-hidden />}
@@ -171,7 +175,10 @@ export function PersonSheet({
             <li>You no longer see each other&apos;s games, or ask to play in them.</li>
             <li>{person.name} loses any spot or request in your upcoming games.</li>
             <li>You keep a spot you already have in theirs, until you leave it.</li>
-            <li>You can still both be in someone else&apos;s game.</li>
+            <li>
+              You can still both be in someone else&apos;s game. Its chat no longer shows you what{" "}
+              {person.name} writes.
+            </li>
           </ul>
         </div>
       </Sheet>
@@ -179,16 +186,26 @@ export function PersonSheet({
   }
 
   return (
-    <Sheet open={open} onClose={close} title={person.name}>
+    <Sheet
+      open={open}
+      onClose={close}
+      title={person.name}
+      lead={<Avatar picture={person.picture} className="sf-av" />}
+    >
       <div className="v1-rows">
-        <MenuRow icon="flag" title="Report" onClick={() => setStep("report")} />
+        {children}
+        <MenuRow
+          icon="flag"
+          title={about?.messageId ? "Report message" : "Report"}
+          onClick={() => setStep("report")}
+        />
         <MenuRow icon="block" title="Block" danger onClick={() => setStep("block")} />
       </div>
     </Sheet>
   );
 }
 
-function MenuRow({
+export function MenuRow({
   icon,
   title,
   danger,

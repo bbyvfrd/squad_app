@@ -32,7 +32,7 @@ It happens at once and can't be undone.
 | Upcoming games they organize | cancelled, as if they had tapped Cancel game |
 | Spots and requests in other games | cancelled, so the spot is free again |
 | Games already played | stay for the other players, organized by "Deleted account", without notes |
-| Name, city, levels, sports, blocks | deleted |
+| Name, photo, avatar, city, levels, sports, blocks | deleted |
 | Email and password | deleted. The same email can sign up again as a new account |
 | A venue's listings | taken down. Phone, description and business details are deleted. Games planned there keep the place |
 | Reports by or about them | stay, or deleting an account would be a way to get rid of them |

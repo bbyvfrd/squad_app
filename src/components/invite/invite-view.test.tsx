@@ -55,8 +55,14 @@ describe("InviteView", () => {
     expect(screen.getByText(/signed in as a venue/)).toBeInTheDocument();
   });
 
+  it("offers the waitlist of a full game", () => {
+    show({ status: "full", confirmedCount: 14, spotsLeft: 0 });
+    expect(screen.getByText("This game is full")).toBeInTheDocument();
+    expect(links()[0]?.[0]).toBe("Join the waitlist");
+    expect(links()[0]?.[1]).toMatch(/^\/signup\?next=%2Fapp%2Fgames%2F/);
+  });
+
   it.each([
-    [{ status: "full", confirmedCount: 14, spotsLeft: 0 }, "This game is full"],
     [{ status: "cancelled" }, "This game was cancelled"],
     [{ started: true }, "This game has started"],
   ] as const)("offers other games when it can't be joined: %j", (over, notice) => {

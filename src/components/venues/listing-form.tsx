@@ -6,12 +6,14 @@ import { Banner } from "@/components/booking/banner";
 import { ConfirmSheet } from "@/components/booking/confirm-sheet";
 import { PageTopbar } from "@/components/booking/page-topbar";
 import { SportGrid, V1Box, V1Field } from "@/components/booking/v1-field";
+import { SpotField } from "@/components/map/spot-field";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Segmented } from "@/components/ui/segmented";
 import { toast } from "@/components/ui/toast";
 import { ApiClientError, apiErrorMessage, newIdempotencyKey } from "@/lib/api/client";
 import type { SportKey } from "@/lib/booking/types";
+import type { Point } from "@/lib/map/point";
 import { cn } from "@/lib/ui/cn";
 import { venuesClient } from "@/lib/venues/client";
 import { formatPhone } from "@/lib/venues/format";
@@ -21,11 +23,12 @@ import {
   DESCRIPTION_MAX,
   NAME_MAX,
   PRICE_MAX,
-  type City,
+  type CityOnMap,
   type PriceUnit,
   type VenueDetail,
 } from "@/lib/venues/types";
 import { CityField } from "./city-field";
+import { PhotoField } from "./photo-field";
 import { VenueView } from "./venue-view";
 
 // In screen order: the first invalid one takes the focus.
@@ -46,6 +49,7 @@ const NOT_SAVED = "Your venue was not saved. Nothing you entered is lost.";
 // No answer from our server, or a 5xx: the venue may have been saved. The retry is safe:
 // a create reuses its key, an edit saves the same listing again.
 const UNCONFIRMED = "We could not confirm it was saved. It is safe to try again.";
+const PHOTO_NOT_SAVED = "Your venue is saved, but not its photo. It is safe to try again.";
 const NOT_REMOVED = "Your venue was not removed.";
 const REMOVAL_UNCONFIRMED = "We could not confirm it was removed. It is safe to try again.";
 
@@ -64,6 +68,7 @@ type Values = {
   sports: SportKey[];
   city: string;
   address: string;
+  point: Point | null;
   phone: string;
   amount: string;
   unit: PriceUnit;
@@ -75,6 +80,7 @@ const initialValues = (phone: string, venue?: VenueDetail): Values => ({
   sports: venue?.sports ?? [],
   city: venue?.city.key ?? "",
   address: venue?.address ?? "",
+  point: venue?.point ?? null,
   phone: formatPhone(phone),
   amount: venue?.price ? String(venue.price.amount) : "",
   unit: venue?.price?.unit ?? "hour",
@@ -107,7 +113,7 @@ export function ListingForm({
   venue,
   initialView = "form",
 }: {
-  cities: City[];
+  cities: CityOnMap[];
   phone: string;
   venue?: VenueDetail; // the listing to edit
   initialView?: "form" | "preview";
@@ -115,6 +121,10 @@ export function ListingForm({
   const router = useRouter();
   const [initial] = useState(() => initialValues(phone, venue));
   const [values, setValues] = useState(initial);
+  // The photo to show, and the file while it is not saved yet.
+  const savedPhoto = venue?.photo?.page ?? null;
+  const [photo, setPhoto] = useState<{ url: string | null; file?: Blob }>({ url: savedPhoto });
+  const [readingPhoto, setReadingPhoto] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [view, setView] = useState(initialView);
   // false until the form was shown: Back in a preview opened from the list leads there
@@ -133,6 +143,14 @@ export function ListingForm({
   const tried = useRef(new Set<string>());
   // Sticks once an attempt may have saved: a later refusal answers for that retry only.
   const uncertain = useRef(false);
+
+  // Set once a photo was sent: the server may have it even if the answer got lost.
+  const photoTried = useRef(false);
+
+  useEffect(() => {
+    const { url, file } = photo;
+    if (url && file) return () => URL.revokeObjectURL(url);
+  }, [photo]);
 
   // After the render that shows the target, with the form enabled again.
   useEffect(() => {
@@ -172,27 +190,42 @@ export function ListingForm({
     router.refresh();
   }
 
-  async function create(input: VenueInput) {
+  async function create(input: VenueInput): Promise<string> {
     idempotencyKey.current ??= newIdempotencyKey();
     tried.current.add(JSON.stringify(input));
     const { id, replayed } = await venuesClient.create(input, idempotencyKey.current);
     // An earlier try had saved it after all. If the form changed since, save that too.
     if (replayed && tried.current.size > 1) await venuesClient.update(id, input);
+    return id;
+  }
+
+  // After the listing itself, because a photo needs a venue to belong to.
+  async function savePhoto(id: string) {
+    if (photo.file) {
+      photoTried.current = true;
+      await venuesClient.setPhoto(id, photo.file);
+    } else if (!photo.url && (savedPhoto || photoTried.current)) {
+      await venuesClient.removePhoto(id);
+    }
   }
 
   async function save() {
-    if (sent.current) return;
+    if (sent.current || readingPhoto) return;
     setBanner(null);
     const input = validate();
     if (!input) return;
 
     sent.current = true;
     setBusy(true);
+    let listed = false;
     try {
-      if (venue) await venuesClient.update(venue.id, input);
-      else await create(input);
+      const id = venue?.id ?? (await create(input));
+      if (venue) await venuesClient.update(id, input);
+      listed = true;
+      await savePhoto(id);
       leave(venue ? "Changes saved" : "Venue published");
     } catch (err) {
+      if (listed) return fail(err, PHOTO_NOT_SAVED);
       const refused = err instanceof ApiClientError && err.status < 500;
       uncertain.current ||= !refused;
       fail(err, uncertain.current ? UNCONFIRMED : NOT_SAVED);
@@ -230,11 +263,22 @@ export function ListingForm({
     </div>
   );
   if (view === "preview") {
-    const changed = !venue || JSON.stringify(values) !== JSON.stringify(initial);
+    const changed =
+      !venue || photo.url !== savedPhoto || JSON.stringify(values) !== JSON.stringify(initial);
     // opened only with valid fields, and they can't change while it shows
     const input = changed ? check(values).input : undefined;
     const city = cities.find((c) => c.key === input?.city);
-    const shown = input && city ? { ...input, id: venue?.id ?? "", city, updatedAt: null } : venue;
+    const { url } = photo;
+    const shown =
+      input && city
+        ? {
+            ...input,
+            id: venue?.id ?? "",
+            city,
+            photo: url ? { card: url, page: url } : null,
+            updatedAt: null,
+          }
+        : venue;
     if (shown) {
       const edit = (
         <Button variant="outline" disabled={busy} onClick={() => show("form")}>
@@ -353,6 +397,13 @@ export function ListingForm({
             )}
           </V1Field>
 
+          <SpotField
+            value={values.point}
+            onChange={(point) => setValues((v) => ({ ...v, point }))}
+            near={cities.find((c) => c.key === values.city)?.center ?? null}
+            hint="Players see your venue on the map and get directions to it."
+          />
+
           <V1Field
             name="phone"
             label="Phone"
@@ -431,13 +482,22 @@ export function ListingForm({
               </V1Box>
             )}
           </V1Field>
+
+          <PhotoField
+            url={photo.url}
+            reading={readingPhoto}
+            onReading={setReadingPhoto}
+            onChange={(file) =>
+              setPhoto(file ? { url: URL.createObjectURL(file), file } : { url: null })
+            }
+          />
         </fieldset>
 
         <div className="vv-formfoot">
-          <SaveButton editing={!!venue} busy={busy} type="submit" />
+          <SaveButton editing={!!venue} busy={busy} type="submit" disabled={readingPhoto} />
           <Button
             variant="outline"
-            disabled={busy}
+            disabled={busy || readingPhoto}
             onClick={() => {
               if (validate()) show("preview");
             }}
@@ -479,7 +539,7 @@ function SaveButton({
   ...rest
 }: { editing: boolean; busy: boolean } & Pick<
   React.ComponentProps<typeof Button>,
-  "type" | "onClick"
+  "type" | "onClick" | "disabled"
 >) {
   const [idle, active] = editing ? ["Save changes", "Saving"] : ["Publish venue", "Publishing"];
   return (

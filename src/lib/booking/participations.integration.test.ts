@@ -1,10 +1,10 @@
 // src/lib/booking/participations.integration.test.ts
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 vi.mock("server-only", () => ({}));
 
 import { client, db } from "@/lib/db/client";
-import { games, participations } from "@/lib/db/schema";
+import { games, notifications, participations } from "@/lib/db/schema";
 import { createUser, gameInput } from "./booking.fixtures";
 import { BookingError } from "./errors";
 import { cancelGame, createGame } from "./games";
@@ -75,7 +75,7 @@ describe("the core loop", () => {
       cancelledBy: "player",
     });
     const again = await requestSpot(changesMind, gameId);
-    expect(again).toEqual({ id: r2.id, status: "requested" }); // same row reopened
+    expect(again).toEqual({ id: r2.id, status: "requested", waitlistPosition: null }); // same row reopened
 
     const removed = await createUser("Removed P");
     const r3 = await requestSpot(removed, gameId);
@@ -101,12 +101,9 @@ describe("the core loop", () => {
     expect((await getGameDetail(org, gameId)).confirmedCount).toBe(2);
   });
 
-  it("blocks requests on full, cancelled and started games, and the organizer's own", async () => {
-    const full = await setup(2);
-    const filler = await requestSpot(await createUser("Filler"), full.gameId);
-    await actOnParticipation(full.org, filler.id, "approve");
-    expect(await codeOf(requestSpot(await createUser("Late"), full.gameId))).toBe("GAME_FULL");
-    expect(await codeOf(requestSpot(full.org, full.gameId))).toBe("OWN_GAME");
+  it("blocks requests on cancelled and started games, and the organizer's own", async () => {
+    const own = await setup();
+    expect(await codeOf(requestSpot(own.org, own.gameId))).toBe("OWN_GAME");
 
     const cancelled = await setup();
     await cancelGame(cancelled.org, cancelled.gameId);
@@ -127,6 +124,89 @@ describe("the core loop", () => {
     const own = rows.find((r) => r.isOrganizer)!;
     expect(await codeOf(actOnParticipation(org, own.id, "remove"))).toBe("OWN_GAME");
     expect(await codeOf(actOnParticipation(org, own.id, "cancel"))).toBe("OWN_GAME");
+  });
+});
+
+describe("the waitlist of a full game", () => {
+  async function fullGame() {
+    const { org, gameId } = await setup(2);
+    const filler = await createUser("Filler");
+    const spot = await requestSpot(filler, gameId);
+    await actOnParticipation(org, spot.id, "approve");
+    return { org, gameId, filler, spotId: spot.id };
+  }
+  const waitlistFor = async (viewer: string, gameId: string) =>
+    (await getGameDetail(viewer, gameId)).waitlist;
+
+  it("keeps the order in which players asked, and leaving costs the place", async () => {
+    const { org, gameId } = await fullGame();
+    const [first, second] = await Promise.all(["First", "Second"].map(createUser));
+    const a = await requestSpot(first, gameId);
+    expect(a.waitlistPosition).toBe(1);
+    expect((await requestSpot(second, gameId)).waitlistPosition).toBe(2);
+    expect(await waitlistFor(second, gameId)).toEqual({ count: 2, position: 2 });
+    expect(await waitlistFor(org, gameId)).toEqual({ count: 2, position: null });
+
+    await actOnParticipation(first, a.id, "cancel");
+    expect(await waitlistFor(second, gameId)).toEqual({ count: 1, position: 1 });
+    expect((await requestSpot(first, gameId)).waitlistPosition).toBe(2);
+  });
+
+  it("gives a freed spot to whoever the organizer approves", async () => {
+    const { org, gameId, filler, spotId } = await fullGame();
+    const [first, second] = await Promise.all(["First", "Second"].map(createUser));
+    await requestSpot(first, gameId);
+    const b = await requestSpot(second, gameId);
+    expect(await codeOf(actOnParticipation(org, b.id, "approve"))).toBe("GAME_FULL");
+
+    await actOnParticipation(filler, spotId, "cancel");
+    // nobody moves up without the organizer
+    const freed = await getGameDetail(first, gameId);
+    expect(freed).toMatchObject({ status: "open", spotsLeft: 1, waitlist: null });
+    expect(freed.viewer.status).toBe("requested");
+
+    await actOnParticipation(org, b.id, "approve");
+    expect((await getGameDetail(second, gameId)).viewer.status).toBe("approved");
+    expect(await waitlistFor(first, gameId)).toEqual({ count: 1, position: 1 });
+  });
+
+  it("tells the organizer once: who left, and that others wait for the spot", async () => {
+    const { org, gameId, filler, spotId } = await fullGame();
+    const { id } = await requestSpot(await createUser("Waiting P"), gameId);
+    const unread = async () =>
+      (
+        await db
+          .select({ kind: notifications.kind, actor: notifications.actorId })
+          .from(notifications)
+          .where(and(eq(notifications.profileId, org), isNull(notifications.readAt)))
+      ).filter((n) => n.kind !== "spot_requested");
+    await actOnParticipation(filler, spotId, "cancel");
+    expect(await unread()).toEqual([{ kind: "spot_opened", actor: filler }]);
+    await actOnParticipation(org, id, "approve");
+    expect(await unread()).toEqual([]);
+  });
+
+  it("holds the requests that were pending when the game filled up", async () => {
+    const { org, gameId } = await setup(2);
+    const [early, picked] = await Promise.all(["Early", "Picked"].map(createUser));
+    expect((await requestSpot(early, gameId)).waitlistPosition).toBeNull();
+    const { id } = await requestSpot(picked, gameId);
+    await actOnParticipation(org, id, "approve");
+    expect(await waitlistFor(early, gameId)).toEqual({ count: 1, position: 1 });
+  });
+});
+
+describe("the note with a request", () => {
+  it("reaches the organizer, and a new request replaces it", async () => {
+    const { org, gameId } = await setup();
+    const player = await createUser("Note P");
+    const noteOf = async () =>
+      (await listRequestsForOrganizer(org, gameId)).find((r) => r.player.id === player)?.note;
+    const { id } = await requestSpot(player, gameId, undefined, "I play in goal");
+    expect(await noteOf()).toBe("I play in goal");
+    await actOnParticipation(player, id, "cancel");
+    await requestSpot(player, gameId);
+    expect(await noteOf()).toBeNull();
   });
 });
 

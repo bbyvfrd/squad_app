@@ -1,6 +1,6 @@
 // src/lib/ui/mappings.test.ts
 import { describe, expect, it } from "vitest";
-import { GAME_BADGE, PARTICIPATION_BADGE, SKILL_UI, SPORT_UI } from "./mappings";
+import { GAME_BADGE, PARTICIPATION_BADGE, SKILL_UI, SPORT_UI, VIEWER_BADGE } from "./mappings";
 
 describe("SPORT_UI", () => {
   it("maps all 8 seeded sport keys (migrations/0001)", () => {
@@ -31,8 +31,9 @@ describe("SKILL_UI", () => {
 });
 
 describe("status badges", () => {
-  it("requested reads Pending — never Waitlist (v1 scope guard)", () => {
+  it("calls a request Pending, and on a full game Waitlist", () => {
     expect(PARTICIPATION_BADGE.requested).toEqual({ className: "is-waiting", label: "Pending" });
+    expect(VIEWER_BADGE.waitlisted).toEqual({ className: "is-waiting", label: "Waitlist" });
   });
   it("covers every participation and game status", () => {
     expect(Object.keys(PARTICIPATION_BADGE).sort()).toEqual([

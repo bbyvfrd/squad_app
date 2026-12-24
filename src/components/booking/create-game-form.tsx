@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { SpotField } from "@/components/map/spot-field";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Icon } from "@/components/ui/icon";
+import { SportChip } from "@/components/ui/sport-chip";
 import { Stepper } from "@/components/ui/stepper";
 import { toast } from "@/components/ui/toast";
 import { CityField } from "@/components/venues/city-field";
@@ -16,6 +18,13 @@ import {
   newIdempotencyKey,
 } from "@/lib/booking/client";
 import { BOOKING_ERRORS } from "@/lib/booking/errors";
+import {
+  gameEdits,
+  placeChanged,
+  timeChanged,
+  type EditableFields,
+  type GameFields,
+} from "@/lib/booking/edit";
 import { bakuLocalToIso, bakuToday } from "@/lib/booking/time";
 import {
   CAPACITY_MAX,
@@ -27,15 +36,17 @@ import {
   type SkillLevel,
   type SportKey,
 } from "@/lib/booking/types";
+import type { Point } from "@/lib/map/point";
 import { cn } from "@/lib/ui/cn";
-import { SKILL_LABEL } from "@/lib/ui/mappings";
-import type { City, VenueSummary } from "@/lib/venues/types";
+import { SKILL_LABEL, sportLabel } from "@/lib/ui/mappings";
+import type { City, CityOnMap, VenueSummary } from "@/lib/venues/types";
 import { Banner } from "./banner";
 import { SportGrid, V1Box, V1Field } from "./v1-field";
 
 // The fields that can be invalid, in screen order: the first one takes the focus.
-// (location: only the server can refuse it, when the picked venue was removed)
-const CHECKED = ["sport", "title", "date", "start", "end", "location"] as const;
+// (only the server can refuse the last two: when players were confirmed meanwhile, and when
+// the picked venue was removed)
+const CHECKED = ["sport", "title", "date", "start", "end", "capacity", "location"] as const;
 type Errors = Partial<Record<(typeof CHECKED)[number], string>>;
 
 const HALF_TYPED_END = "Finish the end time or clear it";
@@ -50,6 +61,8 @@ const UNCONFIRMED = {
   ...NOT_SAVED,
   msg: "We could not confirm it was saved. It is safe to try again.",
 };
+
+const EDIT_NOT_SAVED = "Your changes were not saved. Nothing you entered is lost.";
 
 function isBakuTime(date: string, time: string): boolean {
   try {
@@ -85,32 +98,48 @@ function check(v: {
 // Port of CreateGame (design/screens/core-loop/screens-create.jsx). The fields use the
 // ported v1 form look (core-loop.css .v1-field/.v1-label/.v1-input), not Field + Input,
 // whose focus ring is terracotta: the submit is the one spike on this screen.
+// With `editing` it changes that game instead. It has no board: it is the same form, with a
+// sport that stays and a capacity that can't go under the confirmed players.
 export function CreateGameForm({
   venues,
   initialVenue,
   venueGone,
   cities = [],
   initialCity = null,
+  fields,
+  editing,
 }: {
   venues: boolean; // false while no venue is listed: the location is plain text
   initialVenue?: VenueSummary; // from "Create game here" on a venue page
   venueGone?: boolean; // that venue was removed since
-  cities?: City[]; // for a typed place; without them the form doesn't ask
+  cities?: CityOnMap[]; // for a typed place; without them the form doesn't ask
   initialCity?: City | null;
+  fields?: GameFields; // to start with: a past game's from "Play again", or the edited one's
+  editing?: {
+    id: string;
+    confirmed: number; // the organizer included
+    waiting: number; // the pending requests
+    full: boolean;
+  };
 }) {
   const router = useRouter();
-  const [sport, setSport] = useState<SportKey | null>(null);
-  const [title, setTitle] = useState("");
-  const [date, setDate] = useState("");
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
-  const [capacity, setCapacity] = useState(10);
+  const [sport, setSport] = useState<SportKey | null>(fields?.sport ?? null);
+  const [title, setTitle] = useState(fields?.title ?? "");
+  const [date, setDate] = useState(fields?.date ?? "");
+  const [start, setStart] = useState(fields?.start ?? "");
+  const [end, setEnd] = useState(fields?.end ?? "");
+  const [capacity, setCapacity] = useState(fields?.capacity ?? 10);
   const [place, setPlace] = useState<Place>(
-    initialVenue ? { kind: "venue", venue: initialVenue } : null,
+    initialVenue
+      ? { kind: "venue", venue: initialVenue }
+      : fields?.place
+        ? { kind: "typed", text: fields.place }
+        : null,
   );
   const [city, setCity] = useState(initialCity?.key ?? ""); // kept while the place changes
-  const [level, setLevel] = useState<SkillLevel | null>(null);
-  const [notes, setNotes] = useState("");
+  const [point, setPoint] = useState<Point | null>(fields?.point ?? null); // of a typed place
+  const [level, setLevel] = useState<SkillLevel | null>(fields?.skillLevel ?? null);
+  const [notes, setNotes] = useState(fields?.notes ?? "");
   const [errors, setErrors] = useState<Errors>(
     venueGone ? { location: BOOKING_ERRORS.VENUE_GONE.message } : {},
   );
@@ -132,12 +161,31 @@ export function CreateGameForm({
   useEffect(() => {
     if (!focus) return;
     const target = document.getElementById(focus.id);
-    (target?.querySelector("button") ?? target)?.focus();
+    (target?.querySelector<HTMLElement>("button:enabled") ?? target)?.focus();
   }, [focus]);
 
   const typedPlace = place?.kind === "typed" ? place.text.trim() : "";
   // a listed venue brings its own city, and a city without a place is refused
   const asksCity = !!typedPlace && cities.length > 0;
+
+  const values: EditableFields = {
+    title: title.trim(),
+    date,
+    start,
+    end,
+    capacity,
+    skillLevel: level,
+    notes: notes.trim(),
+    place: {
+      locationText: typedPlace || null,
+      city: (asksCity && city) || null,
+      point: typedPlace ? point : null,
+      venueId: place?.kind === "venue" ? place.venue.id : null,
+    },
+  };
+  const [initial] = useState(values); // what an edit is compared with
+  const others = editing ? editing.confirmed - 1 + editing.waiting : 0;
+  const moved = timeChanged(initial, values) || placeChanged(initial, values);
 
   const clear = (name: keyof Errors) => setErrors((e) => ({ ...e, [name]: undefined }));
 
@@ -156,6 +204,8 @@ export function CreateGameForm({
     showErrors(found);
     if (!sport || Object.keys(found).length > 0) return;
 
+    if (editing) return saveEdit(editing.id);
+
     sent.current = true;
     setBusy(true);
     idempotencyKey.current ??= newIdempotencyKey();
@@ -163,15 +213,13 @@ export function CreateGameForm({
       const { id, replayed } = await bookingClient.createGame(
         {
           sport,
-          title: title.trim(),
+          title: values.title,
           startsAt: bakuLocalToIso(date, start),
           endsAt: end ? bakuLocalToIso(date, end) : null,
           capacity,
-          locationText: typedPlace || null,
-          city: (asksCity && city) || null,
-          venueId: place?.kind === "venue" ? place.venue.id : null,
+          ...values.place,
           skillLevel: level,
-          notes: notes.trim() || null,
+          notes: values.notes || null,
         },
         idempotencyKey.current,
       );
@@ -186,19 +234,55 @@ export function CreateGameForm({
       router.refresh();
     } catch (err) {
       // no router.refresh(): offline it would navigate away and lose the input
-      sent.current = false;
-      setBusy(false);
+      if (failedOnField(err)) return;
       const answered = err instanceof BookingClientError;
-      const code = answered ? err.code : null;
-      if (code === "START_IN_PAST") return showErrors({ start: bookingErrorMessage(err) });
-      if (code === "END_BEFORE_START") return showErrors({ end: bookingErrorMessage(err) });
-      if (code === "VENUE_GONE") {
-        setPlace(null);
-        return showErrors({ location: bookingErrorMessage(err) });
-      }
       uncertain.current ||= !answered || err.status >= 500;
       const base = uncertain.current ? UNCONFIRMED : NOT_SAVED;
-      setBanner(code === "INVALID_INPUT" ? { ...base, title: bookingErrorMessage(err) } : base);
+      const refused = answered && err.code === "INVALID_INPUT";
+      setBanner(refused ? { ...base, title: bookingErrorMessage(err) } : base);
+      setFocus({ id: "create-game-banner" });
+    }
+  }
+
+  // Releases the form after a failure, and puts one that a field explains beside that field.
+  function failedOnField(err: unknown): boolean {
+    sent.current = false;
+    setBusy(false);
+    const code = err instanceof BookingClientError ? err.code : null;
+    const message = bookingErrorMessage(err);
+    if (code === "START_IN_PAST") showErrors({ start: message });
+    else if (code === "END_BEFORE_START") showErrors({ end: message });
+    else if (code === "SPOTS_TAKEN") showErrors({ capacity: message });
+    else if (code === "VENUE_GONE") {
+      setPlace(null);
+      showErrors({ location: message });
+    } else return false;
+    return true;
+  }
+
+  async function saveEdit(id: string) {
+    const edits = gameEdits(initial, values);
+    sent.current = true;
+    setBusy(true);
+    try {
+      if (Object.keys(edits).length > 0) {
+        await bookingClient.editGame(id, edits);
+        toast({ message: "Changes saved", variant: "success" });
+      }
+      router.replace(`/app/games/${id}`);
+      router.refresh();
+    } catch (err) {
+      if (failedOnField(err)) {
+        // someone was confirmed meanwhile: get the new lowest capacity
+        if ((err as BookingClientError).code === "SPOTS_TAKEN") router.refresh();
+        return;
+      }
+      const refused = err instanceof BookingClientError && err.status < 500;
+      // the same edit can be sent twice, so a retry is safe either way
+      setBanner({
+        title: bookingErrorMessage(err),
+        msg: refused ? EDIT_NOT_SAVED : UNCONFIRMED.msg,
+      });
       setFocus({ id: "create-game-banner" });
     }
   }
@@ -211,19 +295,30 @@ export function CreateGameForm({
         </div>
       )}
       <fieldset disabled={busy} className={cn("v1-form min-w-0", busy && "is-disabled")}>
-        <V1Field name="sport" label="Sport" required group error={errors.sport}>
-          {({ "aria-describedby": describedBy, ...control }) => (
-            <SportGrid
-              {...control}
-              describedBy={describedBy}
-              selected={sport ? [sport] : []}
-              onToggle={(k) => {
-                setSport(k);
-                clear("sport");
-              }}
-            />
-          )}
-        </V1Field>
+        {editing && sport ? (
+          <div className="v1-field">
+            <div className="v1-label">Sport</div>
+            <div className="v1-fixed">
+              <SportChip sport={sport} />
+              {sportLabel(sport)}
+            </div>
+            <div className="v1-hint">Players asked to play this sport, so it stays.</div>
+          </div>
+        ) : (
+          <V1Field name="sport" label="Sport" required group error={errors.sport}>
+            {({ "aria-describedby": describedBy, ...control }) => (
+              <SportGrid
+                {...control}
+                describedBy={describedBy}
+                selected={sport ? [sport] : []}
+                onToggle={(k) => {
+                  setSport(k);
+                  clear("sport");
+                }}
+              />
+            )}
+          </V1Field>
+        )}
 
         <V1Field name="title" label="Title" required error={errors.title}>
           {(control) => (
@@ -308,13 +403,23 @@ export function CreateGameForm({
           </V1Field>
         </div>
 
-        <V1Field name="capacity" label="Capacity" required group>
-          {() => (
-            <div className="v1-stepper">
+        <V1Field
+          name="capacity"
+          label="Capacity"
+          required
+          group
+          hint={editing && capacityHint(editing)}
+          error={errors.capacity}
+        >
+          {(control) => (
+            <div {...control} role="group" className="v1-stepper">
               <Stepper
                 value={capacity}
-                onChange={setCapacity}
-                min={CAPACITY_MIN}
+                onChange={(n) => {
+                  setCapacity(n);
+                  clear("capacity");
+                }}
+                min={Math.max(CAPACITY_MIN, editing?.confirmed ?? 0)}
                 max={CAPACITY_MAX}
                 label="Capacity"
               />
@@ -330,6 +435,7 @@ export function CreateGameForm({
             error={errors.location}
             onChange={(p) => {
               setPlace(p);
+              setPoint(null); // another place is another spot
               clear("location");
             }}
           />
@@ -343,6 +449,7 @@ export function CreateGameForm({
                   value={place?.kind === "typed" ? place.text : ""}
                   onChange={(e) => {
                     setPlace({ kind: "typed", text: e.target.value });
+                    if (!e.target.value.trim()) setPoint(null); // another place comes next
                     clear("location");
                   }}
                   placeholder="Where is it"
@@ -360,6 +467,15 @@ export function CreateGameForm({
             value={city}
             onChange={setCity}
             hint="Players can filter games by city."
+          />
+        )}
+
+        {typedPlace && (
+          <SpotField
+            value={point}
+            onChange={setPoint}
+            near={cities.find((c) => c.key === city)?.center ?? null}
+            hint="Players see the game on the map and get directions to it."
           />
         )}
 
@@ -395,6 +511,14 @@ export function CreateGameForm({
         </V1Field>
       </fieldset>
       <div className="v1-formfoot">
+        {/* always there, so that a screen reader hears it when it fills */}
+        {editing && (
+          <p className="v1-formnote" role="status">
+            {moved &&
+              others > 0 &&
+              `${others} ${others === 1 ? "player sees" : "players see"} what changed. Nobody loses their spot.`}
+          </p>
+        )}
         {/* aria-disabled, so it keeps the primary look and the focus while busy.
             select-none: a double tap must not select the label and, after the
             navigation, the whole next page */}
@@ -403,10 +527,28 @@ export function CreateGameForm({
           className="w-full select-none aria-disabled:cursor-progress"
           aria-disabled={busy || undefined}
         >
-          {busy ? <span className="v1-spin" aria-hidden /> : <Icon name="add" size={20} />}
-          {busy ? "Creating" : "Create game"}
+          {busy ? (
+            <span className="v1-spin" aria-hidden />
+          ) : (
+            !editing && <Icon name="add" size={20} />
+          )}
+          {editing ? (busy ? "Saving" : "Save changes") : busy ? "Creating" : "Create game"}
         </Button>
       </div>
     </form>
   );
+}
+
+// Why the capacity stops where it does, and what more of it does for a waitlist.
+function capacityHint({
+  confirmed,
+  waiting,
+  full,
+}: {
+  confirmed: number;
+  waiting: number;
+  full: boolean;
+}) {
+  if (full && waiting > 0) return `Add spots to approve players from the waitlist (${waiting}).`;
+  if (confirmed > CAPACITY_MIN) return `${confirmed} players are confirmed, so it can't go lower.`;
 }

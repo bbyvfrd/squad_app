@@ -25,6 +25,9 @@ vi.mock("@/components/booking/account-settings", () => ({
 const fresh: Profile = {
   name: "Leyla Aliyeva",
   email: "viewer@example.com",
+  picture: "/avatars/any-1.svg",
+  avatar: "any-1",
+  hasPhoto: false,
   city: null,
   sports: [],
   levels: {

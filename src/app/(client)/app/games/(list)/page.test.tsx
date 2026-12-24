@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { countOpenGames, listOpenGames } from "@/lib/booking/reads";
+import {
+  countOpenGames,
+  getStartingCity,
+  listOpenGames,
+  listOpenGamesOnMap,
+} from "@/lib/booking/reads";
 import { BookingError } from "@/lib/booking/errors";
 import type { GameSummary } from "@/lib/booking/types";
 import { toSearchParams, type PageParams } from "@/lib/ui/list-url";
@@ -16,11 +21,18 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/auth/guards", () => ({
   requirePlayer: vi.fn(async () => ({ id: "viewer", email: "viewer@example.com" })),
 }));
-vi.mock("@/lib/booking/reads", () => ({ listOpenGames: vi.fn(), countOpenGames: vi.fn() }));
+vi.mock("@/lib/booking/reads", () => ({
+  listOpenGames: vi.fn(),
+  listOpenGamesOnMap: vi.fn(),
+  countOpenGames: vi.fn(),
+  getStartingCity: vi.fn(async () => ({ key: "baku", name: "Baku" })),
+}));
+const { GamesMap } = vi.hoisted(() => ({ GamesMap: vi.fn(() => "the map") })); // has its own tests
+vi.mock("@/components/map/games-map", () => ({ GamesMap }));
 vi.mock("@/lib/venues/reads", () => ({
   listCities: vi.fn(async () => [
-    { key: "baku", name: "Baku" },
-    { key: "ganja", name: "Ganja" },
+    { key: "baku", name: "Baku", center: { lat: 40.4093, lng: 49.8671 } },
+    { key: "ganja", name: "Ganja", center: null },
   ]),
 }));
 
@@ -37,15 +49,16 @@ const game = (n: number, startsAt = "2026-12-23T15:30:00.000Z"): GameSummary => 
   locationText: null,
   venue: null,
   city: null,
+  point: null,
   skillLevel: null,
   capacity: 4,
   confirmedCount: 1,
   spotsLeft: 3,
   status: "open",
   started: false,
-  organizer: { id: "o", name: "Elvin" },
-  going: [{ id: "o", name: "Elvin" }],
-  viewer: { role: "player", participationId: null, status: null, cancelledBy: null },
+  organizer: { id: "o", name: "Elvin", picture: "/avatars/any-1.svg" },
+  going: [{ id: "o", name: "Elvin", picture: "/avatars/any-1.svg" }],
+  viewer: { role: "player", participationId: null, status: null, cancelledBy: null, change: null },
   pendingCount: null,
 });
 // 23 December to 5 January, every one with a game but the 25th
@@ -83,6 +96,7 @@ beforeEach(() => {
     vi.fn(() => new Promise(() => {})), // the live count has its own tests
   );
   list.mockReset();
+  vi.mocked(getStartingCity).mockClear();
   counts.mockReset();
   list.mockResolvedValue({ items: [game(1), game(2)], nextCursor: null });
   counts.mockResolvedValue({ total: 2, days: DAYS });
@@ -238,6 +252,72 @@ describe("the list of Games", () => {
     list.mockRejectedValueOnce(boom);
     await expect(show({ cursor: "abc" })).rejects.toBe(boom);
     expect(list).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Games on the map", () => {
+  const onMap = vi.mocked(listOpenGamesOnMap);
+  const CREATE = { name: "Create game" };
+  beforeEach(() => {
+    onMap.mockReset();
+    onMap.mockResolvedValue([game(1)]);
+    GamesMap.mockClear();
+  });
+
+  it("is one tap from the list, with the same filters", async () => {
+    await show({ sport: "padel", city: "ganja", cursor: "abc" });
+    expect(hrefOf("Show map")).toBe("/app/games?sport=padel&city=ganja&view=map");
+    expect(getStartingCity).not.toHaveBeenCalled();
+  });
+  it("asks for what the address says, and starts in the player's city", async () => {
+    await show({ view: "map", sport: "padel" });
+    expect(list).not.toHaveBeenCalled();
+    expect(onMap.mock.calls.map(([, q]) => q)).toEqual([{ sport: "padel" }]);
+    expect(GamesMap).toHaveBeenCalledWith(
+      {
+        games: [game(1)],
+        now: NOW.toISOString(),
+        href: "/app/games?sport=padel&view=map",
+        listHref: "/app/games?sport=padel",
+        home: { lat: 40.4093, lng: 49.8671 },
+      },
+      undefined,
+    );
+    expect(hrefOf("Show list")).toBe("/app/games?sport=padel");
+    expect(screen.queryByRole("link", CREATE)).toBeNull(); // the map has the room
+  });
+  it("stays a map when a filter changes", async () => {
+    await show({ view: "map" });
+    expect(hrefOf("Tennis")).toBe("/app/games?sport=tennis&view=map");
+    expect(hrefOf("Tomorrow")).toBe("/app/games?day=2026-12-24&view=map");
+  });
+  it("says how many of the games have a pin", async () => {
+    await show({ view: "map" });
+    expect(heading()).toBe("2 open games");
+    expect(screen.getByText("1 of 2 on the map")).toBeInTheDocument();
+  });
+  it("says so when none of them has", async () => {
+    onMap.mockResolvedValue([]);
+    await show({ view: "map", sport: "padel" });
+    expect(screen.getByRole("heading", { name: "Not on the map yet" })).toBeInTheDocument();
+    expect(GamesMap).not.toHaveBeenCalled();
+    const lists = screen.getAllByRole("link", { name: "Show list" });
+    expect(lists.map((a) => a.getAttribute("href"))).toEqual(
+      Array(2).fill("/app/games?sport=padel"),
+    );
+    expect(screen.getByRole("link", CREATE)).toBeInTheDocument();
+  });
+  it("offers to clear the filters, and stays a map, when nothing matches", async () => {
+    onMap.mockResolvedValue([]);
+    counts.mockResolvedValue({ total: 0, days: DAYS });
+    await show({ view: "map", sport: "gym" });
+    expect(heading()).toBe("No games match");
+    expect(hrefOf("Clear filters")).toBe("/app/games?view=map");
+  });
+  it("is the list for any other view", async () => {
+    await show({ view: "globe" });
+    expect(onMap).not.toHaveBeenCalled();
+    expect(asked()).toEqual([{}]);
   });
 });
 

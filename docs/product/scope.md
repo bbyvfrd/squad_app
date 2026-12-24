@@ -38,7 +38,7 @@ Recreational sports coordination for Azerbaijan. It replaces messy chat/call coo
 
 ## Surfaces & screens
 
-- **Client app** (`/app`): signup/login · organizer dashboard · browse games · game detail · create game · request management · venues list · venue detail (read-only) · venue picker in create game · search · profile · account and security. One page needs no account: the invite page of a game (`/g/:id`).
+- **Client app** (`/app`): signup/login · organizer dashboard · browse games · game detail · create game · edit game · request management · game chat · venues list · venue detail (read-only) · venue picker in create game · search · profile · account and security · notifications (from the bell on Home), with reminders before a game. One page needs no account: the invite page of a game (`/g/:id`).
 - **Venue owner app** (`/venue`): onboarding · dashboard · create listing · edit listing · listing preview · account and security. Sign-up, login and password reset are shared with the client app.
 
 ## Domain model (product objects — authoritative schema: `../engineering/db-schema-and-backend-design.md`)
@@ -47,28 +47,29 @@ Identity is implemented as **split profiles** (`profiles` + optional `client_pro
 
 | Object              | Key fields                                                                                                                                                                                                                                                       |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **User (identity)** | account = `profiles` (id, `full_name`, optional `display_name`, optional `city_id`, `account_type`: player or venue, empty until chosen); client surface = `client_profiles` (marker — any client can organize and play); venue surface = `venue_owner_profiles` (business_name, contact_phone); a person's own phone in `auth.users` only |
+| **User (identity)** | account = `profiles` (id, `full_name`, optional `display_name`, optional `city_id`, a photo or an avatar, `account_type`: player or venue, empty until chosen); client surface = `client_profiles` (marker — any client can organize and play); venue surface = `venue_owner_profiles` (business_name, contact_phone); a person's own phone in `auth.users` only |
 | **Skill**           | `client_sport_skills` — per-user per-sport `skill_level` (5-tier: beginner/intermediate/amateur/advanced/professional); advisory — never gates joining, drives organizer indicator only                                                                          |
 | **Sports to see first** | `client_sports`: the sports a player picked at sign-up or on Profile; private, only orders their own screens |
 | **City**            | `cities` lookup (key, name); used on `profiles.city_id` (where Create game starts), `games.city_id` and `venues.city_id` (what the city filters use)                                                                                                                                                    |
 | **Venue**           | id, owner_id, name, supported_sports[] (via `venue_sports`), city_id, address, phone, optional description, optional price (whole manat, per hour or per visit)                                                                                                                                                            |
 | **Game**            | id, organizer_id, optional venue_id, sport (→ `sports`), title, starts_at, optional ends_at (CHECK > starts_at), optional skill_level (null = all levels), optional city_id, capacity, location_text, notes, status                                              |
 | **Participation**   | id, game_id, player_id, status (`requested`\|`approved`\|`declined`\|`cancelled`); unique `(game_id, player_id)`                                                                                                                                                 |
+| **Message**         | id, game_id, author_id, body, its place in the chat, who removed it (author or organizer)                                                                                                                                                                        |
 
 ## States
 
 - **Account type:** player or venue, never both. Only the founder can switch it.
 - **Client roles:** organizer + player are per-game roles; every client user can do both.
-- **Participation:** requested / approved / declined / cancelled.
+- **Participation:** requested / approved / declined / cancelled. A request on a full game is on its waitlist.
 - **Screen states:** loading / loaded / empty / validation error / save failure / load failure / success.
 
 ## In scope
 
-Client app (player + organizer), venue owner app (listings only), organizer-first game creation + request management, player browse/detail/request, approval-based participation, basic cancellation status, the fixed eight sports, Azerbaijan-wide scope, English UI, read-only venue context.
+Client app (player + organizer), venue owner app (listings only), organizer-first game creation, editing + request management, a waitlist for full games, player browse/detail/request, approval-based participation, basic cancellation status, a group chat for each game, a photo or an avatar for each player, the fixed eight sports, Azerbaijan-wide scope, English UI, read-only venue context, maps of games and venues with directions.
 
 ## Out of scope (v1)
 
-Payments/deposits/refunds/checkout · venue booking calendars or availability · maps · in-app chat · ratings/reviews/reputation · waitlists/replacement/penalties/fairness rules · admin panel · venue analytics · venue-owner game creation · tournaments/leagues/teams · native mobile (planned next, after the web app).
+Payments/deposits/refunds/checkout · venue booking calendars or availability · ratings/reviews/reputation · replacement/penalties/fairness rules · admin panel · venue analytics · venue-owner game creation · tournaments/leagues/teams · native mobile (planned next, after the web app).
 
 ## Success criteria
 

@@ -41,7 +41,10 @@ Vendor-specific features (e.g., Supabase RLS, Vercel edge middleware) may be use
 | Compute / hosting          | Vercel                                           | `Dockerfile` + plain Next.js (no Vercel-only APIs in app code)                                      | Cloud Run, Fly, ECS, K8s           |
 | Database                   | Supabase Postgres                                | Connection string + **Drizzle ORM** + SQL migrations                                                | RDS, Cloud SQL, self-hosted PG     |
 | Auth                       | Supabase Auth                                    | `AuthProvider` interface + one adapter                                                              | Auth0, Cognito, Clerk, self-hosted |
-| File storage _(if needed)_ | Supabase Storage                                 | `Storage` interface (S3-shaped); interface defined, adapter wired only when a feature needs uploads | S3, R2, GCS                        |
+| File storage               | Supabase Storage                                 | `FileStorage` interface (S3-shaped) in `src/lib/storage/` + one adapter. Used by venue and profile photos   | S3, R2, GCS                        |
+| Maps                       | MapLibre GL JS over OpenFreeMap tiles            | `MapHandle` interface in `src/lib/map/` + one adapter. The host is `TILE_HOST` in `style.ts`        | Self-hosted tiles, MapTiler        |
+| Phone notifications        | Web Push, the browsers' own standard             | `PushSender` interface in `src/lib/push/` + one adapter; no account or key to set up                | APNs and FCM for native apps       |
+| Scheduled job              | GitHub Actions, every 10 minutes                 | A plain `POST /api/jobs/reminders`                                                                  | Any scheduler that sends a request |
 | Secrets / config           | Vercel + Supabase + GitHub env                   | Typed `config` module — single read point                                                           | Doppler, Vault, cloud SM           |
 | CI                         | GitHub Actions                                   | Portable stages; vendor only in the deploy job                                                      | Same pipeline, new deploy target   |
 | Provisioning               | Terraform (Vercel + Supabase + GitHub providers) | Modular TF + per-env vars                                                                           | Add AWS/GCP modules                |
@@ -65,7 +68,10 @@ src/
     account/          # changing one's email or password, deleting the account
     safety/           # reporting and blocking other players
     search/           # text search shared by games and venues
-    storage/          # Storage interface + adapter (wired only when uploads are needed)
+    storage/          # FileStorage interface + Supabase adapter (venue and profile photos)
+    map/              # MapHandle interface + MapLibre adapter, our map style, spots and distance
+    notifications/    # what people are told, reminders included; notify() is the one way in
+    push/             # PushSender interface + web push adapter
 migrations/           # SQL migrations = source of truth for schema
 infra/terraform/
   modules/
@@ -80,6 +86,7 @@ Dockerfile            # built in CI from day one, even while deploying to Vercel
   ci.yml              # secret scan · lint+typecheck · test · security scan · build+containerize · e2e
   deploy.yml          # staging → approval → prod (vendor-specific; the only vendor-aware workflow)
   rollback.yml        # manual dispatch + auto-triggered by failed health gate
+  reminders.yml       # every 10 minutes: asks each deployed app to send what is due
 ```
 
 ## 5. CI/CD Pipeline
@@ -114,6 +121,7 @@ merge to main → [ci.yml gates pass]
 
 ### Deployment strategy & rollback
 
+- **Region:** `vercel.json` runs the server code in Frankfurt (`fra1`), next to the database (`supabase_region = "eu-central-1"`). Vercel's default is Washington, which makes every query cross the ocean. Move both together.
 - **Blue-green is native:** Vercel deploys atomically (new build goes live by instant alias swap; old build stays warm). No infra needed.
 - **Canary (% traffic shifting) is deferred** to the container-host phase (Argo Rollouts / Flagger). Premature before there is traffic to split.
 - **Automated rollback:** every prior deployment is retained. `rollback.yml` (manual dispatch **and** auto-triggered by the failed health gate) re-promotes the last-known-good deployment. The pattern — _health-check → promote-previous-on-failure_ — is platform-agnostic and carries to the container-host phase unchanged.
@@ -175,7 +183,6 @@ Each is deferred because it would contradict validate-fast/cheap, **and** has a 
 - **Container orchestration (K8s)** — seam: Dockerfile + `modules/compute/` placeholder + ADR.
 - **Dedicated secrets manager** — seam: the `lib/config/` loader is the only swap point.
 - **Multi-cloud / cloud provider IaC** — seam: modular Terraform; add provider modules.
-- **`storage/` adapter** — seam: interface defined; adapter wired when a feature needs uploads.
 - **Contended venue-slot booking (real-time, paid)** — v1 participation is approval-based, not slot-contention; seam: keep booking logic in one module (§11) so a Redis lock + `SELECT ... FOR UPDATE` and live propagation drop in locally. This is where the market blueprint's concurrency/geo/real-time machinery plugs in.
 - **Admin / control-panel surface (3rd surface)** — v1 ships client + venue only; seam: the same route-group + shared-backend pattern adds a third surface without re-architecting.
 

@@ -1,12 +1,14 @@
 // src/components/venues/venue-view.tsx
 import { BackToList } from "@/components/booking/list-return";
+import { PlaceMap, StillMap } from "@/components/map/place-map";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { SportGlyph, SportTint } from "@/components/ui/sport-chip";
 import { SportTag } from "@/components/ui/sport-tag";
 import { formatDate } from "@/lib/booking/time";
+import { cn } from "@/lib/ui/cn";
 import type { IconName } from "@/lib/ui/icon-names";
-import { formatPhone, formatPrice } from "@/lib/venues/format";
+import { formatPhone, formatPrice, venuePlace } from "@/lib/venues/format";
 import type { VenueDetail } from "@/lib/venues/types";
 
 // Port of VenuePage (design/screens/venues/screens-venues-v1.jsx, boards 52 and 64). No
@@ -40,7 +42,11 @@ export function VenueView({
           </span>
         </div>
       )}
-      <SportTint sport={first} className="v1-hero">
+      <SportTint sport={first} className={cn("v1-hero", venue.photo && "vv-hero-photo")}>
+        {venue.photo && (
+          // eslint-disable-next-line @next/next/no-img-element -- see venue-cover.tsx
+          <img src={venue.photo.page} alt={`Photo of ${venue.name}`} />
+        )}
         <div className="v1-hero-top">
           {backHref ? (
             <BackToList fallback={backHref} />
@@ -48,12 +54,14 @@ export function VenueView({
             <IconButton onClick={onBack} icon="arrow_back" label="Back" className="v1-back" />
           )}
         </div>
-        <div className="vv-hero-glyphs">
-          <SportGlyph sport={first} className="v1-hero-glyph" />
-          {rest.slice(0, 3).map((sport) => (
-            <SportGlyph key={sport} sport={sport} size={24} className="vv-glyph-sm" />
-          ))}
-        </div>
+        {!venue.photo && (
+          <div className="vv-hero-glyphs">
+            <SportGlyph sport={first} className="v1-hero-glyph" />
+            {rest.slice(0, 3).map((sport) => (
+              <SportGlyph key={sport} sport={sport} size={24} className="vv-glyph-sm" />
+            ))}
+          </div>
+        )}
       </SportTint>
 
       <div className="v1-titleblock">
@@ -83,6 +91,21 @@ export function VenueView({
           />
         )}
       </div>
+      {preview ? (
+        venue.point && (
+          <div className="mp-place is-page">
+            <StillMap name={venue.name} point={venue.point} sport={first} />
+          </div>
+        )
+      ) : (
+        <PlaceMap
+          className="is-page"
+          name={venue.name}
+          address={`${venue.name}, ${venuePlace(venue)}`}
+          point={venue.point}
+          sport={first}
+        />
+      )}
 
       <p className="vv-note is-page">
         <Icon name="info" size={20} />

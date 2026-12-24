@@ -1,4 +1,6 @@
+import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
+import { avatarUrl, type AvatarKey } from "@/lib/profile/avatars";
 import { cn } from "@/lib/ui/cn";
 import type { IconName } from "@/lib/ui/icon-names";
 
@@ -23,6 +25,33 @@ export function IntentChip({
       onClick={onToggle}
     >
       <Icon name={on ? "check" : icon} size={20} />
+      {label}
+    </button>
+  );
+}
+
+// One set of avatars. A tap gives one of its faces by chance, and shows it; another tap takes it
+// back.
+export function AvatarChip({
+  label,
+  from,
+  picked,
+  onPick,
+}: {
+  label: string;
+  from: readonly AvatarKey[];
+  picked: AvatarKey | null; // from any set
+  onPick: (avatar: AvatarKey | null) => void;
+}) {
+  const mine = picked && from.includes(picked) ? picked : null;
+  return (
+    <button
+      type="button"
+      aria-pressed={mine !== null}
+      className={cn("chip is-face", mine && "is-on")}
+      onClick={() => onPick(mine ? null : from[Math.floor(Math.random() * from.length)])}
+    >
+      <Avatar picture={avatarUrl(mine ?? from[0])} className="chip-face" />
       {label}
     </button>
   );

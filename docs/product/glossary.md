@@ -12,6 +12,7 @@
 - **Game** — a scheduled session in one of the eight sports, created by an organizer.
 - **Game participant / participation** — a user's relationship to a game (the `participations` table), carrying a status; unique per `(game, player)`.
 - **Participation status** — `requested` → `approved` / `declined`; or `cancelled`.
+- **Waitlist**: the pending requests of a full game, in the order they were made. It is not a status: the organizer still approves each one.
 - **Client role** — organizer and player are per-game roles, not account types; every client user can both create games and request spots.
 - **Core loop** — create game → request → approve → confirmed.
 - **The eight sports** — football, basketball, tennis, volleyball, padel, running, gym/fitness, swimming.

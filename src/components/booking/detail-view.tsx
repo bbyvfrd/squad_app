@@ -1,11 +1,14 @@
 "use client";
 
 import { useId, useRef, useState, useTransition } from "react";
+import { ChatRow } from "@/components/chat/chat-row";
 import { Link } from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { InviteRow, ShareButton } from "@/components/invite/share-game";
+import { PlaceMap } from "@/components/map/place-map";
 import { PersonSheet } from "@/components/safety/person-sheet";
-import { Button } from "@/components/ui/button";
+import { Avatar } from "@/components/ui/avatar";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { SkillTag } from "@/components/ui/skill-tag";
@@ -17,25 +20,28 @@ import { DELETED_NAME } from "@/lib/account/types";
 import { attemptWrite, bookingClient } from "@/lib/booking/client";
 import { formatDayLong, formatTimeRange } from "@/lib/booking/time";
 import type { GameDetail, Person } from "@/lib/booking/types";
-import { detailState, type DetailState, nothingPending } from "@/lib/booking/view";
+import { detailState, type DetailState, nothingPending, placeLine } from "@/lib/booking/view";
 import { cn } from "@/lib/ui/cn";
 import { venuePlace } from "@/lib/venues/format";
-import { initials } from "@/lib/ui/initials";
 import { sportLabel } from "@/lib/ui/mappings";
 import { Banner } from "./banner";
 import { ConfirmSheet, type ConfirmKind } from "./confirm-sheet";
+import { GameChangeNotice } from "./game-change";
 import { BackToList, ReturnHere } from "./list-return";
+import { PlayAgainLink } from "./play-again";
 import { RequestFlow } from "./request-flow";
 import { useFocusAfterWrite } from "./use-focus-after-write";
 
 // The destructive action each state offers, and the toast once it is done.
-const CONFIRM_FOR: Partial<Record<DetailState, Exclude<ConfirmKind, "remove" | "removeVenue">>> = {
+const CONFIRM_FOR: Partial<Record<DetailState, keyof typeof DONE>> = {
   pending: "cancelRequest",
+  waitlisted: "leaveWaitlist",
   confirmed: "leave",
   orgActive: "cancelGame",
 };
 const DONE = {
   cancelRequest: { message: "Request cancelled", variant: "warning" },
+  leaveWaitlist: { message: "You left the waitlist", variant: "warning" },
   leave: { message: "You left the game", variant: "warning" },
   cancelGame: { message: "Game cancelled", variant: "error" },
 } as const;
@@ -45,11 +51,13 @@ const DONE = {
 export function DetailView({
   game,
   pendingNames,
+  unread,
   now,
   viewerId,
 }: {
   game: GameDetail;
   pendingNames?: string[]; // organizer only: who is waiting for an answer
+  unread?: number; // messages in the chat, for those who are in it
   now: string; // the server's render time, ISO 8601
   viewerId?: string; // without it nobody can be reported or blocked from here
 }) {
@@ -99,7 +107,7 @@ export function DetailView({
 
   const requestButton = (
     <Button disabled={refreshing} onClick={() => setRequesting(true)}>
-      Request spot
+      {game.waitlist ? "Join waitlist" : "Request spot"}
     </Button>
   );
   let action: React.ReactNode;
@@ -122,6 +130,30 @@ export function DetailView({
             onClick={() => setConfirming("cancelRequest")}
           >
             Cancel request
+          </Button>
+        </>
+      );
+      break;
+    case "waitlisted":
+      action = (
+        <>
+          <div id={statusId} className="v1-status">
+            <StatusBadge kind="viewer" status="waitlisted" />
+            <span>
+              {game.waitlist?.position && (
+                <b>
+                  Number {game.waitlist.position} of {game.waitlist.count}.
+                </b>
+              )}{" "}
+              When a spot opens, {organizer} decides who gets it.
+            </span>
+          </div>
+          <Button
+            disabled={refreshing}
+            variant="outline"
+            onClick={() => setConfirming("leaveWaitlist")}
+          >
+            Leave waitlist
           </Button>
         </>
       );
@@ -171,10 +203,11 @@ export function DetailView({
     case "full":
       action = (
         <>
-          <Button disabled>Request spot</Button>
+          {requestButton}
           <div id={statusId} className="v1-note">
             <Icon name="groups" size={16} />
             This game is full
+            {!!game.waitlist?.count && ` · ${game.waitlist.count} on the waitlist`}
           </div>
         </>
       );
@@ -203,31 +236,47 @@ export function DetailView({
       break;
     case "orgActive":
       action = (
-        <Button disabled={refreshing} variant="danger" onClick={() => setConfirming("cancelGame")}>
-          Cancel game
-        </Button>
+        <>
+          <ButtonLink href={`/app/games/${game.id}/edit`} variant="outline">
+            <Icon name="edit" size={20} />
+            Edit game
+          </ButtonLink>
+          <Button
+            disabled={refreshing}
+            variant="danger"
+            onClick={() => setConfirming("cancelGame")}
+          >
+            Cancel game
+          </Button>
+        </>
       );
       break;
     case "orgCancelled":
       action = (
-        <Banner
-          id={statusId}
-          tone="error"
-          icon="event_busy"
-          title="You cancelled this game"
-          msg="Everyone sees it as cancelled."
-        />
+        <>
+          <Banner
+            id={statusId}
+            tone="error"
+            icon="event_busy"
+            title="You cancelled this game"
+            msg="Everyone sees it as cancelled."
+          />
+          <PlayAgainLink game={game} />
+        </>
       );
       break;
     case "orgStarted":
       action = (
-        <Banner
-          id={statusId}
-          tone="neutral"
-          icon="schedule"
-          title="This game has started"
-          msg="Requests and changes are closed."
-        />
+        <>
+          <Banner
+            id={statusId}
+            tone="neutral"
+            icon="schedule"
+            title="This game has started"
+            msg="Requests and changes are closed."
+          />
+          <PlayAgainLink game={game} />
+        </>
       );
       break;
   }
@@ -268,6 +317,8 @@ export function DetailView({
         </div>
       )}
 
+      <GameChangeNotice game={game} now={now} disabled={refreshing} refresh={refresh} />
+
       <ReturnHere inItem className="v1-info">
         <div className="v1-infocard">
           <span className="v1-info-ic">
@@ -283,6 +334,7 @@ export function DetailView({
         </div>
         <Place game={game} />
       </ReturnHere>
+      <GameMap game={game} />
 
       {organizing && <PendingRow game={game} names={pendingNames} />}
       {organizing && inviting && <InviteRow game={game} now={now} />}
@@ -291,6 +343,7 @@ export function DetailView({
         <h2 className="hm-sec-title">Who&apos;s going</h2>
       </div>
       <Roster game={game} canOpen={canOpen} onOpen={setPerson} />
+      <ChatRow game={game} unread={unread} />
 
       {!organizing && (
         <>
@@ -298,9 +351,7 @@ export function DetailView({
             <h2 className="hm-sec-title">Organizer</h2>
           </div>
           <div className="v1-host">
-            <span className="v1-host-av" aria-hidden>
-              {initials(organizer)}
-            </span>
+            <Avatar picture={game.organizer.picture} className="v1-host-av" />
             <div>
               <div className="v1-host-name">{organizer}</div>
               <div className="v1-host-role">Organizer</div>
@@ -409,6 +460,21 @@ function Place({ game: { venue, locationText, city } }: { game: GameDetail }) {
   );
 }
 
+// Where the place is, while there is a game to go to.
+function GameMap({ game }: { game: GameDetail }) {
+  const { venue, locationText, point, sport, status } = game;
+  if (!locationText || status === "cancelled") return null;
+  return (
+    <PlaceMap
+      className="is-page"
+      name={venue?.name ?? locationText}
+      address={venue ? `${venue.name}, ${venuePlace(venue)}` : (placeLine(game) ?? locationText)}
+      point={point}
+      sport={sport}
+    />
+  );
+}
+
 // Seven faces, then "+N more", then dashed open spots up to eight tiles.
 // Tapping a player opens what one can do about them; "+N more" shows everyone.
 function Roster({
@@ -438,9 +504,7 @@ function Roster({
         {shown.map((p) => {
           const face = (
             <>
-              <span className="v1-person-av" aria-hidden>
-                {initials(p.name)}
-              </span>
+              <Avatar picture={p.picture} className="v1-person-av" />
               <span className={cn("v1-person-nm", p.id === game.organizer.id && "is-host")}>
                 {p.name}
               </span>
@@ -496,12 +560,13 @@ function PendingRow({ game, names }: { game: GameDetail; names?: string[] }) {
   const closed = game.status === "cancelled" || game.started;
   const count = closed ? 0 : (game.pendingCount ?? 0);
   const others = game.confirmedCount > 1;
+  const full = game.status === "full";
   const idle = nothingPending(game);
   let sub: string;
   if (closed) sub = "Requests are closed.";
   else if (count > 0) {
     sub = whoAsked(count, names);
-    if (game.status === "full") sub += " · Approve opens when someone leaves.";
+    if (full) sub += ". You can approve them when a spot opens.";
   } else if (others) sub = idle;
   else sub = `${idle}. Players who request a spot appear here.`;
 
@@ -512,7 +577,7 @@ function PendingRow({ game, names }: { game: GameDetail; names?: string[] }) {
       </span>
       <div className="v1-row-body">
         <div className="v1-row-title">
-          Pending requests
+          {full && count > 0 ? "Waitlist" : "Pending requests"}
           {count > 0 && <span className="v1-count">{count}</span>}
         </div>
         <div className="v1-row-sub">{sub}</div>
