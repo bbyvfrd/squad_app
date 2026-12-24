@@ -1,0 +1,48 @@
+/* ───────────────────────────────────────────────────────────
+   SQUAD: the public invite page (/g/[id]).
+   Not drawn: it is the game detail screen's parts (core-loop.css v1-*) plus the brand line
+   in the hero. Role tokens only.
+   ─────────────────────────────────────────────────────────── */
+
+.iv-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 17px;
+  letter-spacing: 0.02em;
+  color: var(--fg-primary);
+  text-decoration: none;
+}
+.iv-brand:focus-visible {
+  outline: 2px solid var(--fg-primary);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+/* the mark as a mask, so one file serves both themes */
+.iv-mark {
+  width: 40px;
+  height: 22px;
+  background: currentcolor;
+  mask: url("/auth/mark_jet.png") center / contain no-repeat;
+}
+.iv-invited {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--fg-body);
+}
+.iv-spots {
+  padding: 22px 22px 0;
+}
+/* the way in stays in sight on a phone, whatever the length of the page */
+.iv-action {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+}
+.iv-gone {
+  padding: 24px;
+}

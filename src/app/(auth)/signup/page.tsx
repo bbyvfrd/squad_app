@@ -9,6 +9,8 @@ import { AuButton } from "@/components/auth/auth-button";
 import { AuthScreen } from "@/components/auth/auth-screen";
 import { BackButton } from "@/components/auth/back-button";
 import { AuthClientError, authClient } from "@/lib/auth/client";
+import { intentPath, withNext } from "@/lib/auth/routing";
+import { readNext, useNext } from "@/lib/auth/use-next";
 
 // Sign up (artboard 05 Email). Ports `B_SignUp`: header (back + 2-dot pager, step 1 of
 // 2), title, sub, then the email form, which calls `authClient` and goes to /intent.
@@ -55,6 +57,7 @@ const SIGNUP_ERRORS: Record<string, string> = {
 
 export default function SignUpPage() {
   const router = useRouter();
+  const next = useNext();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -71,7 +74,7 @@ export default function SignUpPage() {
       // Brief success affirmation so it's clear the account was created before
       // we flow into the personalization step (the session is already set).
       setSuccess(true);
-      setTimeout(() => router.push("/intent"), 600);
+      setTimeout(() => router.push(intentPath(readNext())), 600);
     } catch (e) {
       const code = e instanceof AuthClientError ? e.code : "UNEXPECTED";
       setError(SIGNUP_ERRORS[code] ?? "Something went wrong. Try again.");
@@ -126,6 +129,7 @@ export default function SignUpPage() {
           trailing={
             <button
               type="button"
+              className="au-reveal"
               style={revealBtnStyle}
               aria-label={showPassword ? "Hide password" : "Show password"}
               aria-pressed={showPassword}
@@ -166,7 +170,7 @@ export default function SignUpPage() {
       </div>
       <div className="au-foot au-foot-light">
         Already have an account?{" "}
-        <Link className="au-link" href="/signin">
+        <Link className="au-link" href={withNext("/signin", next)}>
           Log in
         </Link>
       </div>

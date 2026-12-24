@@ -3,6 +3,7 @@
 import { useId, useRef, useState, useTransition } from "react";
 import { Link } from "@/components/ui/link";
 import { useRouter } from "next/navigation";
+import { InviteRow, ShareButton } from "@/components/invite/share-game";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { SkillTag } from "@/components/ui/skill-tag";
@@ -53,6 +54,7 @@ export function DetailView({
   const state = detailState(game);
   const organizing = game.viewer.role === "organizer";
   const organizer = game.organizer.name;
+  const inviting = game.status === "open" && !game.started; // there is a spot to ask for
   const confirmKind = CONFIRM_FOR[state];
   // The old action stays on screen until the refreshed data lands, so hold it.
   const [refreshing, startRefresh] = useTransition();
@@ -233,6 +235,7 @@ export function DetailView({
           <div className="v1-badges">
             {organizing && <StatusBadge kind="viewer" status="hosting" />}
             <StatusBadge kind="game" status={game.status} />
+            {inviting && <ShareButton game={game} now={now} />}
           </div>
         </div>
         <div className="v1-hero-bottom">
@@ -274,6 +277,7 @@ export function DetailView({
       </ReturnHere>
 
       {organizing && <PendingRow game={game} names={pendingNames} />}
+      {organizing && inviting && <InviteRow game={game} now={now} />}
 
       <div className="hm-sec">
         <h2 className="hm-sec-title">Who&apos;s going</h2>
@@ -377,7 +381,10 @@ function Place({ game: { venue, locationText, city } }: { game: GameDetail }) {
 function Roster({ game }: { game: GameDetail }) {
   const shown = game.roster.slice(0, 7);
   const extra = game.confirmedCount - shown.length;
-  const open = Math.max(0, Math.min(8 - shown.length - (extra > 0 ? 1 : 0), game.spotsLeft));
+  // nobody can take a spot in a game that is off or under way
+  const joinable = game.status !== "cancelled" && !game.started;
+  const free = joinable ? game.spotsLeft : 0;
+  const open = Math.max(0, Math.min(8 - shown.length - (extra > 0 ? 1 : 0), free));
   return (
     <div className="v1-roster">
       <Spots

@@ -10,6 +10,7 @@ import { SPORT_KEYS, type SkillLevel, type SportKey } from "@/lib/booking/types"
 import { db } from "@/lib/db/client";
 import {
   cities,
+  clientSports,
   clientSportSkills,
   games,
   participations,
@@ -19,7 +20,7 @@ import {
 import type { Profile, ProfileStats } from "./types";
 
 export async function getProfile(user: AuthUser, now: Date = new Date()): Promise<Profile> {
-  const [[row], levels, stats] = await Promise.all([
+  const [[row], favorites, levels, stats] = await Promise.all([
     db
       .select({
         fullName: profiles.fullName,
@@ -30,13 +31,32 @@ export async function getProfile(user: AuthUser, now: Date = new Date()): Promis
       .from(profiles)
       .leftJoin(cities, eq(cities.id, profiles.cityId))
       .where(eq(profiles.id, user.id)),
+    getMySports(user.id),
     readLevels(user.id),
     readStats(user.id, now),
   ]);
   if (!row) throw new AuthError("UNAUTHORIZED", 401); // the account is gone, its token is not
   // An undecided account (null) reads as a player with nothing yet: only a write settles it.
   if (row.accountType === "venue") throw new AuthError("WRONG_ACCOUNT_TYPE", 403);
-  return { name: nameOf(row), email: user.email, city: row.city, levels, stats };
+  return {
+    name: nameOf(row),
+    email: user.email,
+    city: row.city,
+    sports: favorites,
+    levels,
+    stats,
+  };
+}
+
+// The sports a player picked to see first. Home reads it on its own.
+export async function getMySports(profileId: string): Promise<SportKey[]> {
+  const rows = await db
+    .select({ sport: sports.key })
+    .from(clientSports)
+    .innerJoin(sports, eq(sports.id, clientSports.sportId))
+    .where(eq(clientSports.profileId, profileId));
+  const saved = new Set(rows.map((r) => r.sport));
+  return SPORT_KEYS.filter((k) => saved.has(k));
 }
 
 async function readLevels(profileId: string): Promise<Profile["levels"]> {

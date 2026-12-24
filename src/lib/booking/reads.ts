@@ -42,6 +42,7 @@ import {
   PAGE_SIZE,
   type GameCounts,
   type GameDetail,
+  type GameInvite,
   type GameSummary,
   type Page,
   type Person,
@@ -204,6 +205,41 @@ export async function getGameDetail(
   };
 }
 
+// The game behind an invite link (invite link spec). PUBLIC: anyone with the link reads it,
+// signed in or not. So every field is named here one by one, and none may be added without
+// deciding that a stranger can see it: no players, no notes, no ids of people, and of the
+// organizer only the first name.
+export async function getGameInvite(gameId: string, now: Date = new Date()): Promise<GameInvite> {
+  const [row] = await selectGames(and(eq(games.id, gameId), isNull(games.deletedAt)));
+  if (!row) throw new BookingError("NOT_FOUND");
+  const [{ n: confirmedCount }] = await db
+    .select({ n: count() })
+    .from(participations)
+    .where(and(eq(participations.gameId, gameId), eq(participations.status, "approved")));
+  const venue = row.venue && row.city ? { ...row.venue, city: row.city } : null;
+  const organizer = nameOf({
+    fullName: row.organizerFullName,
+    displayName: row.organizerDisplayName,
+  });
+  return {
+    id: row.id,
+    sport: row.sport as SportKey,
+    title: row.title,
+    startsAt: row.startsAt.toISOString(),
+    endsAt: row.endsAt?.toISOString() ?? null,
+    locationText: venue ? savedPlace(venue) : row.locationText,
+    venue,
+    city: row.city,
+    skillLevel: row.skillLevel,
+    capacity: row.capacity,
+    confirmedCount,
+    spotsLeft: spotsLeft({ capacity: row.capacity, confirmedCount }),
+    status: displayStatus({ status: row.status, capacity: row.capacity, confirmedCount }),
+    started: hasStarted(row.startsAt, now),
+    organizerFirstName: organizer.trim().split(/\s+/)[0],
+  };
+}
+
 // When a game starts, as the clock in Baku shows it. The zone is written into the SQL: as a
 // parameter it would make two uses in one query two different expressions.
 const startInBaku = sql`${games.startsAt} at time zone ${sql.raw(`'${APP_TIME_ZONE}'`)}`;
@@ -211,9 +247,10 @@ const startInBaku = sql`${games.startsAt} at time zone ${sql.raw(`'${APP_TIME_ZO
 // The open games that haven't started, narrowed by the filters that are on. The list and
 // the counts share it, so they can't disagree. Needs sports joined, and liveVenue too for a
 // city or a text.
-function openGames(q: GameFilters, now: Date): SQL[] {
+function openGames(q: GameFilters & { sports?: SportKey[] }, now: Date): SQL[] {
   const conds: SQL[] = [eq(games.status, "open"), isNull(games.deletedAt), gt(games.startsAt, now)];
   if (q.sport) conds.push(eq(sports.key, q.sport));
+  if (q.sports) conds.push(inArray(sports.key, q.sports));
   if (q.venue) conds.push(eq(games.venueId, q.venue));
   if (q.city) {
     const city = db.select({ id: cities.id }).from(cities).where(eq(cities.key, q.city));
@@ -259,7 +296,8 @@ export const venuesWithOpenGames = (sport: SportKey | undefined, now: Date) =>
 
 export async function listOpenGames(
   viewerId: string,
-  q: GameFilters & { cursor?: string; limit?: number },
+  // `sports`: any of several, for Home. The Games screen filters by one.
+  q: GameFilters & { sports?: SportKey[]; cursor?: string; limit?: number },
   now: Date = new Date(),
 ): Promise<Page<GameSummary>> {
   const limit = q.limit ?? PAGE_SIZE;

@@ -70,6 +70,7 @@ describe("SignInPage", () => {
   it.each([
     ["venue", "", "/venue"],
     [null, "", "/intent"],
+    [null, "?next=%2Fapp%2Fgames%2F1", "/intent?next=%2Fapp%2Fgames%2F1"],
     ["player", "?next=%2Fapp%2Fgames%2F1%3Fx%3D2", "/app/games/1?x=2"],
     ["player", "?next=%2F%2Fevil.example%2Fapp", "/app"],
   ])("sends a %s account with %s to %s", async (accountType, search, target) => {
@@ -80,6 +81,15 @@ describe("SignInPage", () => {
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "password1" } });
     fireEvent.click(screen.getByRole("button", { name: /log in/i }));
     await waitFor(() => expect(push).toHaveBeenCalledWith(target));
+  });
+
+  it("keeps the page to go back to for someone who still needs an account", () => {
+    window.history.replaceState(null, "", "/signin?next=%2Fapp%2Fgames%2F1");
+    render(<SignInPage />);
+    expect(screen.getByRole("link", { name: "Create account" })).toHaveAttribute(
+      "href",
+      "/signup?next=%2Fapp%2Fgames%2F1",
+    );
   });
 
   it("forwards remember:false when the toggle is turned off", async () => {

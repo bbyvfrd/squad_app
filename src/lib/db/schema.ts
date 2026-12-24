@@ -106,6 +106,30 @@ export const clientProfiles = pgTable(
   ],
 );
 
+// The sports a player wants to see first. Private to the player: it only orders their own
+// screens, and nobody else is shown it.
+export const clientSports = pgTable(
+  "client_sports",
+  {
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => clientProfiles.profileId, { onDelete: "cascade" }),
+    sportId: smallint("sport_id")
+      .notNull()
+      .references(() => sports.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.profileId, t.sportId] }),
+    index("client_sports_sport_idx").on(t.sportId),
+    pgPolicy("cs_select", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`(select auth.uid()) = profile_id`,
+    }),
+  ],
+).enableRLS();
+
 // A client's declared level per sport. Advisory: nothing here gates joining a
 // game — the value drives the organizer's "below required" indicator only.
 export const clientSportSkills = pgTable(

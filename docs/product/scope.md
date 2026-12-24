@@ -38,7 +38,7 @@ Recreational sports coordination for Azerbaijan. It replaces messy chat/call coo
 
 ## Surfaces & screens
 
-- **Client app** (`/app`): signup/login · organizer dashboard · browse games · game detail · create game · request management · venues list · venue detail (read-only) · venue picker in create game · search · profile.
+- **Client app** (`/app`): signup/login · organizer dashboard · browse games · game detail · create game · request management · venues list · venue detail (read-only) · venue picker in create game · search · profile. One page needs no account: the invite page of a game (`/g/:id`).
 - **Venue owner app** (`/venue`): onboarding · dashboard · create listing · edit listing · listing preview. Sign-up and login are shared with the client app.
 
 ## Domain model (product objects — authoritative schema: `../engineering/db-schema-and-backend-design.md`)
@@ -49,6 +49,7 @@ Identity is implemented as **split profiles** (`profiles` + optional `client_pro
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **User (identity)** | account = `profiles` (id, `full_name`, optional `display_name`, optional `city_id`, `account_type`: player or venue, empty until chosen); client surface = `client_profiles` (marker — any client can organize and play); venue surface = `venue_owner_profiles` (business_name, contact_phone); a person's own phone in `auth.users` only |
 | **Skill**           | `client_sport_skills` — per-user per-sport `skill_level` (5-tier: beginner/intermediate/amateur/advanced/professional); advisory — never gates joining, drives organizer indicator only                                                                          |
+| **Sports to see first** | `client_sports`: the sports a player picked at sign-up or on Profile; private, only orders their own screens |
 | **City**            | `cities` lookup (key, name); used on `profiles.city_id` (where Create game starts), `games.city_id` and `venues.city_id` (what the city filters use)                                                                                                                                                    |
 | **Venue**           | id, owner_id, name, supported_sports[] (via `venue_sports`), city_id, address, phone, optional description, optional price (whole manat, per hour or per visit)                                                                                                                                                            |
 | **Game**            | id, organizer_id, optional venue_id, sport (→ `sports`), title, starts_at, optional ends_at (CHECK > starts_at), optional skill_level (null = all levels), optional city_id, capacity, location_text, notes, status                                              |

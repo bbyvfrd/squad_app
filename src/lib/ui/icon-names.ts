@@ -43,6 +43,7 @@ export const ICON_NAMES = [
   "search",
   "search_off",
   "send",
+  "share",
   "signal_cellular_alt",
   "smartphone",
   "sports",

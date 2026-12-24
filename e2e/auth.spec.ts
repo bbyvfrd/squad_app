@@ -72,7 +72,7 @@ test("welcome shows the mark where WebGL is unavailable", async ({ page }) => {
 // Short-viewport scroll guard (Plan 07 review fix 1). The screens used to pin each
 // page to the viewport (`position:absolute; inset:0` inside a 100dvh column), so on a
 // phone-height/landscape viewport the bottom CTA clipped and was unreachable. The
-// column now flows and scrolls; /intent is the tallest screen (three chip groups +
+// column now flows and scrolls; /intent is the tallest screen (the sports +
 // venue row + CTA), so it's the worst case. Assert Continue is reachable: not in view
 // at the top of a 360x640 viewport, then in view after scrolling to it.
 test("intent CTA is reachable by scrolling on a short mobile viewport", async ({ page }) => {

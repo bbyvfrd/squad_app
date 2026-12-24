@@ -3,7 +3,15 @@ import { eq } from "drizzle-orm";
 import { createUser } from "@/lib/booking/booking.fixtures";
 import { client, db } from "./client";
 import { newId } from "./id";
-import { cities, clientProfiles, games, participations, profiles, sports } from "./schema";
+import {
+  cities,
+  clientProfiles,
+  clientSports,
+  games,
+  participations,
+  profiles,
+  sports,
+} from "./schema";
 
 // Run `fn` as the Supabase `authenticated` role with auth.uid() = userId, using
 // transaction-local settings. Postgres enforces policies because `authenticated`
@@ -50,7 +58,7 @@ beforeAll(async () => {
   // name and not all of them: a grant on profiles would undo migration 0010.
   await client`grant usage on schema public to authenticated`;
   await client`
-    grant select on client_profiles, client_sport_skills, games, participations to authenticated`;
+    grant select on client_profiles, client_sports, client_sport_skills, games, participations to authenticated`;
 });
 
 afterAll(async () => {
@@ -305,5 +313,20 @@ describe("client_sport_skills RLS: self-write, broad read", () => {
     `,
     );
     expect(seen).toHaveLength(1);
+  });
+});
+
+describe("client_sports RLS: private to its owner", () => {
+  it("lets a user read only their own sports", async () => {
+    const sportId = await footballId();
+    const a = await createUser("A");
+    const b = await createUser("B");
+    await db.insert(clientProfiles).values([{ profileId: a }, { profileId: b }]);
+    await db.insert(clientSports).values([
+      { profileId: a, sportId },
+      { profileId: b, sportId },
+    ]);
+    const seen = await asUser(b, (tx) => tx`select profile_id from client_sports`);
+    expect(seen.map((r) => r.profile_id)).toEqual([b]);
   });
 });

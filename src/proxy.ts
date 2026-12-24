@@ -33,6 +33,9 @@ export async function proxy(request: NextRequest) {
         { status: 401 },
       );
     }
+    // Every page outside the two surfaces is public, so this one doesn't exist: let the
+    // app answer 404 instead of asking for a sign-in that leads nowhere.
+    if (!/^\/(app|venue)(\/|$)/.test(pathname)) return response;
     // Page routes — bounce to sign-in, preserving where the user was headed.
     const signin = new URL("/signin", request.url);
     signin.searchParams.set("next", `${pathname}${search}`);
@@ -50,13 +53,17 @@ export const config = {
   // a cold-start visit to / reaches src/app/page.tsx's /boot redirect), and the public
   // auth/health ENDPOINTS — listed INDIVIDUALLY (not the whole /api/v1/auth prefix) so
   // a future authed endpoint isn't accidentally exempt.
+  // /g/*, the public invite page, is NOT excluded: the proxy lets everyone through to it, but
+  // has to refresh the session of someone who has one. Read there without that, an expired
+  // session would be renewed without its new cookies being saved, and the person signed out
+  // later.
   // Which side an account may use (/app or /venue) is decided by src/lib/auth/guards.ts:
   // the proxy only knows whether someone is signed in.
   // `missing` prefetch headers stop the proxy firing on router hover-prefetch.
   matcher: [
     {
       source:
-        "/((?!$|_next/static|_next/image|favicon.ico|boot|welcome|signup|verify|intent|signin|forgot|api/v1/auth/signup|api/v1/auth/signin|api/v1/auth/signout|api/v1/auth/session|api/health|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js)$).*)",
+        "/((?!$|_next/static|_next/image|favicon.ico|boot|welcome|signup|verify|intent|signin|forgot|api/v1/auth/signup|api/v1/auth/signin|api/v1/auth/signout|api/v1/auth/session|api/v1/invites/|api/health|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js)$).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

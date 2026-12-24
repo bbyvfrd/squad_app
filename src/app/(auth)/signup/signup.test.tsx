@@ -33,6 +33,7 @@ describe("SignUpPage", () => {
   beforeEach(() => {
     push.mockClear();
     signUp.mockReset();
+    window.history.replaceState(null, "", "/signup");
   });
 
   it("renders the title", () => {
@@ -47,16 +48,26 @@ describe("SignUpPage", () => {
     expect(screen.queryByText("or")).not.toBeInTheDocument();
   });
 
-  it("calls authClient.signUp and pushes /intent on success", async () => {
+  it.each([
+    ["", "/intent", "/signin"],
+    [
+      "?next=%2Fapp%2Fgames%2F1",
+      "/intent?next=%2Fapp%2Fgames%2F1",
+      "/signin?next=%2Fapp%2Fgames%2F1",
+    ],
+    ["?next=%2F%2Fevil.example%2Fapp", "/intent", "/signin"],
+  ])("signs up and goes on to the next step, from %s to %s", async (search, target, signin) => {
+    window.history.replaceState(null, "", `/signup${search}`);
     signUp.mockResolvedValueOnce({ id: "u1", email: "a@b.co" });
     render(<SignUpPage />);
+    expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute("href", signin);
 
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Aysel M" } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "a@b.co" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "password1" } });
     fireEvent.click(screen.getByRole("button", { name: /create account/i }));
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/intent"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(target));
     expect(signUp).toHaveBeenCalledWith({
       email: "a@b.co",
       password: "password1",

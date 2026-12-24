@@ -10,7 +10,8 @@ import { AuthScreen } from "@/components/auth/auth-screen";
 import { BackButton } from "@/components/auth/back-button";
 import { RememberToggle } from "@/components/auth/remember-toggle";
 import { AuthClientError, authClient } from "@/lib/auth/client";
-import { afterSignIn } from "@/lib/auth/routing";
+import { afterSignIn, withNext } from "@/lib/auth/routing";
+import { readNext, useNext } from "@/lib/auth/use-next";
 
 // Sign in (artboard 09 Email). Ports `B_LogIn`: back button, title, sub, then the email
 // form, which calls `authClient` and goes to the account's own side. The phone-frame wrapper is dropped;
@@ -55,6 +56,7 @@ const SIGNIN_ERRORS: Record<string, string> = {
 
 export default function SignInPage() {
   const router = useRouter();
+  const next = useNext();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -67,9 +69,7 @@ export default function SignInPage() {
     setSubmitting(true);
     try {
       const user = await authClient.signIn({ email, password, remember });
-      // read here, not with useSearchParams, which would keep this page from prerendering
-      const next = new URLSearchParams(window.location.search).get("next");
-      router.push(afterSignIn(user.accountType, next));
+      router.push(afterSignIn(user.accountType, readNext()));
     } catch (e) {
       const code = e instanceof AuthClientError ? e.code : "UNEXPECTED";
       setError(SIGNIN_ERRORS[code] ?? "Something went wrong. Try again.");
@@ -104,6 +104,7 @@ export default function SignInPage() {
           trailing={
             <button
               type="button"
+              className="au-reveal"
               style={revealBtnStyle}
               aria-label={showPassword ? "Hide password" : "Show password"}
               aria-pressed={showPassword}
@@ -154,7 +155,7 @@ export default function SignInPage() {
       </div>
       <div className="au-foot au-foot-light">
         New here?{" "}
-        <Link className="au-link" href="/signup">
+        <Link className="au-link" href={withNext("/signup", next)}>
           Create account
         </Link>
       </div>

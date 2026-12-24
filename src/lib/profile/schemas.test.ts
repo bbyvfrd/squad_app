@@ -14,7 +14,16 @@ describe("profileChangeSchema", () => {
     expect(parse({ city: "" }).data).toEqual({ city: null });
     expect(parse({ city: null }).data).toEqual({ city: null });
   });
+  it("takes sports once each, in the app's order, and none at all", () => {
+    expect(parse({ sports: ["padel", "football", "padel"] }).data).toEqual({
+      sports: ["football", "padel"],
+    });
+    expect(parse({ sports: [] }).data).toEqual({ sports: [] });
+  });
   it.each([
+    ["a sport that doesn't exist", { sports: ["football", "chess"] }],
+    ["sports that aren't a list", { sports: "football" }],
+    ["no sports list", { sports: null }],
     ["nothing", {}],
     ["nothing it knows", { email: "new@example.com" }],
     ["no object", null],

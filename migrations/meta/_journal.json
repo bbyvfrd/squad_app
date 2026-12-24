@@ -78,6 +78,13 @@
       "when": 1798105024434,
       "tag": "0010_hide_profile_city",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798139264796,
+      "tag": "0011_client_sports",
+      "breakpoints": true
     }
   ]
 }
