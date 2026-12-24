@@ -318,7 +318,8 @@ test("Home shows a new game and a new name without a reload", async ({ browser, 
     await page.emulateMedia({ reducedMotion: "no-preference" });
     expect(await sheen()).not.toBe("none");
     await page.emulateMedia({ reducedMotion: "reduce" });
-    const place = () => page.getByText("Skill level").boundingBox();
+    // Down to Location: the field is 6px taller as a picker, which it is once a venue is listed.
+    const place = () => page.locator(".v1-label", { hasText: /^Location/ }).boundingBox();
     const before = await place();
     release();
     await expect(button(page, "Football")).toBeVisible();

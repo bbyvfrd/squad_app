@@ -257,8 +257,10 @@ async function findByFilters(player: Page, venueId: string) {
     await new Promise((done) => setTimeout(done, 1500));
     await route.continue().catch(() => {});
   });
-  await link(player, "Swimming").click();
-  await expect(link(player, "Swimming")).toHaveAttribute("aria-current", "page", { timeout: 1000 });
+  // exact: the game's own card can be on this page, and its name starts with the sport
+  const swimming = player.getByRole("link", { name: "Swimming", exact: true });
+  await swimming.click();
+  await expect(swimming).toHaveAttribute("aria-current", "page", { timeout: 1000 });
   await expect(list).toHaveAttribute("aria-busy", "true", { timeout: 1000 });
   await days.getByRole("link").nth(11).click();
   await expect(chosenDay).toHaveCount(1, { timeout: 1000 });
