@@ -37,7 +37,7 @@ await notify(tx, { kind: "game_changed", to: await playersOf(tx, gameId, ["reque
 - `to` is one profile id or several. Repeats and the actor are dropped.
 - `markRead(tx, { kind, of, gameId, actorId })` is for when someone deals with a thing without opening the list, such as an opened chat.
 - A new kind needs its name in `types.ts`, its words in `text.ts` and its icon in `notification-row.tsx`. It needs no migration.
-- `chat_message` is quiet: while the last one is unread, the next one refreshes the line and leaves the phone alone.
+- `chat_message` is quiet. The phone hears of the first message only if it is still unread after ten seconds, and then of no other until that one is read. So nobody's phone buzzes for a chat they are reading, on that phone or on another device. For this an open chat calls `markRead` well within the ten seconds, and the route that sends a message allows for the wait with `maxDuration = 30`.
 
 | Kind | To | Opens |
 | --- | --- | --- |

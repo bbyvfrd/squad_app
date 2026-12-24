@@ -141,26 +141,48 @@ describe("notify and markRead", () => {
     const { org, player, gameId } = await confirmed();
     await deliverPushes();
     await saveSubscription(player, target(player));
-    const write = () => notify(db, { kind: "chat_message", to: player, gameId, actorId: org });
-    const about = { kind: "chat_message", of: player, gameId } as const;
+    const start = Date.now();
+    const at = (seconds: number) => new Date(start + seconds * 1000);
+    const write = (seconds: number) =>
+      notify(db, {
+        kind: "chat_message",
+        to: player,
+        gameId,
+        actorId: org,
+        now: at(seconds),
+      });
+    const read = () => markRead(db, { kind: "chat_message", of: player, gameId });
 
-    await write();
-    await deliverPushes();
-    await write();
-    await write();
-    await deliverPushes();
-    expect((await kinds(player)).filter((k) => k === "chat_message")).toHaveLength(1);
+    // with the chat open, each one is read before the wait is over
+    await write(0);
+    await deliverPushes(at(5));
+    await read();
+    await write(8);
+    await deliverPushes(at(12));
+    await read();
+    await deliverPushes(at(30));
+    expect(sentTo(player)).toHaveLength(0);
+
+    // with it closed, the first unread one gets through although others keep coming
+    for (const s of [40, 44, 48]) await write(s);
+    await deliverPushes(at(51));
+    expect(sentTo(player)).toHaveLength(1);
+    later.run = [];
+    await write(60);
+    expect(later.run).toHaveLength(0);
+    await deliverPushes(at(80));
     expect(sentTo(player)).toHaveLength(1);
 
-    await markRead(db, about);
+    await read();
     expect((await listNotifications(player))[0]).toMatchObject({
       kind: "chat_message",
       title: "New messages in Friday five",
       body: "Latest from Olga Org",
+      createdAt: at(60).toISOString(),
       unread: false,
     });
-    await write();
-    await deliverPushes();
+    await write(90);
+    await deliverPushes(at(101));
     expect(sentTo(player)).toHaveLength(2);
     expect((await kinds(player)).filter((k) => k === "chat_message")).toHaveLength(1);
   });
