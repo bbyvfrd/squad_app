@@ -1,15 +1,22 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AuField } from "@/components/auth/auth-field";
 import { AuButton } from "@/components/auth/auth-button";
 import { AuthScreen } from "@/components/auth/auth-screen";
 import { BackButton } from "@/components/auth/back-button";
+import {
+  emailError,
+  FormErrorAlert,
+  formErrorOf,
+  type FormError,
+} from "@/components/auth/form-error";
 import { PasswordField } from "@/components/auth/password-field";
 import { RememberToggle } from "@/components/auth/remember-toggle";
-import { AuthClientError, authClient } from "@/lib/auth/client";
+import { useLeave } from "@/components/auth/use-leave";
+import { authClient } from "@/lib/auth/client";
 import { afterSignIn, withNext } from "@/lib/auth/routing";
 import { readNext, useNext } from "@/lib/auth/use-next";
 
@@ -38,10 +45,20 @@ const subStyle: CSSProperties = {
 };
 
 // Generic on the credential path: never reveal whether the email exists (§3).
-const SIGNIN_ERRORS: Record<string, string> = {
-  INVALID_CREDENTIALS: "That email or password doesn't match our records.",
-  INVALID_INPUT: "Check your details and try again.",
-  RATE_LIMITED: "Too many attempts. Wait a moment and try again.",
+const NO_MATCH: FormError = {
+  title: "Wrong email or password",
+  message: "Check both and try again. If you forgot your password, you can reset it.",
+  fields: ["email", "password"],
+};
+const SIGNIN_ERRORS: Record<string, FormError> = {
+  INVALID_CREDENTIALS: NO_MATCH,
+  INVALID_INPUT: NO_MATCH, // such as a password shorter than any account can have
+  RATE_LIMITED: { title: "Too many attempts", message: "Wait a few minutes and try again." },
+};
+const NO_PASSWORD: FormError = {
+  title: "Enter your password",
+  message: "The password field is empty.",
+  fields: ["password"],
 };
 
 export default function SignInPage() {
@@ -51,17 +68,24 @@ export default function SignInPage() {
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<FormError | null>(null);
+  const [leaving, leave] = useLeave();
+  const busy = submitting || leaving;
 
-  async function submit() {
-    setError(null);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    const address = email.trim(); // a phone's keyboard adds a space after it
+    const missing = emailError(address) ?? (password ? null : NO_PASSWORD);
+    setError(missing);
+    if (missing) return;
     setSubmitting(true);
     try {
-      const user = await authClient.signIn({ email, password, remember });
-      router.push(afterSignIn(user.accountType, readNext()));
-    } catch (e) {
-      const code = e instanceof AuthClientError ? e.code : "UNEXPECTED";
-      setError(SIGNIN_ERRORS[code] ?? "Something went wrong. Try again.");
+      const user = await authClient.signIn({ email: address, password, remember });
+      leave(afterSignIn(user.accountType, readNext()));
+    } catch (err) {
+      setError(formErrorOf(err, SIGNIN_ERRORS));
+    } finally {
       setSubmitting(false);
     }
   }
@@ -73,63 +97,58 @@ export default function SignInPage() {
       <h1 style={{ ...titleStyle, marginTop: 26, marginBottom: 6 }}>Welcome back</h1>
       <p style={subStyle}>Sign in with your email.</p>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 15 }}>
-        <AuField
-          label="Email"
-          icon="mail"
-          type="email"
-          value={email}
-          onChange={setEmail}
-          placeholder="you@email.com"
-          autoComplete="email"
-        />
-        <PasswordField value={password} onChange={setPassword} autoComplete="current-password" />
-      </div>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          marginTop: 18,
-        }}
-      >
-        <RememberToggle checked={remember} onChange={setRemember} labelledBy="remember-label" />
-        <span
-          id="remember-label"
-          style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--steel-500)" }}
-        >
-          Stay signed in
-        </span>
-        <Link
-          className="au-link"
-          href={withNext("/forgot", next)}
-          style={{ fontSize: 13, marginLeft: "auto" }}
-        >
-          Forgot password?
-        </Link>
-      </div>
-
-      <div style={{ flex: 1, minHeight: 24 }} />
-
-      {error && (
-        <p
-          role="alert"
+      <form noValidate onSubmit={submit} style={{ display: "contents" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 15 }}>
+          <AuField
+            label="Email"
+            icon="mail"
+            type="email"
+            value={email}
+            onChange={setEmail}
+            placeholder="you@email.com"
+            autoComplete="email"
+            invalid={error?.fields?.includes("email")}
+          />
+          <PasswordField
+            value={password}
+            onChange={setPassword}
+            autoComplete="current-password"
+            invalid={error?.fields?.includes("password")}
+          />
+        </div>
+        <div
           style={{
-            margin: "0 0 12px",
-            fontFamily: "var(--font-body)",
-            fontSize: 13,
-            color: "var(--error-text)",
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            marginTop: 18,
           }}
         >
-          {error}
-        </p>
-      )}
+          <RememberToggle checked={remember} onChange={setRemember} labelledBy="remember-label" />
+          <span
+            id="remember-label"
+            style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--steel-500)" }}
+          >
+            Stay signed in
+          </span>
+          <Link
+            className="au-link"
+            href={withNext("/forgot", next)}
+            style={{ fontSize: 13, marginLeft: "auto" }}
+          >
+            Forgot password?
+          </Link>
+        </div>
 
-      <div style={{ marginBottom: 16 }}>
-        <AuButton trailingArrow onClick={submit} disabled={submitting}>
-          Log in
-        </AuButton>
-      </div>
+        <div style={{ flex: 1, minHeight: 24 }} />
+
+        <FormErrorAlert error={error} />
+        <div style={{ marginBottom: 16 }}>
+          <AuButton type="submit" busy={busy} trailingArrow={!busy}>
+            {busy ? "Logging in" : "Log in"}
+          </AuButton>
+        </div>
+      </form>
       <div className="au-foot au-foot-light">
         New here?{" "}
         <Link className="au-link" href={withNext("/signup", next)}>

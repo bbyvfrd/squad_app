@@ -113,15 +113,63 @@ describe("SignInPage", () => {
     );
   });
 
-  it("shows an inline error and does not navigate on bad credentials", async () => {
-    signIn.mockRejectedValueOnce(new AuthClientError("INVALID_CREDENTIALS", 401));
+  const fillIn = (email: string, password: string) => {
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: email } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: password } });
+  };
+  const button = () => screen.getByRole("button", { name: /log/i });
+
+  // INVALID_INPUT is what a password too short for any account gets
+  it.each(["INVALID_CREDENTIALS", "INVALID_INPUT"])(
+    "says that they don't match, on both fields, and does not navigate (%s)",
+    async (code) => {
+      signIn.mockRejectedValueOnce(new AuthClientError(code, 401));
+      render(<SignInPage />);
+      fillIn("c@d.co", "wrong");
+      fireEvent.click(button());
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("Wrong email or password");
+      expect(screen.getByLabelText("Email")).toBeInvalid();
+      expect(screen.getByLabelText("Password")).toBeInvalid();
+      expect(push).not.toHaveBeenCalled();
+      expect(button()).toHaveTextContent("Log in"); // ready for another try
+    },
+  );
+
+  it.each([
+    ["", "password1", "Enter your email", "Email"],
+    ["leyla", "password1", "It should look like you@email.com", "Email"],
+    ["c@d.co", "", "Enter your password", "Password"],
+  ])("names the field that is not right: %s, %s", (email, password, message, field) => {
     render(<SignInPage />);
+    fillIn(email, password);
+    fireEvent.click(button());
+    expect(screen.getByRole("alert")).toHaveTextContent(message);
+    expect(screen.getByLabelText(field)).toBeInvalid();
+    expect(signIn).not.toHaveBeenCalled();
+  });
 
-    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "c@d.co" } });
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "wrong" } });
-    fireEvent.click(screen.getByRole("button", { name: /log in/i }));
+  it("says so when there is no connection", async () => {
+    signIn.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    render(<SignInPage />);
+    fillIn("c@d.co", "password1");
+    fireEvent.click(button());
+    expect(await screen.findByRole("alert")).toHaveTextContent("Check your internet");
+  });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/email or password/i);
-    expect(push).not.toHaveBeenCalled();
+  it("logs in once, by Enter as well, and shows that it is busy", async () => {
+    let finish = (_user: object) => {};
+    signIn.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    render(<SignInPage />);
+    fillIn(" c@d.co ", "password1");
+    const form = button().closest("form")!;
+    expect(button()).toHaveAttribute("type", "submit");
+    fireEvent.submit(form);
+    expect(button()).toHaveTextContent("Logging in");
+    fireEvent.submit(form);
+    expect(signIn).toHaveBeenCalledTimes(1);
+    expect(signIn).toHaveBeenCalledWith({ email: "c@d.co", password: "password1", remember: true });
+    finish({ id: "u2", email: "c@d.co", accountType: "player" });
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/app"));
   });
 });

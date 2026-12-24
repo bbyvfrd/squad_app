@@ -109,10 +109,8 @@ describe("web-session", () => {
       auth.signOut.mockResolvedValue({ error: null });
     });
 
-    it("signs in with the code and saves the password, over any session there was", async () => {
-      cookieState.jar = [{ name: "sb-ref-auth-token", value: "someone" }];
+    it("signs in with the code and saves the password", async () => {
       await expect(resetPasswordWeb(input)).resolves.toEqual({ id: "u1", email: "a@example.com" });
-      expect(deleteCookie).toHaveBeenCalledWith("sb-ref-auth-token");
       expect(auth.verifyOtp).toHaveBeenCalledWith({
         email: "a@example.com",
         token: "123456",
@@ -122,13 +120,16 @@ describe("web-session", () => {
       expect(auth.signOut).not.toHaveBeenCalled();
     });
 
-    it("changes nothing with a wrong code", async () => {
+    // A second tap sends a code that is used up. It must not end the session of the first.
+    it("changes nothing with a wrong code, not even who is signed in", async () => {
+      cookieState.jar = [{ name: "sb-ref-auth-token", value: "someone" }];
       auth.verifyOtp.mockResolvedValue({
         data: { user: null, session: null },
         error: authApiError({ status: 403, code: "otp_expired" }),
       });
       await expect(resetPasswordWeb(input)).rejects.toMatchObject({ code: "INVALID_CODE" });
       expect(auth.updateUser).not.toHaveBeenCalled();
+      expect(deleteCookie).not.toHaveBeenCalled();
     });
 
     it("takes the same password again, and still ends the other sessions", async () => {

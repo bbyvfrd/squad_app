@@ -13,6 +13,8 @@ type AuFieldProps = {
   onChange: (value: string) => void;
   placeholder?: string;
   autoComplete?: string;
+  /** the form was refused because of this field */
+  invalid?: boolean;
   /** trailing control (e.g. the password reveal button) */
   trailing?: React.ReactNode;
 };
@@ -29,6 +31,7 @@ export function AuField({
   onChange,
   placeholder,
   autoComplete,
+  invalid = false,
   trailing,
 }: AuFieldProps) {
   const id = useId();
@@ -37,7 +40,7 @@ export function AuField({
       <label className="au-field-label" htmlFor={id}>
         {label}
       </label>
-      <div className="au-input-row">
+      <div className={cn("au-input-row", invalid && "is-error")}>
         {icon && (
           <span className="au-input-icon">
             <Icon name={icon} size={20} />
@@ -49,6 +52,7 @@ export function AuField({
           value={value}
           placeholder={placeholder}
           autoComplete={autoComplete}
+          aria-invalid={invalid || undefined}
           onChange={(e) => onChange(e.target.value)}
         />
         {trailing && <span className={cn("au-input-icon")}>{trailing}</span>}

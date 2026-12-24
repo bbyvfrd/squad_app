@@ -76,6 +76,15 @@ describe("ForgotPage", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("doesn't ask for a code to what is not an email", async () => {
+    render(<ForgotPage />);
+    type("Email", "leyla");
+    await tap("Send code");
+    expect(screen.getByRole("alert")).toHaveTextContent("It should look like you@email.com");
+    expect(screen.getByLabelText("Email")).toBeInvalid();
+    expect(forgot).not.toHaveBeenCalled();
+  });
+
   it("offers another code after a minute, the soonest one can be sent", async () => {
     await toCode();
     expect(screen.getByText("Send a new code in 1:05")).toBeInTheDocument();

@@ -86,6 +86,22 @@ describe("SignUpPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /create account/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/already registered/i);
+    expect(screen.getByLabelText("Email")).toBeInvalid();
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [" ", "a@b.co", "password1", "Enter your full name", "Full name"],
+    ["Aysel M", "a@b", "password1", "Check your email", "Email"],
+    ["Aysel M", "a@b.co", "short", "at least 8 characters", "Password"],
+  ])("names the field that is not right: %s, %s, %s", (name, email, password, message, field) => {
+    render(<SignUpPage />);
+    fireEvent.change(screen.getByLabelText("Full name"), { target: { value: name } });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: email } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: password } });
+    fireEvent.submit(screen.getByRole("button", { name: /create account/i }).closest("form")!);
+    expect(screen.getByRole("alert")).toHaveTextContent(message);
+    expect(screen.getByLabelText(field)).toBeInvalid();
+    expect(signUp).not.toHaveBeenCalled();
   });
 });

@@ -7,9 +7,16 @@ import { AuField } from "@/components/auth/auth-field";
 import { AuButton } from "@/components/auth/auth-button";
 import { AuthScreen } from "@/components/auth/auth-screen";
 import { BackButton } from "@/components/auth/back-button";
+import {
+  emailError,
+  FormErrorAlert,
+  formErrorOf,
+  type FormError,
+} from "@/components/auth/form-error";
 import { OtpInput } from "@/components/auth/otp-input";
 import { PasswordField } from "@/components/auth/password-field";
-import { AuthClientError, authClient } from "@/lib/auth/client";
+import { useLeave } from "@/components/auth/use-leave";
+import { authClient } from "@/lib/auth/client";
 import { afterSignIn, withNext } from "@/lib/auth/routing";
 import { PASSWORD_MIN } from "@/lib/auth/schemas";
 import { readNext, useNext } from "@/lib/auth/use-next";
@@ -37,13 +44,6 @@ const subStyle: CSSProperties = {
   overflowWrap: "anywhere", // a long email
 };
 
-const errorStyle: CSSProperties = {
-  margin: "0 0 12px",
-  fontFamily: "var(--font-body)",
-  fontSize: 13,
-  color: "var(--error-text)",
-};
-
 const linkButtonStyle: CSSProperties = {
   background: "none",
   border: "none",
@@ -54,14 +54,19 @@ const linkButtonStyle: CSSProperties = {
 // Supabase sends one address an email a minute at most, and drops the ones between silently.
 const RESEND_SECONDS = 65;
 
-const ERRORS: Record<string, string> = {
-  INVALID_CODE: "That code is wrong or has expired. Check it, or send a new one.",
-  INVALID_INPUT: "Check your details and try again.",
-  WEAK_PASSWORD: "That password is too easy to guess. Send a new code and pick another.",
-  RATE_LIMITED: "Too many attempts. Try again in an hour.",
+const ERRORS: Record<string, FormError> = {
+  INVALID_CODE: {
+    title: "That code did not work",
+    message: "It is wrong or has expired. Check it, or send a new one.",
+  },
+  INVALID_INPUT: { title: "Check your details", message: "Then try again." },
+  WEAK_PASSWORD: {
+    title: "Choose another password",
+    message: "This one is too easy to guess. Send a new code first.",
+    fields: ["password"],
+  },
+  RATE_LIMITED: { title: "Too many attempts", message: "Try again in an hour." },
 };
-const messageOf = (err: unknown) =>
-  (err instanceof AuthClientError && ERRORS[err.code]) || "Something went wrong. Try again.";
 
 export default function ForgotPage() {
   const router = useRouter();
@@ -71,8 +76,9 @@ export default function ForgotPage() {
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [wait, setWait] = useState(0); // seconds until another code can be sent
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<FormError | null>(null);
+  const [leaving, leave] = useLeave();
   const title = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -88,16 +94,18 @@ export default function ForgotPage() {
     firstStep.current = step;
   }, [step]);
 
+  const busy = sending || leaving;
+
   async function run(action: () => Promise<void>) {
     if (busy) return;
     setError(null);
-    setBusy(true);
+    setSending(true);
     try {
       await action();
     } catch (err) {
-      setError(messageOf(err));
+      setError(formErrorOf(err, ERRORS));
     } finally {
-      setBusy(false);
+      setSending(false);
     }
   }
 
@@ -112,7 +120,7 @@ export default function ForgotPage() {
   const savePassword = () =>
     run(async () => {
       const user = await authClient.resetPassword({ email: email.trim(), code, password });
-      router.push(afterSignIn(user.accountType, readNext()));
+      leave(afterSignIn(user.accountType, readNext()));
     });
 
   const onSubmit = (submit: () => void) => (e: FormEvent) => {
@@ -120,11 +128,12 @@ export default function ForgotPage() {
     submit();
   };
 
-  const alert = error && (
-    <p role="alert" style={errorStyle}>
-      {error}
-    </p>
-  );
+  const submitEmail = () => {
+    const wrong = emailError(email.trim());
+    if (wrong) setError(wrong);
+    else sendCode();
+  };
+
   const formStyle: CSSProperties = { display: "flex", flexDirection: "column", flex: 1 };
 
   if (step === "email") {
@@ -135,7 +144,7 @@ export default function ForgotPage() {
           Reset your password
         </h1>
         <p style={subStyle}>Enter your email and we&apos;ll send you a code.</p>
-        <form noValidate onSubmit={onSubmit(sendCode)} style={formStyle}>
+        <form noValidate onSubmit={onSubmit(submitEmail)} style={formStyle}>
           <AuField
             label="Email"
             icon="mail"
@@ -144,12 +153,13 @@ export default function ForgotPage() {
             onChange={setEmail}
             placeholder="you@email.com"
             autoComplete="email"
+            invalid={error?.fields?.includes("email")}
           />
           <div style={{ flex: 1, minHeight: 24 }} />
-          {alert}
+          <FormErrorAlert error={error} />
           <div style={{ marginBottom: 16 }}>
-            <AuButton type="submit" trailingArrow disabled={busy || !email.trim()}>
-              Send code
+            <AuButton type="submit" busy={busy} trailingArrow={!busy} disabled={!email.trim()}>
+              {busy ? "Sending" : "Send code"}
             </AuButton>
           </div>
         </form>
@@ -197,19 +207,21 @@ export default function ForgotPage() {
           value={password}
           onChange={setPassword}
           autoComplete="new-password"
+          invalid={error?.fields?.includes("password")}
         />
         <p style={{ ...subStyle, fontSize: 13, margin: "9px 0 0" }}>
           At least {PASSWORD_MIN} characters. Your other devices are signed out.
         </p>
         <div style={{ flex: 1, minHeight: 24 }} />
-        {alert}
+        <FormErrorAlert error={error} />
         <div style={{ marginBottom: 16 }}>
           <AuButton
             type="submit"
-            trailingArrow
-            disabled={busy || code.length < 6 || password.length < PASSWORD_MIN}
+            busy={busy}
+            trailingArrow={!busy}
+            disabled={code.length < 6 || password.length < PASSWORD_MIN}
           >
-            Save password
+            {busy ? "Saving" : "Save password"}
           </AuButton>
         </div>
       </form>

@@ -20,11 +20,13 @@ export function PasswordField({
   value,
   onChange,
   autoComplete,
+  invalid,
 }: {
   label?: string;
   value: string;
   onChange: (value: string) => void;
   autoComplete: "current-password" | "new-password";
+  invalid?: boolean;
 }) {
   const [shown, setShown] = useState(false);
   return (
@@ -35,6 +37,7 @@ export function PasswordField({
       value={value}
       onChange={onChange}
       autoComplete={autoComplete}
+      invalid={invalid}
       trailing={
         <button
           type="button"

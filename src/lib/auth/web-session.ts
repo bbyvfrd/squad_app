@@ -66,8 +66,10 @@ export async function signOutWeb(): Promise<void> {
 
 // A forgotten password: the emailed code signs in, the new password is saved, and every
 // other session ends. All or nothing: without the new password the person is not signed in.
+// It doesn't clear the cookies first, as sign-in does. The code of a second tap is used up, and
+// that tap would sign out whoever the first one signed in. A session that was here is
+// replaced: @supabase/ssr drops the old one's cookies when it writes the new ones.
 export async function resetPasswordWeb(input: ResetInput): Promise<AuthUser> {
-  await clearSessionCookies();
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.verifyOtp({
     email: input.email,

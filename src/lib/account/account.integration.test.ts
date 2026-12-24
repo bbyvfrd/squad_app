@@ -74,10 +74,19 @@ describe("a forgotten password", () => {
       select count(*)::int as n from auth.sessions where user_id = ${id}`;
     expect(elsewhere.size).toBeGreaterThan(0);
     expect(session!.n).toBeLessThanOrEqual(2); // this browser's, and canSignIn's
-    // the code works once
+    // the code works once, and trying it again, as a second tap does, signs nobody out
     await expect(resetPasswordWeb({ email, code, password: "password3" })).rejects.toMatchObject({
       code: "INVALID_CODE",
     });
+    expect((await getCurrentUser())?.id).toBe(id);
+  });
+
+  it("signs in over another account that was here", async () => {
+    const { id, email } = await signUp();
+    await signIn((await signUp()).email);
+    await getAuthProvider().sendPasswordReset(email);
+    await resetPasswordWeb({ email, code: await codeFor(email), password: "password2" });
+    expect((await getCurrentUser())?.id).toBe(id);
   });
 
   it("may be the same password again", async () => {
