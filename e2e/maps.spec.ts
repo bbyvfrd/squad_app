@@ -68,7 +68,7 @@ test("a player finds a game on the map, opens it, and comes back to the map as i
     await cards(page)
       .getByRole("link", { name: /Map near/ })
       .click();
-    await expect(page).toHaveURL(new RegExp(near.id));
+    await expect(page).toHaveURL(near.url);
     await link(page, "Back").click();
     await expect(page).toHaveURL(/view=map/);
     await expect(cards(page).getByRole("link")).toHaveCount(2);
@@ -211,7 +211,7 @@ test("the exact spot is set on the map for a game and for a venue", async ({
     await large.getByRole("button", { name: "Directions" }).click();
     await expect(large.getByRole("link", { name: "Google Maps" })).toHaveAttribute(
       "href",
-      new RegExp(`destination=${game.point.lat}%2C${game.point.lng}`),
+      `https://www.google.com/maps/dir/?api=1&destination=${game.point.lat}%2C${game.point.lng}`,
     );
     await expectAccessible(player, "the map apps");
     await player.keyboard.press("Escape"); // the sheet, not the map under it

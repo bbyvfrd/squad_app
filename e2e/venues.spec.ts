@@ -787,7 +787,7 @@ test("a browser that can't draw maps gets the list instead", async ({ browser, b
     await notice.getByRole("link", { name: "Show list" }).click();
     await expect(player).not.toHaveURL(/view=map/);
     await link(player, name).click();
-    await expect(player).toHaveURL(new RegExp(url));
+    await expect(player).toHaveURL(url);
     // the way there needs no map
     await button(player, "Directions").click();
     await expect(link(player, "Google Maps")).toBeVisible();
