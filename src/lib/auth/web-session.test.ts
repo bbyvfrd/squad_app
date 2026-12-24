@@ -15,6 +15,8 @@ const { auth, createSupabaseServerClient, deleteCookie, cookieState } = vi.hoist
     signUp: vi.fn(),
     signInWithPassword: vi.fn(),
     signOut: vi.fn(),
+    verifyOtp: vi.fn(),
+    updateUser: vi.fn(),
   };
   const createSupabaseServerClient = vi.fn(async () => ({ auth }));
   // getAll() returns whatever `cookieState.jar` holds; delete() records names.
@@ -36,7 +38,7 @@ vi.mock("next/headers", () => ({
 }));
 
 import { AuthApiError } from "@supabase/supabase-js";
-import { signUpWeb, signInWeb, signOutWeb } from "./web-session";
+import { resetPasswordWeb, signUpWeb, signInWeb, signOutWeb } from "./web-session";
 import { AuthError } from "./errors";
 
 // A REAL supabase-js AuthApiError so mapSupabaseError's instanceof guard
@@ -93,6 +95,58 @@ describe("web-session", () => {
       await expect(
         signUpWeb({ email: "a@example.com", password: "longenough", fullName: "Ada" }),
       ).rejects.toBeInstanceOf(AuthError);
+    });
+  });
+
+  describe("resetPasswordWeb", () => {
+    const input = { email: "a@example.com", code: "123456", password: "new-password" };
+    beforeEach(() => {
+      auth.verifyOtp.mockResolvedValue({
+        data: { user: { id: "u1", email: "a@example.com" }, session: { access_token: "tok" } },
+        error: null,
+      });
+      auth.updateUser.mockResolvedValue({ data: {}, error: null });
+      auth.signOut.mockResolvedValue({ error: null });
+    });
+
+    it("signs in with the code and saves the password, over any session there was", async () => {
+      cookieState.jar = [{ name: "sb-ref-auth-token", value: "someone" }];
+      await expect(resetPasswordWeb(input)).resolves.toEqual({ id: "u1", email: "a@example.com" });
+      expect(deleteCookie).toHaveBeenCalledWith("sb-ref-auth-token");
+      expect(auth.verifyOtp).toHaveBeenCalledWith({
+        email: "a@example.com",
+        token: "123456",
+        type: "recovery",
+      });
+      expect(auth.updateUser).toHaveBeenCalledWith({ password: "new-password" });
+      expect(auth.signOut).not.toHaveBeenCalled();
+    });
+
+    it("changes nothing with a wrong code", async () => {
+      auth.verifyOtp.mockResolvedValue({
+        data: { user: null, session: null },
+        error: authApiError({ status: 403, code: "otp_expired" }),
+      });
+      await expect(resetPasswordWeb(input)).rejects.toMatchObject({ code: "INVALID_CODE" });
+      expect(auth.updateUser).not.toHaveBeenCalled();
+    });
+
+    it("takes the same password again, and still ends the other sessions", async () => {
+      auth.updateUser.mockResolvedValue({
+        data: {},
+        error: authApiError({ status: 422, code: "same_password" }),
+      });
+      await expect(resetPasswordWeb(input)).resolves.toMatchObject({ id: "u1" });
+      expect(auth.signOut).toHaveBeenCalledWith({ scope: "others" });
+    });
+
+    it("doesn't leave someone signed in when the password was refused", async () => {
+      auth.updateUser.mockResolvedValue({
+        data: {},
+        error: authApiError({ status: 422, code: "weak_password" }),
+      });
+      await expect(resetPasswordWeb(input)).rejects.toMatchObject({ code: "WEAK_PASSWORD" });
+      expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
     });
   });
 

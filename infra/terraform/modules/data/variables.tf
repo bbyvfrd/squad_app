@@ -41,3 +41,16 @@ variable "site_url" {
   type        = string
   description = "Auth site URL for redirect handling."
 }
+
+variable "smtp" {
+  type = object({
+    host         = string
+    port         = number
+    user         = string
+    password     = string
+    sender_email = string
+  })
+  default     = null
+  sensitive   = true
+  description = "The email service that sends password reset and email change codes. Without it they reach only the Supabase project's own team."
+}

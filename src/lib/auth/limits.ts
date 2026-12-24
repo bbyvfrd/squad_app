@@ -18,17 +18,14 @@ const LIMITS = {
 } as const;
 export type LimitKind = keyof typeof LIMITS;
 
-const keyOf = (kind: LimitKind, who: string) =>
+export const keyOf = (kind: LimitKind, who: string) =>
   `${kind}:${createHash("sha256").update(who.trim().toLowerCase()).digest("hex")}`;
 
 // Counts this try and refuses it when there were too many. Call it BEFORE the thing it
 // guards, so that tries sent at the same time are all counted.
-export async function takeAttempt(
-  kind: LimitKind,
-  who: string,
-  now: Date = new Date(),
-): Promise<void> {
+export async function takeAttempt(kind: LimitKind, who: string): Promise<void> {
   const { max, minutes } = LIMITS[kind];
+  const now = new Date();
   const resetsAt = new Date(now.getTime() + minutes * 60_000);
   await db.delete(attemptLimits).where(lt(attemptLimits.resetsAt, now)); // the old ones
   const [{ tries }] = await db

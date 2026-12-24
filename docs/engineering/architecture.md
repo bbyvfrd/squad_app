@@ -62,6 +62,8 @@ src/
     booking/          # games and participations, the core loop
     venues/           # venue listings, their filters and the owner's side
     profile/          # a player's own details and stats
+    account/          # changing one's email or password, deleting the account
+    safety/           # reporting and blocking other players
     search/           # text search shared by games and venues
     storage/          # Storage interface + adapter (wired only when uploads are needed)
 migrations/           # SQL migrations = source of truth for schema
@@ -248,6 +250,15 @@ Key architectural points:
   submits advance the UI flow only. Real auth (`lib/auth` adapter, phone OTP, OAuth) is a
   deliberate follow-up plan.
 
+## Emails
+
+Supabase Auth sends the app's emails: the codes for a forgotten password and a new email
+address, and a notice when either has changed. Their texts are in `supabase/templates/`.
+Locally `supabase/config.toml` names them, and Mailpit (http://127.0.0.1:54324) catches what
+is sent. A hosted project gets them from `infra/terraform/modules/data`, together with an
+SMTP service: Supabase's own sender only writes to the project's team. See the
+[Terraform README](../../infra/terraform/README.md#email).
+
 ## Demo venues (Plan 10)
 
 `scripts/seed-demo-venues.mjs` puts 12 made-up venues and their two owner accounts on
@@ -268,8 +279,8 @@ The venues and their fixed ids are in `scripts/lib/demo-venues.mjs`. Sahil Park 
 
 ## Founder scripts (Plan 10)
 
-Two things the app has no screen for. Both write to the database in `DATABASE_URL`, print
-its host and what they would change, and write only with `--yes`. Unlike the demo venues they
+Things the app has no screen for. They use the database in `DATABASE_URL` and print its
+host. The first two print what they would change, and write only with `--yes`. Unlike the demo venues they
 work on production, so read the host before adding `--yes`.
 
 ```bash
@@ -279,6 +290,9 @@ pnpm dotenv -e .env.local -- node scripts/remove-venue.mjs <id>
 # switch an account's type
 pnpm dotenv -e .env.local -- node scripts/set-account-type.mjs <email> player
 pnpm dotenv -e .env.local -- node scripts/set-account-type.mjs <email> venue --business-name "Sahil Sports" --phone "+994 ..."
+
+# read the newest reports about players; it changes nothing
+pnpm dotenv -e .env.local -- node scripts/list-reports.mjs
 ```
 
 `-e .env.local` is the local database. For a hosted one, put its `DATABASE_URL` in a file git

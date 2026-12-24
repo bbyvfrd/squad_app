@@ -16,24 +16,19 @@
 }
 /* the eye of a password field: a 44px target in a 20px place */
 .ac-eye {
-  position: relative;
   flex: 0 0 auto;
   display: flex;
-  padding: 0;
+  padding: 12px;
+  margin: -12px;
   border: none;
+  border-radius: 12px;
   background: none;
   color: var(--fg-body);
   cursor: pointer;
 }
-.ac-eye::after {
-  content: "";
-  position: absolute;
-  inset: -12px;
-}
 .ac-eye:focus-visible {
   outline: 2px solid var(--fg-primary);
-  outline-offset: 2px;
-  border-radius: 4px;
+  outline-offset: -6px;
 }
 .v1-input > input.ac-code {
   font-family: var(--font-sans);
@@ -46,6 +41,9 @@
   display: inline-block;
   padding: 12px 0;
   margin-bottom: -12px;
+  border: none;
+  background: none;
+  cursor: pointer;
   font-family: var(--font-body);
   font-weight: 700;
   font-size: 13.5px;

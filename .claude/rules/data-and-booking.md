@@ -3,6 +3,7 @@ paths:
   - "src/lib/booking/**/*"
   - "src/lib/venues/**/*"
   - "src/lib/profile/**/*"
+  - "src/lib/safety/**/*"
   - "src/lib/db/**/*"
   - "src/app/api/v1/**/*"
   - "src/components/booking/**/*"
@@ -37,6 +38,12 @@ paths:
 
 - Profile logic is in `src/lib/profile/`: the page calls its reads, the browser writes through `profileClient`. A level is saved through `bookingClient`.
 - A profile, its city and its stats are shown only to their owner.
+
+## Blocking and reports
+
+- Logic is in `src/lib/safety/`; the browser writes through `safetyClient`. `PersonSheet` is the one way to report or block someone.
+- A block works both ways: a list of games, or a way to join one, must leave out people blocked either way, with `notBlockedFrom` or `isBlockedBetween` from `src/lib/safety/blocked.ts`. The refusal is `NOT_FOUND`, never that there is a block.
+- Someone who already has a place in a game still sees it.
 
 ## Schema
 
