@@ -1,6 +1,7 @@
 import { EmptyBlock } from "@/components/booking/empty-block";
 import { ReturnHere } from "@/components/booking/list-return";
-import { ButtonLink } from "@/components/ui/button";
+import { buttonClass, ButtonLink } from "@/components/ui/button";
+import { FilterLink } from "@/components/ui/filter-scope";
 import { VenueCard } from "@/components/venues/venue-card";
 import { requirePlayer } from "@/lib/auth/guards";
 import { toSearchParams, type PageParams } from "@/lib/ui/list-url";
@@ -51,9 +52,9 @@ export default async function VenuesPage({ searchParams }: { searchParams: Promi
         <EmptyBlock icon="stadium" title={result} sub="Nothing is listed here so far." />
       ) : empty ? (
         <EmptyBlock icon="search_off" title={result} sub="Try a shorter search or fewer filters.">
-          <ButtonLink variant="outline" href="/app/venues">
+          <FilterLink href="/app/venues" className={buttonClass({ variant: "outline" })}>
             Clear filters
-          </ButtonLink>
+          </FilterLink>
         </EmptyBlock>
       ) : (
         <>

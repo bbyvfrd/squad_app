@@ -3,8 +3,8 @@ import { EmptyBlock } from "@/components/booking/empty-block";
 import { GameCard } from "@/components/booking/game-card";
 import { GamesFilters } from "@/components/booking/games-filters";
 import { ReturnHere } from "@/components/booking/list-return";
-import { ButtonLink } from "@/components/ui/button";
-import { FilteredList, FilterScope } from "@/components/ui/filter-scope";
+import { buttonClass, ButtonLink } from "@/components/ui/button";
+import { FilteredList, FilterLink, FilterScope } from "@/components/ui/filter-scope";
 import { Icon } from "@/components/ui/icon";
 import { requirePlayer } from "@/lib/auth/guards";
 import { isBookingError } from "@/lib/booking/errors";
@@ -72,9 +72,9 @@ export default async function GamesPage({ searchParams }: { searchParams: Promis
             </EmptyBlock>
           ) : empty ? (
             <EmptyBlock icon="search_off" title={result} sub="Try another day or fewer filters.">
-              <ButtonLink variant="outline" href="/app/games">
+              <FilterLink href="/app/games" className={buttonClass({ variant: "outline" })}>
                 Clear filters
-              </ButtonLink>
+              </FilterLink>
             </EmptyBlock>
           ) : (
             <>
