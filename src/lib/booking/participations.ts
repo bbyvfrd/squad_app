@@ -8,6 +8,7 @@ import { ensureClientProfile } from "@/lib/auth/bootstrap";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { clientSportSkills, games, participations, profiles } from "@/lib/db/schema";
+import { markRead, notify } from "@/lib/notifications/notify";
 import { BookingError } from "./errors";
 import { lockGameFacts, type Tx } from "./facts";
 import { checkAction, checkRequest, type ParticipationFacts } from "./rules";
@@ -49,6 +50,8 @@ export async function requestSpot(
         and(eq(participations.gameId, gameId), eq(participations.playerId, playerId)),
       );
       checkRequest(game, existing ?? null, playerId, now);
+      const asked = { kind: "spot_requested", gameId, actorId: playerId, now } as const;
+      await notify(tx, { ...asked, to: game.organizerId });
       if (existing) {
         // D4: only the player's own cancel reaches here; reopen the same row.
         await tx
@@ -75,6 +78,31 @@ export async function requestSpot(
   }
 }
 
+const TOLD = {
+  approve: "spot_approved",
+  decline: "spot_declined",
+  remove: "spot_removed",
+} as const;
+
+// Who hears about an action: the player about the organizer's, the organizer about a lost
+// player. A request taken back before an answer is no news. Either way the request is dealt
+// with, so it stops counting as unread.
+async function tellAbout(
+  tx: Tx,
+  action: ParticipationAction,
+  { gameId, playerId, status }: ParticipationFacts & { gameId: string },
+  organizerId: string,
+  now: Date,
+): Promise<void> {
+  const about = { gameId, now };
+  await markRead(tx, { ...about, kind: "spot_requested", of: organizerId, actorId: playerId });
+  if (action !== "cancel") {
+    await notify(tx, { ...about, kind: TOLD[action], to: playerId, actorId: organizerId });
+  } else if (status === "approved") {
+    await notify(tx, { ...about, kind: "player_left", to: organizerId, actorId: playerId });
+  }
+}
+
 export async function actOnParticipation(
   actorId: string,
   participationId: string,
@@ -93,6 +121,7 @@ export async function actOnParticipation(
       .update(participations)
       .set({ ...next, updatedAt: now, ...(decided ? { decidedAt: now } : {}) })
       .where(eq(participations.id, participationId));
+    await tellAbout(tx, action, p, game.organizerId, now);
     return { id: participationId, ...next };
   });
 }

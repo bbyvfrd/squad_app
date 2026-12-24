@@ -1,16 +1,18 @@
 // src/lib/booking/games.ts
 import "server-only";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { ensureClientProfile } from "@/lib/auth/bootstrap";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { games, participations, sports, venues } from "@/lib/db/schema";
+import { notify } from "@/lib/notifications/notify";
 import { findCityId } from "@/lib/venues/cities";
 import { savedPlace } from "@/lib/venues/format";
 import { BookingError } from "./errors";
 import { lockGameFacts, type Tx } from "./facts";
 import { checkCancelGame, checkSchedule } from "./rules";
 import type { CreateGameInput } from "./schemas";
+import type { ParticipationStatus } from "./types";
 
 // The game a key already made, or null. Someone else's key gets the plain bad input
 // error: it reveals none of that game's details (ids are readable by signed in users
@@ -105,6 +107,19 @@ export async function createGame(
   });
 }
 
+// The ids of a game's players in these states, organizer included. For notify().
+export async function playersOf(
+  tx: Tx,
+  gameId: string,
+  statuses: ParticipationStatus[],
+): Promise<string[]> {
+  const rows = await tx
+    .select({ id: participations.playerId })
+    .from(participations)
+    .where(and(eq(participations.gameId, gameId), inArray(participations.status, statuses)));
+  return rows.map((r) => r.id);
+}
+
 export async function cancelGame(
   actorId: string,
   gameId: string,
@@ -114,5 +129,7 @@ export async function cancelGame(
     const game = await lockGameFacts(tx, gameId);
     checkCancelGame(game, actorId, now);
     await tx.update(games).set({ status: "cancelled", updatedAt: now }).where(eq(games.id, gameId));
+    const players = await playersOf(tx, gameId, ["requested", "approved"]);
+    await notify(tx, { kind: "game_cancelled", to: players, gameId, actorId, now });
   });
 }
