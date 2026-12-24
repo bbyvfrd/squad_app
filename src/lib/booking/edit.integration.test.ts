@@ -1,11 +1,12 @@
 // src/lib/booking/edit.integration.test.ts
 // Editing a game (edit and waitlist spec).
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 vi.mock("server-only", () => ({}));
 
 import { client, db } from "@/lib/db/client";
-import { venues } from "@/lib/db/schema";
+import { notifications, venues } from "@/lib/db/schema";
+import type { NotificationKind } from "@/lib/notifications/types";
 import { createOwner, insertVenue } from "@/lib/venues/venues.fixtures";
 import { createUser, gameInput, hoursFromNow } from "./booking.fixtures";
 import { BookingError } from "./errors";
@@ -43,6 +44,20 @@ async function join(gameId: string, org?: string) {
   const { id } = await requestSpot(player, gameId);
   if (org) await actOnParticipation(org, id, "approve");
   return { player, id };
+}
+// Who has an unread notification of this kind about the game.
+async function toldAbout(gameId: string, kind: NotificationKind): Promise<string[]> {
+  const rows = await db
+    .select({ id: notifications.profileId })
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.gameId, gameId),
+        eq(notifications.kind, kind),
+        isNull(notifications.readAt),
+      ),
+    );
+  return rows.map((r) => r.id).sort();
 }
 const changeFor = async (viewer: string, gameId: string) =>
   (await getGameDetail(viewer, gameId)).viewer.change;
@@ -148,6 +163,9 @@ describe("a change of time or place", () => {
     }
     expect((await getGameDetail(confirmed.player, gameId)).viewer.status).toBe("approved");
     expect(await changeFor(org, gameId)).toBeNull();
+    expect(await toldAbout(gameId, "game_changed")).toEqual(
+      [confirmed.player, pending.player].sort(),
+    );
     const rows = await listRequestsForOrganizer(org, gameId);
     expect(rows.map((r) => r.changeUnseen).sort()).toEqual([false, true, true]);
   });
@@ -157,6 +175,7 @@ describe("a change of time or place", () => {
     const { player } = await join(gameId, org);
     await updateGame(org, gameId, { title: "Renamed", capacity: 5, notes: "Bibs" });
     expect(await changeFor(player, gameId)).toBeNull();
+    expect(await toldAbout(gameId, "game_changed")).toEqual([]);
     await updateGame(org, gameId, { place: YARD });
     const later = await join(gameId);
     expect(await changeFor(later.player, gameId)).toBeNull();
@@ -193,9 +212,11 @@ describe("a change of time or place", () => {
     await markChangeSeen(player, id, first.at); // they were still reading the first one
     expect((await changeFor(player, gameId))?.at).toBe(later.toISOString());
     expect(await codeOf(markChangeSeen(org, id, later.toISOString()))).toBe("FORBIDDEN");
+    expect(await toldAbout(gameId, "game_changed")).toEqual([player]);
     expect(await markChangeSeen(player, id, later.toISOString())).toMatchObject({
       status: "approved",
     });
+    expect(await toldAbout(gameId, "game_changed")).toEqual([]); // read
     expect(await changeFor(player, gameId)).toBeNull();
   });
 

@@ -51,7 +51,7 @@ const open = (over: Partial<GameDetail> = {}, id = ID) => {
 
 beforeEach(() => {
   vi.mocked(hasLiveVenues).mockResolvedValue(false);
-  vi.mocked(listCities).mockResolvedValue([{ key: "ganja", name: "Ganja", point: null }]);
+  vi.mocked(listCities).mockResolvedValue([{ key: "ganja", name: "Ganja", center: null }]);
 });
 
 describe("EditGamePage", () => {

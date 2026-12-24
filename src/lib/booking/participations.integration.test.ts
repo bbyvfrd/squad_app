@@ -1,10 +1,10 @@
 // src/lib/booking/participations.integration.test.ts
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 vi.mock("server-only", () => ({}));
 
 import { client, db } from "@/lib/db/client";
-import { games, participations } from "@/lib/db/schema";
+import { games, notifications, participations } from "@/lib/db/schema";
 import { createUser, gameInput } from "./booking.fixtures";
 import { BookingError } from "./errors";
 import { cancelGame, createGame } from "./games";
@@ -168,6 +168,22 @@ describe("the waitlist of a full game", () => {
     await actOnParticipation(org, b.id, "approve");
     expect((await getGameDetail(second, gameId)).viewer.status).toBe("approved");
     expect(await waitlistFor(first, gameId)).toEqual({ count: 1, position: 1 });
+  });
+
+  it("tells the organizer once: who left, and that others wait for the spot", async () => {
+    const { org, gameId, filler, spotId } = await fullGame();
+    const { id } = await requestSpot(await createUser("Waiting P"), gameId);
+    const unread = async () =>
+      (
+        await db
+          .select({ kind: notifications.kind, actor: notifications.actorId })
+          .from(notifications)
+          .where(and(eq(notifications.profileId, org), isNull(notifications.readAt)))
+      ).filter((n) => n.kind !== "spot_requested");
+    await actOnParticipation(filler, spotId, "cancel");
+    expect(await unread()).toEqual([{ kind: "spot_opened", actor: filler }]);
+    await actOnParticipation(org, id, "approve");
+    expect(await unread()).toEqual([]);
   });
 
   it("holds the requests that were pending when the game filled up", async () => {

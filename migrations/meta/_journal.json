@@ -108,9 +108,16 @@
       "breakpoints": true
     },
     {
+      "idx": 15,
+      "version": "7",
+      "when": 1798144690720,
+      "tag": "0015_notifications",
+      "breakpoints": true
+    },
+    {
       "idx": 17,
       "version": "7",
-      "when": 1798144609208,
+      "when": 1798144691720,
       "tag": "0017_game_changes",
       "breakpoints": true
     }

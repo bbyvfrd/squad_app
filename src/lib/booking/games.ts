@@ -6,6 +6,7 @@ import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { games, participations, sports, venues } from "@/lib/db/schema";
 import { pointColumns, toPoint } from "@/lib/map/point";
+import { notify } from "@/lib/notifications/notify";
 import { findCityId } from "@/lib/venues/cities";
 import { savedPlace } from "@/lib/venues/format";
 import { BookingError } from "./errors";
@@ -13,7 +14,7 @@ import { lockGameFacts, type Tx } from "./facts";
 import { readTerms } from "./reads";
 import { checkCancelGame, checkEditGame, checkSchedule } from "./rules";
 import type { CreateGameInput, EditGameInput, PlaceInput } from "./schemas";
-import type { GameTerms } from "./types";
+import type { GameTerms, ParticipationStatus } from "./types";
 
 // The game a key already made, or null. Someone else's key gets the plain bad input
 // error: it reveals none of that game's details (ids are readable by signed in users
@@ -123,6 +124,19 @@ export async function createGame(
   });
 }
 
+// The ids of a game's players in these states, organizer included. For notify().
+export async function playersOf(
+  tx: Tx,
+  gameId: string,
+  statuses: ParticipationStatus[],
+): Promise<string[]> {
+  const rows = await tx
+    .select({ id: participations.playerId })
+    .from(participations)
+    .where(and(eq(participations.gameId, gameId), inArray(participations.status, statuses)));
+  return rows.map((r) => r.id);
+}
+
 const sameTerms = (a: GameTerms, b: GameTerms) =>
   a.startsAt === b.startsAt && a.endsAt === b.endsAt && a.place === b.place;
 
@@ -178,7 +192,10 @@ export async function updateGame(
       })
       .where(eq(games.id, gameId));
     const is = await readTerms(tx, gameId);
-    if (!sameTerms(was, is)) await noteChange(tx, gameId, was, is, now);
+    if (sameTerms(was, is)) return;
+    await noteChange(tx, gameId, was, is, now);
+    const to = await playersOf(tx, gameId, ["requested", "approved"]);
+    await notify(tx, { kind: "game_changed", to, gameId, actorId, now });
   });
 }
 
@@ -191,5 +208,7 @@ export async function cancelGame(
     const game = await lockGameFacts(tx, gameId);
     checkCancelGame(game, actorId, now);
     await tx.update(games).set({ status: "cancelled", updatedAt: now }).where(eq(games.id, gameId));
+    const players = await playersOf(tx, gameId, ["requested", "approved"]);
+    await notify(tx, { kind: "game_cancelled", to: players, gameId, actorId, now });
   });
 }

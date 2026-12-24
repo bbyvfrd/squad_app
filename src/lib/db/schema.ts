@@ -416,3 +416,71 @@ export const venueSports = pgTable(
     }),
   ],
 );
+
+// ── Notifications ─────────────────────────────────────────────────────────────
+// One line in a player's list about something that happened in a game. Written only by
+// lib/notifications. The words are not stored: they are made from `kind` and the game as it
+// is now. No policy: the Data API gets nothing, the app reads as the owner.
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().notNull(),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // NOTIFICATION_KINDS in lib/notifications/types.ts
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    // who did it, null when nobody did (a reminder) or the account is gone
+    actorId: uuid("actor_id").references(() => profiles.id, { onDelete: "set null" }),
+    key: text("key").notNull(), // what it is about: the same thing again refreshes the row
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    pushedAt: timestamp("pushed_at", { withTimezone: true }), // handed to the phones, or none to hand to
+  },
+  (t) => [
+    unique("uq_notification").on(t.profileId, t.key),
+    index("notifications_list_idx").on(t.profileId, t.createdAt),
+    index("notifications_unread_idx")
+      .on(t.profileId)
+      .where(sql`read_at is null`),
+    index("notifications_unpushed_idx")
+      .on(t.createdAt)
+      .where(sql`pushed_at is null`),
+    index("notifications_game_idx").on(t.gameId),
+    index("notifications_actor_idx")
+      .on(t.actorId)
+      .where(sql`actor_id is not null`),
+  ],
+).enableRLS();
+
+// A browser that asked for notifications on the phone. The endpoint is a secret address:
+// whoever has it and the server's key can send to that phone.
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    endpoint: text("endpoint").primaryKey().notNull(),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("push_subscriptions_profile_idx").on(t.profileId, t.createdAt)],
+).enableRLS();
+
+// The key pair this server signs its pushes with (VAPID). It makes its own on first use, so
+// no environment needs one set up. One row.
+export const pushKeys = pgTable(
+  "push_keys",
+  {
+    id: smallint("id").primaryKey().notNull().default(1),
+    publicKey: text("public_key").notNull(),
+    privateKey: text("private_key").notNull(),
+    subject: text("subject").notNull(), // the app's own address, which push services ask for
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  () => [check("chk_push_keys_one_row", sql`id = 1`)],
+).enableRLS();

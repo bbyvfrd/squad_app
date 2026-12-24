@@ -8,9 +8,16 @@ import { ensureClientProfile } from "@/lib/auth/bootstrap";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { clientSportSkills, games, participations, profiles } from "@/lib/db/schema";
+import { markRead, notify } from "@/lib/notifications/notify";
 import { BookingError } from "./errors";
 import { lockGameFacts, pendingInOrder, type Tx } from "./facts";
-import { checkAction, checkRequest, spotsLeft, type ParticipationFacts } from "./rules";
+import {
+  checkAction,
+  checkRequest,
+  spotsLeft,
+  type GameFacts,
+  type ParticipationFacts,
+} from "./rules";
 import type { Actor, ParticipationAction, ParticipationStatus, RequestRow } from "./types";
 
 function isUniqueViolation(err: unknown): boolean {
@@ -57,6 +64,8 @@ export async function requestSpot(
         and(eq(participations.gameId, gameId), eq(participations.playerId, playerId)),
       );
       checkRequest(game, existing ?? null, playerId, now);
+      const asked = { kind: "spot_requested", gameId, actorId: playerId, now } as const;
+      await notify(tx, { ...asked, to: game.organizerId });
       if (existing) {
         // D4: only the player's own cancel reaches here; reopen the same row.
         // The note goes with the request, so the old one never stands for the new.
@@ -86,6 +95,36 @@ export async function requestSpot(
   }
 }
 
+const TOLD = {
+  approve: "spot_approved",
+  decline: "spot_declined",
+  remove: "spot_removed",
+} as const;
+
+// Who hears about an action: the player about the organizer's, the organizer about a lost
+// player. A request taken back before an answer is no news. Either way the request is dealt
+// with, so it stops counting as unread.
+async function tellAbout(
+  tx: Tx,
+  action: ParticipationAction,
+  { gameId, playerId, status }: ParticipationFacts & { gameId: string },
+  game: GameFacts,
+  now: Date,
+): Promise<void> {
+  const about = { gameId, now };
+  const { organizerId } = game;
+  await markRead(tx, { ...about, kind: "spot_requested", of: organizerId, actorId: playerId });
+  if (action !== "cancel") {
+    await notify(tx, { ...about, kind: TOLD[action], to: playerId, actorId: organizerId });
+  } else if (status === "approved") {
+    // one notice, not two: who left, and whether others wait for that spot
+    const waited = spotsLeft(game) === 0 && (await pendingInOrder(tx, gameId)).length > 0;
+    const kind = waited ? "spot_opened" : "player_left";
+    await notify(tx, { ...about, kind, to: organizerId, actorId: playerId });
+  }
+  if (action === "approve") await markRead(tx, { ...about, kind: "spot_opened", of: organizerId });
+}
+
 export async function actOnParticipation(
   actorId: string,
   participationId: string,
@@ -110,6 +149,7 @@ export async function actOnParticipation(
         ...(action === "approve" ? {} : { changedFrom: null }),
       })
       .where(eq(participations.id, participationId));
+    await tellAbout(tx, action, p, game, now);
     return { id: participationId, ...next };
   });
 }
@@ -131,15 +171,19 @@ export async function markChangeSeen(
     .where(eq(participations.id, participationId));
   if (!p) throw new BookingError("NOT_FOUND");
   if (p.playerId !== actorId) throw new BookingError("FORBIDDEN");
-  await db
-    .update(participations)
-    .set({ changedFrom: null })
-    .where(
-      and(
-        eq(participations.id, participationId),
-        sql`${participations.changedFrom} ->> 'at' = ${changedAt}`,
-      ),
-    );
+  await db.transaction(async (tx) => {
+    const [seen] = await tx
+      .update(participations)
+      .set({ changedFrom: null })
+      .where(
+        and(
+          eq(participations.id, participationId),
+          sql`${participations.changedFrom} ->> 'at' = ${changedAt}`,
+        ),
+      )
+      .returning({ gameId: participations.gameId });
+    if (seen) await markRead(tx, { kind: "game_changed", of: actorId, gameId: seen.gameId });
+  });
   return { id: participationId, status: p.status, cancelledBy: p.cancelledBy };
 }
 
