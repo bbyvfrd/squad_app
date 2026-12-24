@@ -243,7 +243,7 @@ function MessageLine({
           {onRemove && !removedBy && (
             <IconButton
               ghost
-              icon="delete"
+              icon="more_vert"
               className="ch-more"
               label={mine ? "Remove your message" : `Remove message from ${author.name}`}
               onClick={onRemove}
@@ -279,7 +279,7 @@ function OutgoingLine({
             <Button variant="outline" size="sm" onClick={onRetry}>
               Try again
             </Button>
-            <Button variant="ghost" size="sm" onClick={onDiscard}>
+            <Button variant="outline" size="sm" onClick={onDiscard}>
               Delete
             </Button>
           </span>

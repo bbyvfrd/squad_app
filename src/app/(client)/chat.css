@@ -154,7 +154,7 @@
   position: relative;
   width: 32px;
   height: 32px;
-  color: var(--fg-body);
+  color: var(--fg-caption);
 }
 .ch-line .ch-more::after {
   content: "";

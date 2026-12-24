@@ -37,7 +37,7 @@ These were settled before this design and are cited, not re-decided:
 
 ## 2. Entity model
 
-Ten tables. Identity uses the shared-account + split-profile model; `sports` and `cities` are lookup tables (not enums) so their sets can grow without a migration; spots-remaining is **derived** (count of `approved` participations), never stored. A person's phone lives in `auth.users` only — it is never mirrored onto `profiles` (privacy; see §3). A venue's phone is in `venues`: the owner publishes it for players to call.
+Ten tables carry the core of the app, and three more hold the chat of each game (see "Game chat" in §3). Identity uses the shared-account + split-profile model; `sports` and `cities` are lookup tables (not enums) so their sets can grow without a migration; spots-remaining is **derived** (count of `approved` participations), never stored. A person's phone lives in `auth.users` only — it is never mirrored onto `profiles` (privacy; see §3). A venue's phone is in `venues`: the owner publishes it for players to call.
 
 **Live diagram (Miro):** https://miro.com/app/board/uXjVHMLmYbQ=/ — the interactive ERD/board version of this schema.
 
@@ -53,6 +53,8 @@ erDiagram
   SPORTS     ||--o{ CLIENT_SPORT_SKILLS : ""
   SPORTS     ||--o{ GAMES : categorizes
   VENUES     |o--o{ GAMES : "contextualizes (optional)"
+  GAMES      ||--o{ GAME_MESSAGES : "is talked about in"
+  PROFILES   ||--o{ GAME_MESSAGES : writes
   GAMES      ||--o{ PARTICIPATIONS : has
   VENUES     ||--o{ VENUE_SPORTS : ""
   SPORTS     ||--o{ VENUE_SPORTS : ""
@@ -61,7 +63,7 @@ erDiagram
   CITIES     ||--o{ VENUES : ""
 ```
 
-**Deferred-with-seams (intentionally absent in v1):** teams/groups, a real `bookings`/slots table, ratings/reviews, recurring-game model, chat. Each has a documented seam in the foundation plan; none is modeled now.
+**Deferred-with-seams (intentionally absent in v1):** teams/groups, a real `bookings`/slots table, ratings/reviews, recurring-game model. Each has a documented seam in the foundation plan; none is modeled now.
 
 ## 3. Tables — columns, types, constraints
 
@@ -203,6 +205,8 @@ CREATE TABLE venue_sports (
 
 **A venue on a game.** `location_text` always holds the venue's name and address from when the game was created. Reads show the venue's current details while it is listed, and the saved text once it is removed.
 
+**Game chat (migration 0016).** `game_messages` holds the messages, `game_chats` one counter for each chat, and `game_chat_reads` how far each person has read. The counter numbers every change to a chat, and raising it locks that chat until the transaction ends. So changes commit in the order of their numbers, and an open chat can ask for everything after number N without missing one. `seq` is a message's place in the chat. `change` is the last thing that happened to it: it was added, or removed. A removed message keeps its text for reports, and nothing serves it again. Details: [chat spec](specs/2026-12-24-game-chat-design.md).
+
 ## 4. Indexing strategy
 
 Driven by the real query patterns, not speculative:
@@ -222,6 +226,9 @@ Driven by the real query patterns, not speculative:
 | `venues(name COLLATE "az-x-icu", id) WHERE deleted_at IS NULL` (partial) | The venue list, A to Z in Azerbaijani order                 |
 | `venues(city_id) WHERE deleted_at IS NULL` (partial)                    | Venues in a city                                            |
 | `venue_sports(sport_id)`                                                | "Venues supporting sport X"                                 |
+| `UNIQUE(game_messages.game_id, seq)`                                    | A chat's messages in order, and its unread count            |
+| `UNIQUE(game_messages.game_id, change)`                                 | What changed in a chat since a number                       |
+| `game_messages(author_id)` · `game_chat_reads(profile_id)`              | Deleting an account                                         |
 | `client_sport_skills(sport_id)`                                         | "All players with a level for sport X"                      |
 
 The filters added in Plan 11 needed no new index. The numbers are in the [discovery spec](specs/2026-12-23-discovery-and-profile-design.md), under Schema.
@@ -250,6 +257,7 @@ This is who may do what. Create and Update happen only through `/api/v1`; the wr
 | games                         | authenticated non-deleted; organizer sees own always | any client (has `client_profiles`)                  | owning organizer                                  |
 | participations                | the player **or** the game's organizer               | any client (has `client_profiles`), on an open game | organizer (approve/decline) · player (cancel own) |
 | venues                        | public non-deleted                                   | venue owner                                         | owner                                             |
+| game chat (three tables)      | organizer and confirmed players; no Data API access  | organizer and confirmed players, until it closes    | remove: author, or the game's organizer           |
 | venue_sports                  | public                                               | venue owner                                         | venue owner                                       |
 
 **The organizer holds a participation.** `createGame` writes the game and the organizer's own `approved` participation in one transaction. The organizer therefore takes a spot: capacity and the confirmed count include them. Their row cannot be approved, declined, removed or cancelled.
@@ -374,6 +382,10 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `GET /games/:id/participations`                      | Requests for a game                                      | owning organizer   | shipped                                       |
 | `POST /games/:id/participations`                     | Request a spot (idempotent → 409 on dup)                 | player             | shipped                                       |
 | `PATCH /participations/:id`                          | `{action: approve\|decline\|remove\|cancel}`             | organizer / player | shipped                                       |
+| `GET /games/:id/messages`                            | Latest messages, `?before=` older, `?since=` changes     | in the chat        | shipped                                       |
+| `POST /games/:id/messages`                           | Send; an `Idempotency-Key` becomes the message's id      | in the chat        | shipped                                       |
+| `PUT /games/:id/messages/read`                       | `{seq}`: read up to this message                         | in the chat        | shipped                                       |
+| `DELETE /messages/:id`                               | Remove a message                                         | author, organizer  | shipped                                       |
 | `GET /me/games` · `GET /me/participations`           | Dashboards                                               | self               | `/me/games` shipped; `/me/participations` not |
 | `GET /me/profile`                                    | Own name, email, city, levels and stats                  | self, not a venue  | shipped                                       |
 | `PATCH /me/profile`                                  | Change own name, city or both; an empty city clears it   | self, not a venue  | shipped                                       |

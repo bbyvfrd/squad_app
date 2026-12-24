@@ -50,6 +50,17 @@ Decided by the founder on 2026-12-23. Built by 2026-12-24, not released yet. The
 - Every tap reacts at once and every page has a placeholder. Pages don't slide.
 - The invite link is the next feature after this one.
 
+## Chosen on 2026-12-24: game chat
+
+On 2026-12-24 the founder asked for every feature an app like this needs. Chat had been out of v1, and Claude read that as bringing it in. The details below are Claude's choices, and the founder can change any of them. More is in the [spec](../engineering/specs/2026-12-24-game-chat-design.md).
+
+- Every game has one group chat. There are no private messages between two people.
+- The organizer and players with a confirmed spot can read and write. Someone who leaves or is removed loses it at once. A newly confirmed player sees what was written before.
+- It is text only: no photos, and links can't be tapped.
+- Authors can remove their own messages. The organizer can remove any message in their game. Everyone sees that a message was removed.
+- It closes 24 hours after the game ends, or starts if it has no end time, and can be read after that. A cancelled game keeps its chat until then.
+- New messages arrive within about three seconds while the chat is open. There are no "seen" marks and no "typing" signs.
+
 ## Locked: implementation
 
 - One Next.js app with two route groups and one backend. The web app is responsive.

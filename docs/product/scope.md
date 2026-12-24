@@ -38,7 +38,7 @@ Recreational sports coordination for Azerbaijan. It replaces messy chat/call coo
 
 ## Surfaces & screens
 
-- **Client app** (`/app`): signup/login · organizer dashboard · browse games · game detail · create game · request management · venues list · venue detail (read-only) · venue picker in create game · search · profile.
+- **Client app** (`/app`): signup/login · organizer dashboard · browse games · game detail · create game · request management · game chat · venues list · venue detail (read-only) · venue picker in create game · search · profile.
 - **Venue owner app** (`/venue`): onboarding · dashboard · create listing · edit listing · listing preview. Sign-up and login are shared with the client app.
 
 ## Domain model (product objects — authoritative schema: `../engineering/db-schema-and-backend-design.md`)
@@ -53,6 +53,7 @@ Identity is implemented as **split profiles** (`profiles` + optional `client_pro
 | **Venue**           | id, owner_id, name, supported_sports[] (via `venue_sports`), city_id, address, phone, optional description, optional price (whole manat, per hour or per visit)                                                                                                                                                            |
 | **Game**            | id, organizer_id, optional venue_id, sport (→ `sports`), title, starts_at, optional ends_at (CHECK > starts_at), optional skill_level (null = all levels), optional city_id, capacity, location_text, notes, status                                              |
 | **Participation**   | id, game_id, player_id, status (`requested`\|`approved`\|`declined`\|`cancelled`); unique `(game_id, player_id)`                                                                                                                                                 |
+| **Message**         | id, game_id, author_id, body, its place in the chat, who removed it (author or organizer)                                                                                                                                                                        |
 
 ## States
 
@@ -63,11 +64,11 @@ Identity is implemented as **split profiles** (`profiles` + optional `client_pro
 
 ## In scope
 
-Client app (player + organizer), venue owner app (listings only), organizer-first game creation + request management, player browse/detail/request, approval-based participation, basic cancellation status, the fixed eight sports, Azerbaijan-wide scope, English UI, read-only venue context.
+Client app (player + organizer), venue owner app (listings only), organizer-first game creation + request management, player browse/detail/request, approval-based participation, basic cancellation status, a group chat for each game, the fixed eight sports, Azerbaijan-wide scope, English UI, read-only venue context.
 
 ## Out of scope (v1)
 
-Payments/deposits/refunds/checkout · venue booking calendars or availability · maps · in-app chat · ratings/reviews/reputation · waitlists/replacement/penalties/fairness rules · admin panel · venue analytics · venue-owner game creation · tournaments/leagues/teams · native mobile (planned next, after the web app).
+Payments/deposits/refunds/checkout · venue booking calendars or availability · maps · ratings/reviews/reputation · waitlists/replacement/penalties/fairness rules · admin panel · venue analytics · venue-owner game creation · tournaments/leagues/teams · native mobile (planned next, after the web app).
 
 ## Success criteria
 

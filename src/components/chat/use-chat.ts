@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiClientError, apiErrorMessage, chatClient, newIdempotencyKey } from "@/lib/chat/client";
+import { ApiClientError, chatClient, newIdempotencyKey } from "@/lib/chat/client";
 import type { ChatMessage, ChatPage } from "@/lib/chat/types";
 import { mergeMessages } from "@/lib/chat/view";
 
@@ -108,7 +108,8 @@ export function useChat(gameId: string, initial: ChatPage, onShutOut: () => void
       try {
         add([await chatClient.send(gameId, body, key)]);
       } catch (err) {
-        const error = apiErrorMessage(err);
+        // no answer at all, or one that has something to say
+        const error = err instanceof ApiClientError ? err.message : "Check your connection.";
         setOutbox((out) => out.map((o) => (o.key === key ? { ...o, error } : o)));
         // the chat may have closed, or this person may be out of it
         if (err instanceof ApiClientError) pollNow.current();
