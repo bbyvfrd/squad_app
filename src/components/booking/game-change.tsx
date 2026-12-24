@@ -53,7 +53,9 @@ export function GameChangeNotice({
         <p>
           {status === "approved"
             ? "You still have your spot. If you can't make it, leave the game so someone else can play."
-            : "Your request still stands. Cancel it if this doesn't suit you."}
+            : game.status === "full"
+              ? "You're still on the waitlist. Leave it if this doesn't suit you."
+              : "Your request still stands. Cancel it if this doesn't suit you."}
         </p>
       </div>
       <Button

@@ -276,7 +276,7 @@ const Unseen = ({ row }: { row: RequestRow }) =>
   row.changeUnseen && (
     <div className="v1-req-unseen">
       <Icon name="visibility" size={16} />
-      Hasn&apos;t seen the change yet
+      Hasn&apos;t seen the change
     </div>
   );
 

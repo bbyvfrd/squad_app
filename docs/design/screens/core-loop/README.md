@@ -80,3 +80,13 @@ These parts are drawn on the older Home and game detail boards of the live proje
 - Home, entrance (`hm-reveal`): the parts under the sport row fade in and rise 10px, 60ms apart. It is CSS only, so nothing can stay hidden, and it is off for reduced motion. The parts above it stay still, because the placeholder already shows them.
 - Request a spot, note (`JoinSheet`): an optional note of up to 200 characters, on the confirm step instead of a step of its own. The organizer reads it in Manage requests, before and after approving. Nobody else sees it, and there is no reply.
 - Not taken: the city button, Explore tiles, trainers, distance, prices, ratings, messages and map. They are out of scope for v1.
+
+## Not drawn: editing and the waitlist (2026-12-24)
+
+Built from the parts above, for the [editing and waitlist spec](../../../engineering/specs/2026-12-24-edit-game-and-waitlist-design.md).
+
+- Edit game is the Create game form, filled in, with "Save changes". The sport is shown but can't be changed. A line above the button says how many players will see a new time or place.
+- Game detail, organizer: "Edit game" is an outline button above "Cancel game".
+- Game detail, changed: an info banner says what the time or place was, with a "Got it" button. Until then the game's cards carry an info badge, "Changed".
+- Game detail, full: "Join waitlist" takes the place of the "This game is full" note, and opens the request sheet. Someone waiting has the `is-waiting` badge labelled Waitlist, and their number.
+- Manage requests, full: the heading is "Waitlist", each row has its number, and "Add spots" opens Edit game.

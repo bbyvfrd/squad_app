@@ -10,7 +10,7 @@ This is the only home for product decisions. Only the founder locks or reverses 
 - Eight fixed sports, all equal: football, basketball, tennis, volleyball, padel, running, gym/fitness, swimming. Users can't add sports.
 - Two surfaces: client (`/app`) and venue owner (`/venue`). Venue owners manage listings only and don't create games.
 - Approval by the organizer confirms the spot. There is no second confirmation.
-- Participation is `requested`, `approved`, `declined` or `cancelled`. There are no waitlists, penalties, fees or fairness rules.
+- Participation is `requested`, `approved`, `declined` or `cancelled`. There are no penalties, fees or fairness rules. A full game has a [waitlist](#built-to-confirm-editing-a-game-and-the-waitlist), which adds no status.
 - Skill levels are advisory. They never block a request.
 - The "How will you use SQUAD?" screen is optional. It never limits what someone can do.
 - Native iOS and Android come after the web app.
@@ -29,8 +29,8 @@ Decided by the founder on 2026-12-23. Built the same day, not released yet. The 
 - A listing needs a name, at least one sport, a city, an address and a phone number. A description and one "from" price are optional. The price is in whole manat, per hour or per visit, and is information only.
 - An owner can have up to 10 listings. They go live when saved, after an optional preview. There are no drafts and no review.
 - Venues is the third tab, after Home and Games. It is one list with sport and city filters and a search by name or address. The order is A to Z unless someone changes it.
-- An organizer can pick a listed venue or type any place. Location stays optional and can't be changed after the game is created.
-- A game shows the venue's current details. If the listing is removed, it shows the name and address saved when the game was created.
+- An organizer can pick a listed venue or type any place. Location stays optional.
+- A game shows the venue's current details. If the listing is removed, it shows the name and address saved when the venue was picked.
 - SQUAD doesn't book venues. The venue picker and the venue page both say so.
 - Owners don't see, approve or hear about games at their venue.
 - Only signed-in people see venues.
@@ -50,6 +50,16 @@ Decided by the founder on 2026-12-23. Built by 2026-12-24, not released yet. The
 - "Played" means a confirmed spot in a game that started and wasn't cancelled. It includes hosted games. The app doesn't record who turned up.
 - Every tap reacts at once and every page has a placeholder. Pages don't slide.
 - The invite link is the next feature after this one. Built 2026-12-24, see the open question below.
+
+## Built, to confirm: editing a game and the waitlist
+
+On 2026-12-24 the founder asked for every feature an app like this needs. We picked these two from that ask. Until then, editing was deferred and waitlists were out of v1. The rules are our choices and the founder can change any of them. The details are in the [spec](../engineering/specs/2026-12-24-edit-game-and-waitlist-design.md).
+
+- An organizer can change everything about a game except its sport, until it starts.
+- When the time or place changes, confirmed players keep their spots. Each player sees what it was before until they press "Got it", and the organizer sees who hasn't.
+- Capacity can't go below the confirmed players.
+- A player can ask for a spot in a full game. The request joins the waitlist, in the order people asked, and the player sees their number.
+- When a spot opens, the organizer decides who gets it. Nobody is moved up automatically.
 
 ## Locked: implementation
 
@@ -90,7 +100,6 @@ Older notes disagreed on these points. The founder's rule was that the built app
 | How SQUAD makes money | No local evidence on who would pay | Evidence of willingness to pay. See [revenue](../growth/revenue.md) |
 | Maps and distance | v1 uses a text location and a city | A feature that needs real distance |
 | Real venues added by SQUAD | A demo doesn't need them | Before public launch: 20 to 30 checked venues marked "Added by SQUAD", an "Is this your venue?" line, a handover script and a public contact address |
-| Editing a game, including its venue | It also affects confirmed players | Its own spec |
 
 ## Open questions
 

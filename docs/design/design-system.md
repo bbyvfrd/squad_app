@@ -51,9 +51,9 @@ Icons: **Material Symbols Outlined**, self-hosted, ligature markup — `<span cl
 
 ## v1 scope vs the system (important)
 
-SQUAD designs a **superset** of v1. The kit and CSS carry vocabulary for **waitlists** (`.sq-badge.is-waiting`), payments glyphs, ratings, win/leaderboard patterns. **v1 uses only the subset product scope allows** (see `scope.md` / `decisions.md`): no payments, waitlists, ratings, scores, teams, or live-match. A component existing in the system is **not** permission to ship that feature.
+SQUAD designs a **superset** of v1. The kit and CSS carry vocabulary for payments glyphs, ratings, win/leaderboard patterns. **v1 uses only the subset product scope allows** (see `scope.md` / `decisions.md`): no payments, ratings, scores, teams, or live-match. A component existing in the system is **not** permission to ship that feature.
 
-- The v1 voice-avoid list (no "Pay / Checkout / Book now / Waitlist") still holds, even though the design system's general vocabulary permits them.
+- The v1 voice-avoid list (no "Pay / Checkout / Book now") still holds, even though the design system's general vocabulary permits them.
 
 ## Status mapping (v1)
 

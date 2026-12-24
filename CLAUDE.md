@@ -47,7 +47,7 @@ Save new specs in `docs/engineering/specs/` and new plans in `docs/engineering/p
 - There are eight fixed sports. Don't hard-code a geographic restriction. The UI is in English.
 - `/app` is the client surface. `/venue` is for venue owners, who manage listings only.
 
-Out of scope for v1: payments, venue booking or availability, maps, chat, ratings, waitlists, replacements, penalties, admin panel, analytics, venue-owner game creation, tournaments, leagues, teams. The design system includes components for some of these; that doesn't put them in scope.
+Out of scope for v1: payments, venue booking or availability, maps, chat, ratings, replacements, penalties, admin panel, analytics, venue-owner game creation, tournaments, leagues, teams. The design system includes components for some of these; that doesn't put them in scope.
 
 Raise the open questions in `docs/product/decisions.md` with the user rather than answering them.
 

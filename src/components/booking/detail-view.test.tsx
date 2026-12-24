@@ -739,6 +739,9 @@ describe("a changed game", () => {
     expect(screen.getByRole("heading", { name: "The time and place changed" })).toBeInTheDocument();
     expect(screen.getByText("It was at Sahil Park.")).toBeInTheDocument();
     expect(screen.getByText(/Your request still stands/)).toBeInTheDocument();
+
+    rerender(<DetailView now={NOW} game={changed({ status: "requested" }, { status: "full" })} />);
+    expect(screen.getByText(/You're still on the waitlist/)).toBeInTheDocument();
   });
   it("marks the change they saw", async () => {
     render(<DetailView now={NOW} game={changed()} />);

@@ -96,14 +96,14 @@ const gameChanges = {
     .transform((v) => v || null)
     .optional(),
 };
-const editGameSchema = z.strictObject(gameChanges);
-export type EditGameInput = z.output<typeof editGameSchema>;
-export type EditGameBody = z.input<typeof editGameSchema>;
 
 export const requestSpotSchema = z.object({ note: optionalText(REQUEST_NOTE_MAX) });
+const editGameSchema = z.strictObject({ action: z.literal("edit"), ...gameChanges });
+export type EditGameInput = Omit<z.output<typeof editGameSchema>, "action">;
+export type EditGameBody = Omit<z.input<typeof editGameSchema>, "action">;
 export const gameActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("cancel") }),
-  z.strictObject({ action: z.literal("edit"), ...gameChanges }),
+  editGameSchema,
 ]);
 export const participationActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.enum(["approve", "decline", "remove", "cancel"]) }),

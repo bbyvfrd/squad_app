@@ -125,9 +125,9 @@ describe("ManageRequests", () => {
   it("names the players who haven't seen a change, while it matters", () => {
     const list = requests.map((r) => ({ ...r, changeUnseen: r.id === "r1" }));
     const { rerender } = render(screenFor(game(), list));
-    expect(screen.getAllByText("Hasn't seen the change yet")).toHaveLength(1);
+    expect(screen.getAllByText("Hasn't seen the change")).toHaveLength(1);
     rerender(screenFor(game({ started: true }), list));
-    expect(screen.queryByText("Hasn't seen the change yet")).toBeNull();
+    expect(screen.queryByText("Hasn't seen the change")).toBeNull();
   });
   it("is read only once the game has started", () => {
     render(screenFor(game({ started: true })));

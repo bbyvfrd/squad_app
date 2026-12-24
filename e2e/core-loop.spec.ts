@@ -275,27 +275,38 @@ test("a removed player is told, and cannot ask again", async ({ browser, baseURL
   });
 });
 
-test("a full game takes no more requests", async ({ browser, baseURL }) => {
+test("a full game has a waitlist, and the organizer gives out a freed spot", async ({
+  browser,
+  baseURL,
+}) => {
   await withUsers(browser, baseURL, 3, async (organizer, player, third) => {
     const game = await createGame(organizer, { capacity: 2 });
     await actOn(organizer, await requestSpot(player, game.id), "approve");
 
+    await third.setViewportSize({ width: 390, height: 844 });
     await third.goto(game.url);
-    await expect(button(third, "Request spot")).toBeDisabled();
     await expect(status(third, /This game is full/)).toBeVisible();
-
     // The dark bridge rules in globals.css that axe cannot see: it skips disabled
     // controls, and the unbridged badges stay readable while looking wrong.
     await setTheme(third, "dark");
     await third.reload();
     await arrived(third);
-    await expectColors(button(third, "Request spot"), "--bg-track", "--fg-caption");
     await expectColors(
       third.getByText("Full", { exact: true }).first(),
       "--bg-track",
       "--fg-primary",
     );
+    await button(third, "Join waitlist").click();
+    await expectColors(inDialog(third, "Continue"), "--bg-track", "--fg-caption");
+    await inDialog(third, "Skip for now").click();
+    await inDialog(third, "Join waitlist").click();
+    await expect(status(third, /Number 1 of 1/)).toBeFocused();
+    await arrived(third);
+    await expectAccessible(third, "game detail, on the waitlist");
+    expect(await overflowing(third)).toEqual([]);
+
     await setTheme(organizer, "dark");
+    await organizer.setViewportSize({ width: 390, height: 844 });
     await organizer.goto(game.url);
     await arrived(organizer);
     await expectColors(
@@ -303,6 +314,82 @@ test("a full game takes no more requests", async ({ browser, baseURL }) => {
       "--fg-primary",
       "--bg-page",
     );
+    await organizer.getByRole("link", { name: /^Waitlist/ }).click();
+    await expect(organizer.getByRole("heading", { name: "Waitlist (1)" })).toBeVisible();
+    await expect(button(organizer, /^Approve /)).toBeDisabled();
+    await arrived(organizer);
+    await expectAccessible(organizer, "Manage requests, full");
+    expect(await overflowing(organizer)).toEqual([]);
+
+    // A confirmed player leaves. Nobody moves up until the organizer says so.
+    await player.goto(game.url);
+    await button(player, "Leave game").click();
+    await inDialog(player, "Leave game").click();
+    await expect(status(player, /You cancelled your request\./)).toBeFocused();
+    await third.reload();
+    await expect(status(third, /Waiting for/)).toBeVisible();
+    await organizer.reload();
+    await button(organizer, /^Approve /).click();
+    await expect(organizer.getByRole("heading", { name: "Confirmed (2)" })).toBeVisible();
+    await third.reload();
+    await expect(status(third, /You're in/)).toBeVisible();
+    await player.reload();
+    await expect(button(player, "Join waitlist")).toBeVisible();
+  });
+});
+
+test("an organizer moves a game: players keep their spots and see what changed", async ({
+  browser,
+  baseURL,
+}) => {
+  await withUsers(browser, baseURL, 2, async (organizer, player) => {
+    const game = await createGame(organizer, { capacity: 4, locationText: "Sahil Park" });
+    await actOn(organizer, await requestSpot(player, game.id), "approve");
+
+    await organizer.setViewportSize({ width: 390, height: 844 });
+    await organizer.goto(game.url);
+    await organizer.getByRole("link", { name: "Edit game" }).click();
+    await expect(organizer.getByRole("heading", { name: "Edit game" })).toBeVisible();
+    await expect(organizer.getByLabel("Title")).toHaveValue(game.title);
+    await arrived(organizer);
+    await expectAccessible(organizer, "Edit game");
+    expect(await overflowing(organizer)).toEqual([]);
+
+    // no fewer spots than the two who are in
+    const fewer = button(organizer, "Decrease Capacity");
+    await fewer.click();
+    await fewer.click();
+    await expect(fewer).toBeDisabled();
+    await organizer.getByLabel("Date").fill(dayInBaku(2));
+    await organizer.getByLabel("Start time").fill("20:15");
+    await expect(organizer.getByText("1 player sees what changed.")).toBeVisible();
+    await button(organizer, "Save changes").click();
+    await expect(organizer).toHaveURL(new RegExp(`${game.url}$`));
+    await expect(organizer.getByText(/^20:15/)).toBeVisible();
+
+    await player.setViewportSize({ width: 390, height: 844 });
+    await player.goto("/app");
+    await expect(player.getByRole("link", { name: game.title }).first()).toContainText("Changed");
+    await player.goto(game.url);
+    await expect(player.getByRole("heading", { name: "The time changed" })).toBeVisible();
+    await expect(player.getByText(/^It was .* 19:30/)).toBeVisible();
+    await expect(status(player, /You're in/)).toBeVisible();
+    await arrived(player);
+    await expectAccessible(player, "game detail, changed");
+    expect(await overflowing(player)).toEqual([]);
+
+    await organizer.goto(`${game.url}/requests`);
+    await expect(organizer.getByText("Hasn't seen the change")).toBeVisible();
+    await button(player, "Got it").click();
+    await expect(button(player, "Got it")).toHaveCount(0);
+    await expect(status(player, /You're in/)).toBeVisible();
+    await organizer.reload();
+    await expect(organizer.getByRole("heading", { name: "Confirmed (2)" })).toBeVisible();
+    await expect(organizer.getByText("Hasn't seen the change")).toHaveCount(0);
+
+    // an edit is the organizer's alone
+    await player.goto(`${game.url}/edit`);
+    await expect(player.getByText("This game is not available")).toBeVisible();
   });
 });
 

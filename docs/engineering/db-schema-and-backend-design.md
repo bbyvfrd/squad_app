@@ -196,6 +196,7 @@ CREATE TABLE participations (
   decided_at    timestamptz,
   cancelled_by  participation_actor,          -- set only when status = 'cancelled'
   note          text,                         -- optional, from the player to the organizer; a new request replaces it
+  changed_from  jsonb,                        -- the time and place the player last knew, until they see a change; null = nothing new
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT chk_participations_cancelled_by
@@ -390,10 +391,10 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `GET /games/counts`                                  | How many games the same filters leave, in all and by day | any auth           | shipped                                       |
 | `POST /games`                                        | Create game                                              | organizer          | shipped                                       |
 | `GET /games/:id`                                     | Detail + venue context + spots-remaining + viewer status | client             | shipped                                       |
-| `PATCH /games/:id`                                   | Edit / cancel                                            | owning organizer   | shipped: `{action: cancel}` only, no edit     |
+| `PATCH /games/:id`                                   | Edit / cancel                                            | owning organizer   | shipped: `{action: cancel}` or `{action: edit, ...}` |
 | `GET /games/:id/participations`                      | Requests for a game                                      | owning organizer   | shipped                                       |
 | `POST /games/:id/participations`                     | Request a spot, optional `{note}` (idempotent → 409 on dup) | player             | shipped                                       |
-| `PATCH /participations/:id`                          | `{action: approve\|decline\|remove\|cancel}`             | organizer / player | shipped                                       |
+| `PATCH /participations/:id`                          | `{action: approve\|decline\|remove\|cancel}`, or `{action: seen, changedAt}` | organizer / player | shipped                                       |
 | `GET /me/games` · `GET /me/participations`           | Dashboards                                               | self               | `/me/games` shipped; `/me/participations` not |
 | `GET /me/profile`                                    | Own name, email, city, sports, levels and stats          | self, not a venue  | shipped                                       |
 | `PATCH /me/profile`                                  | Change own name, city or sports; what is left out stays  | self, not a venue  | shipped                                       |

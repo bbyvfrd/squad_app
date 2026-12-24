@@ -19,7 +19,9 @@ paths:
 - Database constraints make writes idempotent, such as `UNIQUE(game_id, player_id)`. `POST /api/v1/games` also accepts an `Idempotency-Key`, one fresh UUID per game.
 - The organizer takes a spot: creating a game adds them as an approved participation.
 - A player can request again after cancelling their own request, but not after being declined or removed. `cancelled_by` records who cancelled.
-- Cancelling a game changes only the game's status. A full game takes no new requests, and a game is read-only once it starts.
+- A pending request on a full game is on its waitlist, ordered by `requested_at`. It has no status of its own, and only the organizer's approval gives a spot.
+- An edit that changes the time or place keeps every spot and records what each player last knew in `participations.changed_from`, until they say they saw it.
+- Cancelling a game changes only the game's status. A game is read-only once it starts.
 
 ## Browser writes
 
@@ -31,7 +33,7 @@ paths:
 
 - Venue logic is in `src/lib/venues/`, built like `src/lib/booking/`: pages call its reads, the browser writes through `venuesClient`.
 - Removing a listing sets `deleted_at` and keeps the row, because games still point to it. Every read of a venue filters on it.
-- `games.location_text` is saved with the venue's name and address when the game is created. That is what a game shows once the listing is gone.
+- `games.location_text` is saved with the venue's name and address when the venue is picked. That is what a game shows once the listing is gone.
 - A venue's one photo is written only by `src/lib/venues/photos.ts`. Every upload is encoded again, which drops its location data. The bucket is private, and `/api/v1/venues/:id/photo` serves it to signed-in people.
 
 ## Profile

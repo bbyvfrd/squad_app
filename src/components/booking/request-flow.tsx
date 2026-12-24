@@ -189,7 +189,7 @@ export function RequestFlow({
                 <span className="v1-summary-line">
                   <Icon name="groups" size={16} className="v1-summary-ic" />
                   {waitlist
-                    ? `Full · ${waitlist.count} on the waitlist`
+                    ? `Full · ${waitlist.count || "Nobody"} on the waitlist`
                     : `${game.spotsLeft} ${game.spotsLeft === 1 ? "spot" : "spots"} left`}
                 </span>
               </div>

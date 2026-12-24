@@ -38,7 +38,7 @@ Recreational sports coordination for Azerbaijan. It replaces messy chat/call coo
 
 ## Surfaces & screens
 
-- **Client app** (`/app`): signup/login · organizer dashboard · browse games · game detail · create game · request management · venues list · venue detail (read-only) · venue picker in create game · search · profile. One page needs no account: the invite page of a game (`/g/:id`).
+- **Client app** (`/app`): signup/login · organizer dashboard · browse games · game detail · create game · edit game · request management · venues list · venue detail (read-only) · venue picker in create game · search · profile. One page needs no account: the invite page of a game (`/g/:id`).
 - **Venue owner app** (`/venue`): onboarding · dashboard · create listing · edit listing · listing preview. Sign-up and login are shared with the client app.
 
 ## Domain model (product objects — authoritative schema: `../engineering/db-schema-and-backend-design.md`)
@@ -59,16 +59,16 @@ Identity is implemented as **split profiles** (`profiles` + optional `client_pro
 
 - **Account type:** player or venue, never both. Only the founder can switch it.
 - **Client roles:** organizer + player are per-game roles; every client user can do both.
-- **Participation:** requested / approved / declined / cancelled.
+- **Participation:** requested / approved / declined / cancelled. A request on a full game is on its waitlist.
 - **Screen states:** loading / loaded / empty / validation error / save failure / load failure / success.
 
 ## In scope
 
-Client app (player + organizer), venue owner app (listings only), organizer-first game creation + request management, player browse/detail/request, approval-based participation, basic cancellation status, the fixed eight sports, Azerbaijan-wide scope, English UI, read-only venue context.
+Client app (player + organizer), venue owner app (listings only), organizer-first game creation, editing + request management, a waitlist for full games, player browse/detail/request, approval-based participation, basic cancellation status, the fixed eight sports, Azerbaijan-wide scope, English UI, read-only venue context.
 
 ## Out of scope (v1)
 
-Payments/deposits/refunds/checkout · venue booking calendars or availability · maps · in-app chat · ratings/reviews/reputation · waitlists/replacement/penalties/fairness rules · admin panel · venue analytics · venue-owner game creation · tournaments/leagues/teams · native mobile (planned next, after the web app).
+Payments/deposits/refunds/checkout · venue booking calendars or availability · maps · in-app chat · ratings/reviews/reputation · replacement/penalties/fairness rules · admin panel · venue analytics · venue-owner game creation · tournaments/leagues/teams · native mobile (planned next, after the web app).
 
 ## Success criteria
 
