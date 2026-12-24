@@ -71,6 +71,20 @@ describe("VenueView", () => {
   });
 });
 
+describe("the way to a venue", () => {
+  it("is a search for its name and address without an exact spot", () => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true; // jsdom has none
+    };
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Find on a map" }));
+    expect(screen.getByRole("link", { name: "Waze" })).toHaveAttribute(
+      "href",
+      "https://waze.com/ul?q=Sahil+Park%2C+12+Shore+Street%2C+Sabail%2C+Baku",
+    );
+  });
+});
+
 describe("VenueView as the owner's preview", () => {
   const preview = (over: Partial<VenueDetail> = {}) => {
     const onBack = vi.fn();
@@ -92,8 +106,15 @@ describe("VenueView as the owner's preview", () => {
     expect(screen.getByText("Updated today")).toBeInTheDocument();
     expect(screen.getByText("Open games at your venue appear here.")).toBeInTheDocument();
   });
-  it("has nothing to tap but Back and its own actions", () => {
-    const onBack = preview();
+  it("has nothing to tap but Back and its own actions, also with a map", () => {
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const onBack = preview({ point: { lat: 40.4, lng: 49.85 } });
     expect(screen.getByText("+994 00 555 01 01")).toBeInTheDocument();
     expect(screen.queryByRole("link")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Back" }));

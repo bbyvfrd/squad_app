@@ -42,6 +42,7 @@ Vendor-specific features (e.g., Supabase RLS, Vercel edge middleware) may be use
 | Database                   | Supabase Postgres                                | Connection string + **Drizzle ORM** + SQL migrations                                                | RDS, Cloud SQL, self-hosted PG     |
 | Auth                       | Supabase Auth                                    | `AuthProvider` interface + one adapter                                                              | Auth0, Cognito, Clerk, self-hosted |
 | File storage               | Supabase Storage                                 | `FileStorage` interface (S3-shaped) in `src/lib/storage/` + one adapter. Used by venue photos   | S3, R2, GCS                        |
+| Maps                       | MapLibre GL JS over OpenFreeMap tiles            | `MapHandle` interface in `src/lib/map/` + one adapter. The host is `TILE_HOST` in `style.ts`        | Self-hosted tiles, MapTiler        |
 | Secrets / config           | Vercel + Supabase + GitHub env                   | Typed `config` module — single read point                                                           | Doppler, Vault, cloud SM           |
 | CI                         | GitHub Actions                                   | Portable stages; vendor only in the deploy job                                                      | Same pipeline, new deploy target   |
 | Provisioning               | Terraform (Vercel + Supabase + GitHub providers) | Modular TF + per-env vars                                                                           | Add AWS/GCP modules                |
@@ -64,6 +65,7 @@ src/
     profile/          # a player's own details and stats
     search/           # text search shared by games and venues
     storage/          # FileStorage interface + Supabase adapter (venue photos)
+    map/              # MapHandle interface + MapLibre adapter, our map style, spots and distance
 migrations/           # SQL migrations = source of truth for schema
 infra/terraform/
   modules/

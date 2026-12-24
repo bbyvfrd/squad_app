@@ -1,5 +1,6 @@
 import { SkeletonCard } from "@/components/booking/skeleton-card";
 import { UrlSportChips } from "@/components/booking/url-sport-chips";
+import { ViewLoading } from "@/components/map/view-loading";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 
 // Port of the loading state and SkeletonCard (design/screens/core-loop), under the shape of
@@ -20,18 +21,17 @@ export default function Loading() {
           <Skeleton key={i} style={{ flex: "0 0 auto", width: 54, height: 60, borderRadius: 14 }} />
         ))}
       </div>
-      <div className="v1-listhead">
-        {/* 16px bar + margins = the 24px heading, so the list does not jump */}
-        <Skeleton shape="line" style={{ width: 120, height: 16, margin: "4px 0" }} />
-        <Skeleton shape="line" style={{ width: 72 }} />
-      </div>
-      <div className="gm-group-day">
-        <SkeletonText width={90} />
-      </div>
-      <div className="v1-list">
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
+      <div className="sqapp-filtered">
+        <ViewLoading>
+          <div className="gm-group-day">
+            <SkeletonText width={90} />
+          </div>
+          <div className="v1-list">
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
+          </div>
+        </ViewLoading>
       </div>
     </div>
   );

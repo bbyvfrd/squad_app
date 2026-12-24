@@ -64,11 +64,11 @@ Identity is implemented as **split profiles** (`profiles` + optional `client_pro
 
 ## In scope
 
-Client app (player + organizer), venue owner app (listings only), organizer-first game creation, editing + request management, a waitlist for full games, player browse/detail/request, approval-based participation, basic cancellation status, the fixed eight sports, Azerbaijan-wide scope, English UI, read-only venue context.
+Client app (player + organizer), venue owner app (listings only), organizer-first game creation, editing + request management, a waitlist for full games, player browse/detail/request, approval-based participation, basic cancellation status, the fixed eight sports, Azerbaijan-wide scope, English UI, read-only venue context, maps of games and venues with directions.
 
 ## Out of scope (v1)
 
-Payments/deposits/refunds/checkout · venue booking calendars or availability · maps · in-app chat · ratings/reviews/reputation · replacement/penalties/fairness rules · admin panel · venue analytics · venue-owner game creation · tournaments/leagues/teams · native mobile (planned next, after the web app).
+Payments/deposits/refunds/checkout · venue booking calendars or availability · in-app chat · ratings/reviews/reputation · replacement/penalties/fairness rules · admin panel · venue analytics · venue-owner game creation · tournaments/leagues/teams · native mobile (planned next, after the web app).
 
 ## Success criteria
 

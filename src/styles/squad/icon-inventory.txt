@@ -10,6 +10,7 @@ close
 cloud_off
 dark_mode
 delete
+directions
 directions_run
 distance
 edit
@@ -25,12 +26,15 @@ image
 inbox
 info
 light_mode
+list
 location_city
 location_on
 lock
 lock_open
 logout
 mail
+map
+my_location
 open_in_new
 payments
 person

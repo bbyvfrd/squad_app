@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { SpotField } from "@/components/map/spot-field";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Icon } from "@/components/ui/icon";
@@ -35,9 +36,10 @@ import {
   type SkillLevel,
   type SportKey,
 } from "@/lib/booking/types";
+import type { Point } from "@/lib/map/point";
 import { cn } from "@/lib/ui/cn";
 import { SKILL_LABEL, sportLabel } from "@/lib/ui/mappings";
-import type { City, VenueSummary } from "@/lib/venues/types";
+import type { City, CityOnMap, VenueSummary } from "@/lib/venues/types";
 import { Banner } from "./banner";
 import { SportGrid, V1Box, V1Field } from "./v1-field";
 
@@ -110,7 +112,7 @@ export function CreateGameForm({
   venues: boolean; // false while no venue is listed: the location is plain text
   initialVenue?: VenueSummary; // from "Create game here" on a venue page
   venueGone?: boolean; // that venue was removed since
-  cities?: City[]; // for a typed place; without them the form doesn't ask
+  cities?: CityOnMap[]; // for a typed place; without them the form doesn't ask
   initialCity?: City | null;
   fields?: GameFields; // to start with: a past game's from "Play again", or the edited one's
   editing?: {
@@ -135,7 +137,7 @@ export function CreateGameForm({
         : null,
   );
   const [city, setCity] = useState(initialCity?.key ?? ""); // kept while the place changes
-  const [point, setPoint] = useState(fields?.point ?? null); // a typed place's exact spot
+  const [point, setPoint] = useState<Point | null>(fields?.point ?? null); // of a typed place
   const [level, setLevel] = useState<SkillLevel | null>(fields?.skillLevel ?? null);
   const [notes, setNotes] = useState(fields?.notes ?? "");
   const [errors, setErrors] = useState<Errors>(
@@ -447,6 +449,7 @@ export function CreateGameForm({
                   value={place?.kind === "typed" ? place.text : ""}
                   onChange={(e) => {
                     setPlace({ kind: "typed", text: e.target.value });
+                    if (!e.target.value.trim()) setPoint(null); // another place comes next
                     clear("location");
                   }}
                   placeholder="Where is it"
@@ -464,6 +467,15 @@ export function CreateGameForm({
             value={city}
             onChange={setCity}
             hint="Players can filter games by city."
+          />
+        )}
+
+        {typedPlace && (
+          <SpotField
+            value={point}
+            onChange={setPoint}
+            near={cities.find((c) => c.key === city)?.center ?? null}
+            hint="Players see the game on the map and get directions to it."
           />
         )}
 

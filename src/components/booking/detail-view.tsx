@@ -4,6 +4,7 @@ import { useId, useRef, useState, useTransition } from "react";
 import { Link } from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { InviteRow, ShareButton } from "@/components/invite/share-game";
+import { PlaceMap } from "@/components/map/place-map";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { SkillTag } from "@/components/ui/skill-tag";
@@ -14,7 +15,7 @@ import { toast } from "@/components/ui/toast";
 import { attemptWrite, bookingClient } from "@/lib/booking/client";
 import { formatDayLong, formatTimeRange } from "@/lib/booking/time";
 import type { GameDetail } from "@/lib/booking/types";
-import { detailState, type DetailState, nothingPending } from "@/lib/booking/view";
+import { detailState, type DetailState, nothingPending, placeLine } from "@/lib/booking/view";
 import { cn } from "@/lib/ui/cn";
 import { venuePlace } from "@/lib/venues/format";
 import { initials } from "@/lib/ui/initials";
@@ -322,6 +323,7 @@ export function DetailView({
         </div>
         <Place game={game} />
       </ReturnHere>
+      <GameMap game={game} />
 
       {organizing && <PendingRow game={game} names={pendingNames} />}
       {organizing && inviting && <InviteRow game={game} now={now} />}
@@ -421,6 +423,21 @@ function Place({ game: { venue, locationText, city } }: { game: GameDetail }) {
         {locationText && city && <div className="v1-info-sub">{city.name}</div>}
       </div>
     </div>
+  );
+}
+
+// Where the place is, while there is a game to go to.
+function GameMap({ game }: { game: GameDetail }) {
+  const { venue, locationText, point, sport, status } = game;
+  if (!locationText || status === "cancelled") return null;
+  return (
+    <PlaceMap
+      className="is-page"
+      name={venue?.name ?? locationText}
+      address={venue ? `${venue.name}, ${venuePlace(venue)}` : (placeLine(game) ?? locationText)}
+      point={point}
+      sport={sport}
+    />
   );
 }
 

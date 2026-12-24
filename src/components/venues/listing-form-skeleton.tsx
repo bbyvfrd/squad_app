@@ -21,6 +21,12 @@ export function ListingFormSkeleton({ editing }: { editing?: boolean }) {
         <SkeletonField name="city" label="City" required />
         <SkeletonField name="address" label="Address" required hint="Street, number and area." />
         <SkeletonField
+          name="spot"
+          label="Exact spot"
+          hint="Players see your venue on the map and get directions to it."
+          height={56}
+        />
+        <SkeletonField
           name="phone"
           label="Phone"
           required

@@ -34,6 +34,7 @@ paths:
 - Venue logic is in `src/lib/venues/`, built like `src/lib/booking/`: pages call its reads, the browser writes through `venuesClient`.
 - Removing a listing sets `deleted_at` and keeps the row, because games still point to it. Every read of a venue filters on it.
 - `games.location_text` is saved with the venue's name and address when the venue is picked. That is what a game shows once the listing is gone.
+- An exact spot is `lat` and `lng` in the database and `point` everywhere else (`src/lib/map/point.ts`). A game at a listed venue shows the venue's spot, and its own copy once the listing is gone. `GameInvite` has none on purpose: strangers can read it.
 - A venue's one photo is written only by `src/lib/venues/photos.ts`. Every upload is encoded again, which drops its location data. The bucket is private, and `/api/v1/venues/:id/photo` serves it to signed-in people.
 
 ## Profile

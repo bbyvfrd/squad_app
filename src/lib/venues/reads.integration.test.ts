@@ -49,7 +49,7 @@ describe("listCities", () => {
     expect(items[0]).toEqual({
       key: "baku",
       name: "Baku",
-      center: { lat: 40.4093, lng: 49.8671 },
+      center: { lat: 40.3797, lng: 49.8486 },
     });
     expect(items.every((c) => c.center)).toBe(true);
   });
