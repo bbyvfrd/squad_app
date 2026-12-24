@@ -179,6 +179,11 @@ The grilling didn't cover these. They follow from the decisions above. The found
 | B9 | An account that hasn't chosen a side yet reads as an empty profile. Only a venue account is refused. Changing a profile makes the account a player | Reading must not write |
 | B10 | On Profile, all eight sports are listed, with "Not set" where there is no level. "Most played" is hidden until a first game | A new profile must look normal |
 | B11 | The place of the Venues tab stays empty until it is known whether there are venues | Tabs that move under a finger cause wrong taps |
+| B12 | The API takes a `day` outside the 14 days. The page ignores one | The slider's length belongs to the screen, and an API client may show another |
+| B13 | `PATCH /me/profile` returns the whole profile | A client can show the result without asking again |
+| B14 | Someone who may not see a page gets its placeholder, with none of the page's content, and is then sent away | A placeholder shows at once only if nothing waits for the account check before it |
+| B15 | Back follows the way someone came: from a game opened on a venue's page to that venue, and from there to the filtered list. A page already on the way keeps its place | Otherwise the filters were lost after a second page, and Back could go round between two |
+| B16 | Migration 0010 stops Supabase's Data API from giving a player's city to other accounts | F12 makes the profile private, and every signed-in account could read that column |
 
 ### Reading games
 
@@ -198,7 +203,7 @@ The grilling didn't cover these. They follow from the decisions above. The found
 ### Filters in the address
 
 - Every filter is part of the page's address, as sport, city and search are on Venues today. Unknown, repeated or out of range values count as no filter, so an old link never breaks the page.
-- Back on a game or a venue returns to the list with its filters. Today both pages' Back buttons open the plain list.
+- Back on a game or a venue returns to the list with its filters, also after going from one to the other. Before this, both pages' Back buttons opened the plain list.
 - One shared, pure module reads and writes the filters for each list. The page, the sheet, the slider and the chips all use it.
 
 ### Create game
@@ -238,7 +243,7 @@ Everything a screen uses is available to a native app through `/api/v1`. All of 
 
 ### Schema
 
-No table or column is added: games and profiles already have a city, and levels have their own table. The query plans were checked with every filter on at once, on 19,000 live venues, 90,000 games (27,000 of them open and upcoming) and 630,000 requests, on a busy laptop. Every query took under 60 ms, except counting all open games with spots left without another filter, at about 180 ms. No index was added.
+No table or column is added: games and profiles already have a city, and levels have their own table. Migration 0010 only changes who may read `profiles.city_id` (B16). The query plans were checked with every filter on at once, on 19,000 live venues, 90,000 games (27,000 of them open and upcoming) and 630,000 requests, on a busy laptop. Every query took under 60 ms, except counting all open games with spots left without another filter, at about 180 ms. No index was added.
 
 ### Loading and taps
 
