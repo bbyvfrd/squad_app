@@ -32,6 +32,7 @@ paths:
 - Changing the email or password and deleting the account ask for the password again. Put the check through `withPassword` in `src/lib/account/changes.ts`, which limits the guesses.
 - Anything guessable, or that sends an email, takes a `takeAttempt` (`src/lib/auth/limits.ts`) before it runs.
 - `forgot` never says whether an account exists, by its answer or its timing.
+- The right reset code doesn't sign in. It sets `squad-reset`, a 15-minute httpOnly cookie, which `resetPasswordWeb` takes only for a session that an emailed code began.
 - A deleted account keeps its `profiles` row with `deleted_at`. Its access token can still verify for a while, so `getAccountType` and the page guards refuse it. Don't read `account_type` any other way.
 - New personal data on an account must also be cleared in `forget` in `src/lib/account/delete.ts`.
 - `SUPABASE_SERVICE_ROLE_KEY` is used only by the `AccountAdmin` adapter in `src/lib/auth/supabase.ts`, to close a deleted account.

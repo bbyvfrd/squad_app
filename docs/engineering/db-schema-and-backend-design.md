@@ -532,7 +532,7 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `PATCH /me/notifications`                            | Mark one as read, or all up to a time                    | self               | shipped                                       |
 | `PUT /me/push-key` · `PUT /me/push-subscription`     | Get notifications on this browser                        | self               | shipped                                       |
 
-The auth endpoints under `/api/v1/auth` are also live, the public `forgot` and `reset` for a forgotten password among them; this table does not list them. `POST /api/jobs/reminders` is outside `/api/v1`: a scheduler calls it, see the [notifications spec](specs/2026-12-24-notifications-design.md).
+The auth endpoints under `/api/v1/auth` are also live, the public `forgot`, `reset/code` and `reset` for a forgotten password among them; this table does not list them. `POST /api/jobs/reminders` is outside `/api/v1`: a scheduler calls it, see the [notifications spec](specs/2026-12-24-notifications-design.md).
 
 **Filters.** All are optional and combine with "and". A malformed value is `INVALID_INPUT`. The [discovery spec](specs/2026-12-23-discovery-and-profile-design.md) has the rules.
 

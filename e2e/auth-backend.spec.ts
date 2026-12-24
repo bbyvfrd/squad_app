@@ -76,6 +76,32 @@ test("an existing account can sign in to /app", async ({ page }) => {
   await expect(page).toHaveURL(/\/app$/);
 });
 
+// A browser fills in a saved password before the page's JavaScript has started.
+test("what was filled in while the page loaded signs in", async ({ page, context }) => {
+  const email = freshEmail();
+  await page.goto("/signup");
+  await page.getByLabel("Full name").fill("Early Typer");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/intent$/);
+  await context.clearCookies();
+
+  let start = () => {};
+  const held = new Promise<void>((resolve) => (start = resolve));
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/signin", { waitUntil: "commit" });
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await expect(page.getByRole("button", { name: /log in/i })).toBeDisabled();
+  start();
+  await page.getByRole("button", { name: /log in/i }).click();
+  await expect(page).toHaveURL(/\/intent$/);
+});
+
 test("bad credentials show an inline error and stay on /signin", async ({ page }) => {
   await page.goto("/signin");
   await page.getByLabel("Email").fill(freshEmail());

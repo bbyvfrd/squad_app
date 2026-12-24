@@ -3,7 +3,7 @@ import type { AccountAdmin, AuthProvider, AuthUser, SignUpMeta } from "./types";
 import { AuthError, mapSupabaseError } from "./errors";
 
 // One instance serves one request: its session lives in memory and is never renewed.
-const createServerSideClient = (url: string, key: string) =>
+export const createServerSideClient = (url: string, key: string) =>
   createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });

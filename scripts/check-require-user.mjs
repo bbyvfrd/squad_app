@@ -21,6 +21,7 @@ export const PUBLIC_API_ROUTES = [
   "/api/v1/auth/session",
   "/api/v1/auth/forgot",
   "/api/v1/auth/reset",
+  "/api/v1/auth/reset/code",
   "/api/v1/invites/[id]", // reads getGameInvite only, which is made for strangers
 ];
 

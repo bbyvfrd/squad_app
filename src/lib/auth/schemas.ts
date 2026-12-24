@@ -28,13 +28,10 @@ export const signinSchema = z.object({
   remember: z.boolean().optional(),
 });
 
-// Step one of a forgotten password, and step two, which also signs in.
+// The three steps of a forgotten password. The last one also signs in.
 export const forgotSchema = z.object({ email: z.email() });
-export const resetSchema = z.object({
-  email: z.email(),
-  code: emailCode,
-  password: newPassword,
-});
+export const resetCodeSchema = z.object({ email: z.email(), code: emailCode });
+export const resetSchema = z.object({ password: newPassword });
 
 // The account changes under /me. Each one that matters asks for the password again, so that
 // a phone left unlocked is not enough to take the account.
@@ -46,6 +43,6 @@ export const emailChangeSchema = z.object({ email: z.email(), password: z.string
 export const emailConfirmSchema = z.object({ email: z.email(), code: emailCode });
 export const accountDeletionSchema = z.object({ password: z.string().min(1) });
 
-export type ResetInput = z.infer<typeof resetSchema>;
+export type ResetCodeInput = z.infer<typeof resetCodeSchema>;
 export type SignupInput = z.infer<typeof signupSchema>;
 export type SigninInput = z.infer<typeof signinSchema>;

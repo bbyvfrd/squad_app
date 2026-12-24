@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
@@ -8,9 +8,17 @@ import { AuField } from "@/components/auth/auth-field";
 import { AuButton } from "@/components/auth/auth-button";
 import { AuthScreen } from "@/components/auth/auth-screen";
 import { BackButton } from "@/components/auth/back-button";
+import {
+  emailError,
+  FormErrorAlert,
+  formErrorOf,
+  type FormError,
+} from "@/components/auth/form-error";
 import { PasswordField } from "@/components/auth/password-field";
-import { AuthClientError, authClient } from "@/lib/auth/client";
+import { useHydrated } from "@/components/ui/theme-toggle";
+import { authClient } from "@/lib/auth/client";
 import { intentPath, withNext } from "@/lib/auth/routing";
+import { PASSWORD_MIN } from "@/lib/auth/schemas";
 import { readNext, useNext } from "@/lib/auth/use-next";
 
 // Sign up (artboard 05 Email). Ports `B_SignUp`: header (back + 2-dot pager, step 1 of
@@ -37,13 +45,34 @@ const subStyle: CSSProperties = {
   color: "var(--steel-500)",
 };
 
-// Inline, non-leaky messages keyed on our error envelope `code` (§3). Default is
-// generic so a vendor message never reaches the UI.
-const SIGNUP_ERRORS: Record<string, string> = {
-  EMAIL_TAKEN: "That email is already registered. Try signing in.",
-  WEAK_PASSWORD: "Use at least 8 characters for your password.",
-  INVALID_INPUT: "Check your details and try again.",
-  RATE_LIMITED: "Too many attempts. Wait a moment and try again.",
+// Non-leaky messages keyed on our error envelope `code` (§3).
+const NO_NAME: FormError = {
+  title: "Enter your full name",
+  message: "The name field is empty.",
+  fields: ["name"],
+};
+const SHORT_PASSWORD: FormError = {
+  title: "Choose a longer password",
+  message: `It needs at least ${PASSWORD_MIN} characters.`,
+  fields: ["password"],
+};
+const SIGNUP_ERRORS: Record<string, FormError> = {
+  EMAIL_TAKEN: {
+    title: "You already have an account",
+    message: "This email is already registered. Log in, or use another email.",
+    fields: ["email"],
+  },
+  WEAK_PASSWORD: {
+    title: "Choose another password",
+    message: "This one is too easy to guess.",
+    fields: ["password"],
+  },
+  INVALID_INPUT: {
+    title: "Check your details",
+    message: "Your email or password can't be used. Check them and try again.",
+    fields: ["email", "password"],
+  },
+  RATE_LIMITED: { title: "Too many attempts", message: "Wait a few minutes and try again." },
 };
 
 export default function SignUpPage() {
@@ -54,20 +83,29 @@ export default function SignUpPage() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<FormError | null>(null);
+  const ready = useHydrated(); // sent any earlier, the form would only reload the page
 
-  async function submit() {
-    setError(null);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (submitting) return;
+    const name = fullName.trim();
+    const address = email.trim(); // a phone's keyboard adds a space after it
+    const missing =
+      (name ? null : NO_NAME) ??
+      emailError(address) ??
+      (password.length < PASSWORD_MIN ? SHORT_PASSWORD : null);
+    setError(missing);
+    if (missing) return;
     setSubmitting(true);
     try {
-      await authClient.signUp({ email, password, fullName, displayName: null });
+      await authClient.signUp({ email: address, password, fullName: name, displayName: null });
       // Brief success affirmation so it's clear the account was created before
       // we flow into the personalization step (the session is already set).
       setSuccess(true);
       setTimeout(() => router.push(intentPath(readNext())), 600);
-    } catch (e) {
-      const code = e instanceof AuthClientError ? e.code : "UNEXPECTED";
-      setError(SIGNUP_ERRORS[code] ?? "Something went wrong. Try again.");
+    } catch (err) {
+      setError(formErrorOf(err, SIGNUP_ERRORS));
       setSubmitting(false);
     }
   }
@@ -92,53 +130,51 @@ export default function SignUpPage() {
       <h1 style={{ ...titleStyle, marginBottom: 6 }}>Create your account</h1>
       <p style={subStyle}>Join games in Baku in under a minute.</p>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
-        <AuField
-          label="Full name"
-          icon="person"
-          value={fullName}
-          onChange={setFullName}
-          autoComplete="name"
-        />
-        <AuField
-          label="Email"
-          icon="mail"
-          type="email"
-          value={email}
-          onChange={setEmail}
-          placeholder="you@email.com"
-          autoComplete="email"
-        />
-        <PasswordField value={password} onChange={setPassword} autoComplete="new-password" />
-      </div>
+      <form noValidate onSubmit={submit} style={{ display: "contents" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
+          <AuField
+            label="Full name"
+            icon="person"
+            value={fullName}
+            onChange={setFullName}
+            autoComplete="name"
+            invalid={error?.fields?.includes("name")}
+          />
+          <AuField
+            label="Email"
+            icon="mail"
+            type="email"
+            value={email}
+            onChange={setEmail}
+            placeholder="you@email.com"
+            autoComplete="email"
+            invalid={error?.fields?.includes("email")}
+          />
+          <PasswordField
+            value={password}
+            onChange={setPassword}
+            autoComplete="new-password"
+            invalid={error?.fields?.includes("password")}
+          />
+        </div>
 
-      <div style={{ flex: 1, minHeight: 16 }} />
+        <div style={{ flex: 1, minHeight: 16 }} />
 
-      {error && (
-        <p
-          role="alert"
-          style={{
-            margin: "0 0 12px",
-            fontFamily: "var(--font-body)",
-            fontSize: 13,
-            color: "var(--error-text)",
-          }}
-        >
-          {error}
-        </p>
-      )}
-
-      <div style={{ marginBottom: 16 }}>
-        <AuButton trailingArrow={!success} onClick={submit} disabled={submitting || success}>
-          {success ? (
-            <span className="au-success-in">
-              <Icon name="check" size={20} /> Account created
-            </span>
-          ) : (
-            "Create account"
-          )}
-        </AuButton>
-      </div>
+        <FormErrorAlert error={error} />
+        <div style={{ marginBottom: 16 }}>
+          <AuButton type="submit" disabled={!ready} busy={submitting} trailingArrow={!submitting}>
+            {success ? (
+              <span className="au-success-in">
+                <Icon name="check" size={20} /> Account created
+              </span>
+            ) : submitting ? (
+              "Creating account"
+            ) : (
+              "Create account"
+            )}
+          </AuButton>
+        </div>
+      </form>
       <div className="au-foot au-foot-light">
         Already have an account?{" "}
         <Link className="au-link" href={withNext("/signin", next)}>

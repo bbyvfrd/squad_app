@@ -10,6 +10,7 @@ import { AuthClientError, authClient } from "@/lib/auth/client";
 import ForgotPage from "./page";
 
 const forgot = vi.spyOn(authClient, "forgotPassword");
+const check = vi.spyOn(authClient, "checkResetCode");
 const reset = vi.spyOn(authClient, "resetPassword");
 
 const title = () => screen.getByRole("heading", { level: 1 });
@@ -24,15 +25,16 @@ const toCode = async () => {
   type("Email", " leyla@example.com ");
   await tap("Send code");
 };
-const fillIn = () => {
+const enterCode = async () => {
   type("Digit 1", "123456"); // as a phone fills it in
-  type("New password", "new-password");
+  await tap("Continue");
 };
 
 beforeEach(() => {
   vi.useFakeTimers();
   push.mockReset();
   forgot.mockReset().mockResolvedValue();
+  check.mockReset().mockResolvedValue();
   reset
     .mockReset()
     .mockResolvedValue({ id: "u1", email: "leyla@example.com", accountType: "player" });
@@ -53,27 +55,67 @@ describe("ForgotPage", () => {
     expect(screen.getByText(/^If leyla@example.com has a SQUAD account/)).toBeInTheDocument();
   });
 
+  it("checks the code before it asks for the new password", async () => {
+    await toCode();
+    expect(screen.queryByLabelText("New password")).toBeNull();
+    expect(button("Continue")).toBeDisabled();
+    await enterCode();
+    expect(check).toHaveBeenCalledWith({ email: "leyla@example.com", code: "123456" });
+    expect(title()).toHaveTextContent("Choose a new password");
+    expect(title()).toHaveFocus();
+    expect(screen.queryByLabelText("Digit 1")).toBeNull();
+  });
+
   it("saves the new password and goes where they were going", async () => {
     await toCode();
+    await enterCode();
     expect(button("Save password")).toBeDisabled();
-    fillIn();
+    type("New password", "new-password");
     await tap("Save password");
-    expect(reset).toHaveBeenCalledWith({
-      email: "leyla@example.com",
-      code: "123456",
-      password: "new-password",
-    });
+    expect(reset).toHaveBeenCalledWith("new-password");
     expect(push).toHaveBeenCalledWith("/app/games/1");
   });
 
-  it("says that the code is wrong and keeps what was typed", async () => {
+  it("says that the code is wrong and stays there", async () => {
     await toCode();
-    fillIn();
-    reset.mockRejectedValueOnce(new AuthClientError("INVALID_CODE", 400));
-    await tap("Save password");
+    check.mockRejectedValueOnce(new AuthClientError("INVALID_CODE", 400));
+    await enterCode();
     expect(screen.getByRole("alert")).toHaveTextContent(/wrong or has expired/);
-    expect(screen.getByLabelText("New password")).toHaveValue("new-password");
+    expect(title()).toHaveTextContent("Enter the code");
+    await enterCode();
+    expect(title()).toHaveTextContent("Choose a new password");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("lets a refused password be changed right there", async () => {
+    await toCode();
+    await enterCode();
+    type("New password", "password");
+    reset.mockRejectedValueOnce(new AuthClientError("WEAK_PASSWORD", 422));
+    await tap("Save password");
+    expect(screen.getByRole("alert")).toHaveTextContent(/too easy to guess/);
+    expect(screen.getByLabelText("New password")).toBeInvalid();
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("starts again when the code was too long ago", async () => {
+    await toCode();
+    await enterCode();
+    type("New password", "new-password");
+    reset.mockRejectedValueOnce(new AuthClientError("RESET_EXPIRED", 400));
+    await tap("Save password");
+    expect(title()).toHaveTextContent("Reset your password");
+    expect(screen.getByRole("alert")).toHaveTextContent("That took too long");
+    expect(screen.getByLabelText("Email")).toHaveValue("leyla@example.com");
+  });
+
+  it("doesn't ask for a code to what is not an email", async () => {
+    render(<ForgotPage />);
+    type("Email", "leyla");
+    await tap("Send code");
+    expect(screen.getByRole("alert")).toHaveTextContent("It should look like you@email.com");
+    expect(screen.getByLabelText("Email")).toBeInvalid();
+    expect(forgot).not.toHaveBeenCalled();
   });
 
   it("offers another code after a minute, the soonest one can be sent", async () => {

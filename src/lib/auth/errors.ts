@@ -1,4 +1,4 @@
-import { isAuthApiError } from "@supabase/supabase-js";
+import { isAuthApiError, isAuthWeakPasswordError } from "@supabase/supabase-js";
 
 /**
  * The single typed error the auth seam throws. Route handlers catch ONLY this and
@@ -58,6 +58,8 @@ const CODE_MAP: Record<string, { code: string; status: number }> = {
  */
 export function mapSupabaseError(error: unknown): AuthError {
   if (error instanceof AuthError) return error;
+  // supabase-js throws this one as a class of its own, not as an AuthApiError
+  if (isAuthWeakPasswordError(error)) return new AuthError("WEAK_PASSWORD", 422);
 
   if (isAuthApiError(error)) {
     const code = error.code;

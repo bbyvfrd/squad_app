@@ -6,6 +6,7 @@ vi.mock("server-only", () => ({}));
 const jar = vi.hoisted(() => new Map<string, string>());
 vi.mock("next/headers", () => ({
   cookies: async () => ({
+    get: (name: string) => (jar.has(name) ? { name, value: jar.get(name)! } : undefined),
     getAll: () => [...jar].map(([name, value]) => ({ name, value })),
     set: (name: string, value: string, options?: { maxAge?: number }) =>
       options?.maxAge === 0 ? jar.delete(name) : jar.set(name, value),
@@ -17,13 +18,15 @@ import { getAccountAdmin, getAuthProvider } from "@/lib/auth";
 import { getAccountType } from "@/lib/auth/account";
 import { ensureClientProfile } from "@/lib/auth/bootstrap";
 import { getCurrentUser } from "@/lib/auth/session";
-import { resetPasswordWeb, signInWeb } from "@/lib/auth/web-session";
+import { createServerSideClient } from "@/lib/auth/supabase";
+import { checkResetCodeWeb, resetPasswordWeb, signInWeb } from "@/lib/auth/web-session";
 import { createUser, gameInput, hoursFromNow } from "@/lib/booking/booking.fixtures";
 import { createGame } from "@/lib/booking/games";
 import { actOnParticipation, requestSpot } from "@/lib/booking/participations";
 import { getGameDetail, getGameInvite } from "@/lib/booking/reads";
 import { messageForReport, readChat } from "@/lib/chat/reads";
 import { markRead, sendMessage } from "@/lib/chat/writes";
+import { config } from "@/lib/config";
 import { client, db } from "@/lib/db/client";
 import {
   blocks,
@@ -62,10 +65,11 @@ describe("a forgotten password", () => {
 
     await getAuthProvider().sendPasswordReset(email);
     const code = await codeFor(email);
-    await expect(resetPasswordWeb({ email, code, password: "password2" })).resolves.toEqual({
-      id,
-      email,
-    });
+    await checkResetCodeWeb({ email, code });
+    expect(await getCurrentUser()).toBeNull(); // not before there is a new password
+    await expect(resetPasswordWeb("weak")).rejects.toMatchObject({ code: "WEAK_PASSWORD" });
+    const reset = new Map(jar);
+    await expect(resetPasswordWeb("password2")).resolves.toEqual({ id, email });
     expect((await getCurrentUser())?.id).toBe(id);
     expect(await canSignIn(email, PASSWORD)).toBe(false);
     expect(await canSignIn(email, "password2")).toBe(true);
@@ -74,16 +78,32 @@ describe("a forgotten password", () => {
       select count(*)::int as n from auth.sessions where user_id = ${id}`;
     expect(elsewhere.size).toBeGreaterThan(0);
     expect(session!.n).toBeLessThanOrEqual(2); // this browser's, and canSignIn's
-    // the code works once
-    await expect(resetPasswordWeb({ email, code, password: "password3" })).rejects.toMatchObject({
+    // the code works once, and trying it again, as a second tap does, signs nobody out
+    await expect(checkResetCodeWeb({ email, code })).rejects.toMatchObject({
       code: "INVALID_CODE",
     });
+    await expect(resetPasswordWeb("password3")).rejects.toMatchObject({ code: "RESET_EXPIRED" });
+    expect((await getCurrentUser())?.id).toBe(id);
+    // a second tap on Save password, sent with the first
+    jar.set("squad-reset", reset.get("squad-reset")!);
+    await expect(resetPasswordWeb("password2")).resolves.toEqual({ id, email });
+    expect((await getCurrentUser())?.id).toBe(id);
+  });
+
+  it("signs in over another account that was here", async () => {
+    const { id, email } = await signUp();
+    await signIn((await signUp()).email);
+    await getAuthProvider().sendPasswordReset(email);
+    await checkResetCodeWeb({ email, code: await codeFor(email) });
+    await resetPasswordWeb("password2");
+    expect((await getCurrentUser())?.id).toBe(id);
   });
 
   it("may be the same password again", async () => {
     const { email } = await signUp();
     await getAuthProvider().sendPasswordReset(email);
-    await resetPasswordWeb({ email, code: await codeFor(email), password: PASSWORD });
+    await checkResetCodeWeb({ email, code: await codeFor(email) });
+    await resetPasswordWeb(PASSWORD);
     expect(await getCurrentUser()).toMatchObject({ email });
   });
 
@@ -91,11 +111,25 @@ describe("a forgotten password", () => {
     const { email } = await signUp();
     await getAuthProvider().sendPasswordReset(email);
     const code = (await codeFor(email)) === "000000" ? "000001" : "000000";
-    await expect(resetPasswordWeb({ email, code, password: "password2" })).rejects.toMatchObject({
+    await expect(checkResetCodeWeb({ email, code })).rejects.toMatchObject({
       code: "INVALID_CODE",
       status: 400,
     });
+    await expect(resetPasswordWeb("password2")).rejects.toMatchObject({ code: "RESET_EXPIRED" });
     expect(await getCurrentUser()).toBeNull();
+    expect(await canSignIn(email, PASSWORD)).toBe(true);
+  });
+});
+
+describe("the session of someone who signed in with their password", () => {
+  it("can't stand in for a code", async () => {
+    const { email } = await signUp();
+    const { data } = await createServerSideClient(
+      config.supabaseUrl,
+      config.supabasePublishableKey,
+    ).auth.signInWithPassword({ email, password: PASSWORD });
+    jar.set("squad-reset", data.session!.refresh_token);
+    await expect(resetPasswordWeb("password2")).rejects.toMatchObject({ code: "RESET_EXPIRED" });
     expect(await canSignIn(email, PASSWORD)).toBe(true);
   });
 });
