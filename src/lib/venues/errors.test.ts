@@ -7,6 +7,8 @@ it("carries the status and message of its code", () => {
     INVALID_INPUT: { status: 400, message: "Check your details and try again." },
     NOT_FOUND: { status: 404, message: "This venue is not available." },
     VENUE_LIMIT: { status: 409, message: "You can list up to 10 venues." },
+    PHOTO_INVALID: { status: 400, message: "Choose a JPEG, PNG or WebP photo." },
+    PHOTO_TOO_LARGE: { status: 413, message: "Choose a photo under 4 MB." },
   });
   const err = new VenueError("VENUE_LIMIT");
   expect(err.status).toBe(409);

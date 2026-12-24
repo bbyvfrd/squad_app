@@ -13,6 +13,7 @@ const venue: VenueDetail = {
   address: "12 Shore Street, Sabail",
   phone: "+994005550101",
   price: { amount: 80, unit: "hour" },
+  photo: null,
   description: "Two outdoor turf pitches.\nThe gate is on the park side.",
   updatedAt: "2026-05-28T09:00:00.000Z",
 };
@@ -20,6 +21,14 @@ const show = (over: Partial<VenueDetail> = {}) =>
   render(<VenueView venue={{ ...venue, ...over }} backHref="/app/venues" />);
 
 describe("VenueView", () => {
+  it("shows the photo in place of the sport symbols, and no picture without one", () => {
+    const photo = { card: "/photo?size=card", page: "/photo?size=page" };
+    const { unmount } = show({ photo });
+    expect(screen.getByAltText("Photo of Sahil Park")).toHaveAttribute("src", photo.page);
+    unmount();
+    show();
+    expect(screen.queryByRole("img", { name: /photo/i })).toBeNull();
+  });
   it("shows the listing", () => {
     show();
     expect(screen.getByRole("heading", { level: 1, name: "Sahil Park" })).toBeInTheDocument();

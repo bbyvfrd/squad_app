@@ -1,10 +1,10 @@
 // src/lib/venues/client.ts
 // Browser-safe venue client: the only lib/venues module client components call. Never
 // imports lib/db.
-import { get, send, sendDelete } from "@/lib/api/client";
+import { get, send, sendDelete, sendFile } from "@/lib/api/client";
 import type { Page, SportKey } from "@/lib/booking/types";
 import type { VenueBody } from "./schemas";
-import type { VenueSummary } from "./types";
+import type { VenuePhoto, VenueSummary } from "./types";
 
 export const venuesClient = {
   // One page of live venues, A to Z. The Create game picker reads it.
@@ -33,6 +33,13 @@ export const venuesClient = {
   // Replaces the whole listing.
   async update(id: string, body: VenueBody): Promise<void> {
     await send("PUT", `/api/v1/venues/${id}`, body, "venue");
+  },
+  // Replaces the one it has. Sending the same photo again is safe.
+  async setPhoto(id: string, photo: Blob): Promise<VenuePhoto> {
+    return (await sendFile<VenuePhoto>(`/api/v1/venues/${id}/photo`, photo, "photo")).result;
+  },
+  async removePhoto(id: string): Promise<void> {
+    await sendDelete(`/api/v1/venues/${id}/photo`);
   },
   async remove(id: string): Promise<void> {
     await sendDelete(`/api/v1/venues/${id}`);
