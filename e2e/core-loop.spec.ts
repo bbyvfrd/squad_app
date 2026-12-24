@@ -364,7 +364,7 @@ test("an organizer moves a game: players keep their spots and see what changed",
     await organizer.getByLabel("Start time").fill("20:15");
     await expect(organizer.getByText("1 player sees what changed.")).toBeVisible();
     await button(organizer, "Save changes").click();
-    await expect(organizer).toHaveURL(new RegExp(`${game.url}$`));
+    await expect(organizer).toHaveURL(game.url);
     await expect(organizer.getByText(/^20:15/)).toBeVisible();
 
     await player.setViewportSize({ width: 390, height: 844 });
