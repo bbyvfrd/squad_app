@@ -9,6 +9,7 @@ import {
   LOCATION_MAX,
   NOTES_MAX,
   PAGE_SIZE,
+  REQUEST_NOTE_MAX,
   SKILL_LEVELS,
   SPORT_KEYS,
   TIMES_OF_DAY,
@@ -63,6 +64,7 @@ export const createGameSchema = z
 export type CreateGameInput = z.output<typeof createGameSchema>;
 export type CreateGameBody = z.input<typeof createGameSchema>;
 
+export const requestSpotSchema = z.object({ note: optionalText(REQUEST_NOTE_MAX) });
 export const gameActionSchema = z.object({ action: z.literal("cancel") });
 export const participationActionSchema = z.object({
   action: z.enum(["approve", "decline", "remove", "cancel"]),

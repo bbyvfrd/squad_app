@@ -37,6 +37,7 @@ const row = (over: Partial<RequestRow>): RequestRow => ({
   status: "requested",
   cancelledBy: null,
   level: null,
+  note: null,
   requestedAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
   decidedAt: null,
   ...over,
@@ -77,6 +78,23 @@ const screenFor = (g: GameDetail = game(), rows: RequestRow[] = requests) => (
 );
 
 describe("ManageRequests", () => {
+  it("shows a player's note, before and after approval, and nothing without one", () => {
+    const { container } = render(
+      screenFor(game(), [
+        row({ id: "r1", player: { id: "p1", name: "Farid" }, note: "I play in goal" }),
+        row({ id: "r2", player: { id: "p2", name: "Orxan" } }),
+        row({
+          id: "r3",
+          player: { id: "p3", name: "Aydan" },
+          status: "approved",
+          note: "At 20:00",
+        }),
+      ]),
+    );
+    expect(screen.getByText("I play in goal")).toBeInTheDocument();
+    expect(screen.getByText("At 20:00")).toBeInTheDocument();
+    expect(container.querySelectorAll(".v1-req-note")).toHaveLength(2);
+  });
   it("shows levels and blocks approvals when the game is full", () => {
     render(screenFor(game({ status: "full", spotsLeft: 0, confirmedCount: 14 })));
     expect(screen.getByText(/14 of 14/)).toBeInTheDocument();

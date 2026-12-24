@@ -39,6 +39,7 @@ export async function requestSpot(
   playerId: string,
   gameId: string,
   now: Date = new Date(),
+  note: string | null = null,
 ): Promise<{ id: string; status: "requested" }> {
   await ensureClientProfile(playerId);
   try {
@@ -51,11 +52,13 @@ export async function requestSpot(
       checkRequest(game, existing ?? null, playerId, now);
       if (existing) {
         // D4: only the player's own cancel reaches here; reopen the same row.
+        // The note goes with the request, so the old one never stands for the new.
         await tx
           .update(participations)
           .set({
             status: "requested",
             cancelledBy: null,
+            note,
             requestedAt: now,
             decidedAt: null,
             updatedAt: now,
@@ -66,7 +69,7 @@ export async function requestSpot(
       const id = newId();
       await tx
         .insert(participations)
-        .values({ id, gameId, playerId, status: "requested", requestedAt: now });
+        .values({ id, gameId, playerId, status: "requested", note, requestedAt: now });
       return { id, status: "requested" as const };
     });
   } catch (err) {
@@ -113,6 +116,7 @@ export async function listRequestsForOrganizer(
       id: participations.id,
       playerId: participations.playerId,
       status: participations.status,
+      note: participations.note,
       cancelledBy: participations.cancelledBy,
       requestedAt: participations.requestedAt,
       decidedAt: participations.decidedAt,
@@ -139,6 +143,7 @@ export async function listRequestsForOrganizer(
     status: r.status,
     cancelledBy: r.cancelledBy,
     level: r.level,
+    note: r.note,
     requestedAt: r.requestedAt.toISOString(),
     decidedAt: r.decidedAt?.toISOString() ?? null,
   }));

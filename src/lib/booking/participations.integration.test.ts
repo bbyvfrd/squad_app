@@ -130,6 +130,20 @@ describe("the core loop", () => {
   });
 });
 
+describe("the note with a request", () => {
+  it("reaches the organizer, and a new request replaces it", async () => {
+    const { org, gameId } = await setup();
+    const player = await createUser("Note P");
+    const noteOf = async () =>
+      (await listRequestsForOrganizer(org, gameId)).find((r) => r.player.id === player)?.note;
+    const { id } = await requestSpot(player, gameId, undefined, "I play in goal");
+    expect(await noteOf()).toBe("I play in goal");
+    await actOnParticipation(player, id, "cancel");
+    await requestSpot(player, gameId);
+    expect(await noteOf()).toBeNull();
+  });
+});
+
 describe("listRequestsForOrganizer", () => {
   it("returns every row with the player's level for the sport, only to the organizer", async () => {
     const { org, gameId } = await setup();

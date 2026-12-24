@@ -91,11 +91,13 @@ test("organizer creates, player requests, organizer approves, player is confirme
     await expect(player).toHaveURL(gameUrl);
     await player.getByRole("button", { name: /request spot/i }).click();
     await player.getByRole("button", { name: /skip for now/i }).click();
+    await player.getByLabel(/^Note for /).fill("I play in goal");
     await player.getByRole("button", { name: /send request/i }).click();
     await expectStatus(player, /pending/i);
 
     // Organizer approves it.
     await organizer.goto(`${gameUrl}/requests`);
+    await expect(organizer.getByText("I play in goal")).toBeVisible();
     await organizer
       .getByRole("button", { name: /approve/i })
       .first()
@@ -335,7 +337,7 @@ test("Home shows a new game and a new name without a reload", async ({ browser, 
 
     await page.goBack();
     await expect(page).toHaveURL(/\/app$/);
-    await expect(page.getByRole("heading", { name: "Hosting" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your next game" })).toBeVisible();
     await expect(page.getByRole("link", { name: title }).first()).toBeVisible();
 
     // A new name, which the network loses twice on the way.
