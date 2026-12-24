@@ -286,7 +286,8 @@ async function findByFilters(player: Page, venueId: string) {
   await show.click();
   const filtered = `${outside}&time=night&level=amateur&spots=1`;
   await expect(player).toHaveURL(filtered);
-  await expect(heading(player, new RegExp(`^${counted} open games?$`))).toBeVisible();
+  const total = `${counted} open ${counted === "1" ? "game" : "games"}`;
+  await expect(player.getByRole("heading", { name: total, exact: true })).toBeVisible();
   const filters = button(player, "Filters, 3 on");
   await expect(filters).toBeFocused();
 

@@ -479,7 +479,8 @@ describe("CreateGameForm's city", () => {
   const typeInPicker = async (text: string) => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: /add a location/i })));
     change(/search venues or type a place/i, text);
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(`Use "${text}"`) }));
+    const use = `Use "${text}" As typed, not a listed venue`;
+    fireEvent.click(screen.getByRole("button", { name: use }));
   };
   describe.each([
     ["the plain field", false, typeText],
