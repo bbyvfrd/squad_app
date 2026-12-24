@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { CreateGameForm } from "@/components/booking/create-game-form";
 import { PageTopbar } from "@/components/booking/page-topbar";
 import { requirePlayer } from "@/lib/auth/guards";
@@ -11,6 +12,7 @@ import { isVenueError } from "@/lib/venues/errors";
 import { getVenue, hasLiveVenues, listCities } from "@/lib/venues/reads";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Create game" };
 
 export default async function NewGamePage({
   searchParams,

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Fragment } from "react";
 import { EmptyBlock } from "@/components/booking/empty-block";
 import { GameCard } from "@/components/booking/game-card";
@@ -15,6 +16,7 @@ import { toSearchParams, type PageParams } from "@/lib/ui/list-url";
 import { listVenues } from "@/lib/venues/reads";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Search" };
 
 // Not drawn (discovery spec, F11): games, venues and sports, never people. The box is in
 // layout.tsx. Show more reads a group again, five longer, instead of following its cursor:

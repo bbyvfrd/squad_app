@@ -68,6 +68,8 @@ Out of scope here: `screens-venues.jsx` / `venues.css` (a later plan), and the a
 - Dates show the year when it is not the current year in Baku ("Wed 2 Jun 2027"), so a mistyped year is visible.
 - With players confirmed and nothing pending, a host reads "No pending requests." on game detail, Home rows, My games cards and Manage requests; "No requests yet" means only the organizer is in.
 - Not drawn: the error screen for the other app pages ("This screen didn't load"), and the error alert inside the account sheet when sign out fails ("You're still signed in").
+- Pushed screens: the back button starts at the same 22px gutter as the content (drawn at 14px, and 16px on the hero band).
+- A game card's title takes up to two lines before it is cut (drawn as one), and stacked avatars overlap by 3px, not 10px, so the initials stay readable.
 
 ## Taken from the older boards (2026-12-24)
 
