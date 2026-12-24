@@ -33,6 +33,9 @@ export async function proxy(request: NextRequest) {
         { status: 401 },
       );
     }
+    // Every page outside the two surfaces is public, so this one doesn't exist: let the
+    // app answer 404 instead of asking for a sign-in that leads nowhere.
+    if (!/^\/(app|venue)(\/|$)/.test(pathname)) return response;
     // Page routes — bounce to sign-in, preserving where the user was headed.
     const signin = new URL("/signin", request.url);
     signin.searchParams.set("next", `${pathname}${search}`);
@@ -56,7 +59,7 @@ export const config = {
   matcher: [
     {
       source:
-        "/((?!$|_next/static|_next/image|favicon.ico|boot|welcome|signup|verify|intent|signin|forgot|api/v1/auth/signup|api/v1/auth/signin|api/v1/auth/signout|api/v1/auth/session|api/health|api/jobs/reminders|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js)$).*)",
+        "/((?!$|_next/static|_next/image|favicon.ico|manifest.webmanifest|boot|welcome|signup|verify|intent|signin|forgot|api/v1/auth/signup|api/v1/auth/signin|api/v1/auth/signout|api/v1/auth/session|api/health|api/jobs/reminders|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js)$).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },
