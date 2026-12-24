@@ -9,6 +9,7 @@ import { readChatQuerySchema, sendMessageSchema } from "@/lib/chat/schemas";
 import { sendMessage } from "@/lib/chat/writes";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30; // the phones are told after a short wait (QUIET_WAIT_MS)
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function GET(req: Request, { params }: Ctx) {

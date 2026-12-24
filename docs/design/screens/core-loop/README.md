@@ -66,4 +66,5 @@ Out of scope here: `screens-venues.jsx` / `venues.css` (a later plan), and the a
 - Long links and words wrap anywhere on every screen and sheet, so a pasted map link never widens the phone.
 - Dates show the year when it is not the current year in Baku ("Wed 2 Jun 2027"), so a mistyped year is visible.
 - With players confirmed and nothing pending, a host reads "No pending requests." on game detail, Home rows, My games cards and Manage requests; "No requests yet" means only the organizer is in.
+- Not drawn: the bell on Home and the Notifications screen. The bell is a round 44px icon button beside the avatar, and its count is in ink, because terracotta is Create game's. The list uses the My games rows. A line's icon takes a status color only where it is that status: green for a confirmed spot, ochre for a request that waits, red for a cancelled game. A seen line loses its card fill, like a past game.
 - Not drawn: the error screen for the other app pages ("This screen didn't load"), and the error alert inside the account sheet when sign out fails ("You're still signed in").

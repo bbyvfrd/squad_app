@@ -4,7 +4,14 @@
 // it lasts through a reload, and a shared link doesn't carry it. Browser only.
 
 // The screens Back may lead to besides an item. A new one is added here.
-const LISTS = ["/app", "/app/games", "/app/venues", "/app/search", "/app/profile"];
+const LISTS = [
+  "/app",
+  "/app/games",
+  "/app/venues",
+  "/app/search",
+  "/app/profile",
+  "/app/notifications",
+];
 const ITEM = /^\/app\/(games|venues)\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const KEY = "squad:return";
 

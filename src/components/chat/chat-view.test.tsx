@@ -277,6 +277,15 @@ describe("reading", () => {
     expect(server.markRead).toHaveBeenLastCalledWith("g1", 4);
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
+  it("marks nothing in a hidden tab until it is looked at", async () => {
+    hidden = true;
+    open(page([message(1)]), {}, 1);
+    await pass(0);
+    expect(server.markRead).not.toHaveBeenCalled();
+    hidden = false;
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(server.markRead).toHaveBeenCalledWith("g1", 1);
+  });
   it("marks nothing in a chat without messages from others", async () => {
     open(page([message(1, { author: { id: ME, name: "Leyla" } })]));
     await pass(0);

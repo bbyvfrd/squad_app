@@ -4,8 +4,9 @@ import type { ChatMessage, ChatPage } from "@/lib/chat/types";
 import { mergeMessages } from "@/lib/chat/view";
 
 // How often an open chat asks for changes. A chat where nothing happens is asked less often,
-// and one in a hidden tab not at all.
-export const PACE = { live: 3_000, quiet: 10_000, quietAfter: 120_000, longest: 30_000 };
+// and one in a hidden tab not at all. Each is well below QUIET_WAIT_MS of the notifications:
+// what is read here in time does not go to the phone.
+export const PACE = { live: 3_000, quiet: 5_000, quietAfter: 120_000, longest: 30_000 };
 const PATIENCE = 15_000; // for one answer
 
 // A message on its way. `error` is why it did not arrive.

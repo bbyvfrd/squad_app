@@ -4,6 +4,7 @@ paths:
   - "src/lib/venues/**/*"
   - "src/lib/profile/**/*"
   - "src/lib/chat/**/*"
+  - "src/lib/notifications/**/*"
   - "src/lib/db/**/*"
   - "src/app/api/v1/**/*"
   - "src/components/booking/**/*"
@@ -24,7 +25,7 @@ paths:
 
 ## Browser writes
 
-- Components write only through a client: `bookingClient` in `src/lib/booking/client.ts`, `venuesClient` in `src/lib/venues/client.ts`, `profileClient` in `src/lib/profile/client.ts` or `chatClient` in `src/lib/chat/client.ts`. A client must never import `lib/db`.
+- Components write only through a client: `bookingClient` in `src/lib/booking/client.ts`, `venuesClient` in `src/lib/venues/client.ts`, `profileClient` in `src/lib/profile/client.ts`, `chatClient` in `src/lib/chat/client.ts` or `notificationsClient` in `src/lib/notifications/client.ts`. A client must never import `lib/db`.
 - `attemptWrite` asks for `router.refresh()` only when the server answered. Refreshing while offline becomes a hard navigation and loses the user's input.
 - The create form refreshes only after a success: it replaces itself with the new game, then refreshes so Back shows current data.
 
@@ -46,6 +47,12 @@ paths:
 - The text of a removed message stays in the table for reports. Never return it to anyone in the chat.
 - What someone the reader blocked wrote is left out: `seenBy` in `reads.ts` for messages and counts, `blockersOf` for notifications. The organizer sees everything in their own game.
 - The three tables have no policy and no grant. Keep them out of the Data API.
+
+## Notifications
+
+- `notify()` in `src/lib/notifications/notify.ts` is the only way to tell someone something. Call it inside the transaction of the change it is about. The [spec](../../docs/engineering/specs/2026-12-24-notifications-design.md) shows how to add a kind.
+- Save no words. `text.ts` makes them from the game as it is now.
+- `/api/jobs/reminders` is public: keep it free of input and of anything it could tell.
 
 ## Schema
 

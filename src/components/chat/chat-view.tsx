@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Banner } from "@/components/booking/banner";
 import { ConfirmSheet } from "@/components/booking/confirm-sheet";
 import { EmptyBlock } from "@/components/booking/empty-block";
@@ -22,6 +22,12 @@ import { useChat, type Outgoing } from "./use-chat";
 
 // This close to the end, a reader is following the chat: new messages stay in view.
 const AT_END = 80;
+
+const isVisible = () => !document.hidden;
+function onVisibility(changed: () => void) {
+  document.addEventListener("visibilitychange", changed);
+  return () => document.removeEventListener("visibilitychange", changed);
+}
 
 export function ChatView({
   game,
@@ -71,12 +77,13 @@ export function ChatView({
 
   const toEnd = () => list.current?.scrollTo({ top: 0 });
 
-  // What is at the end of the list on screen is read.
+  // What is at the end of the list on screen is read. In a hidden tab nothing is on screen.
+  const visible = useSyncExternalStore(onVisibility, isVisible, () => false);
   const lastOfOthers = messages.findLast((m) => m.author.id !== me)?.seq ?? 0;
   const marked = useRef(0);
   const stale = useRef(unread > 0);
   useEffect(() => {
-    if (!atEnd || lastOfOthers <= marked.current) return;
+    if (!visible || !atEnd || lastOfOthers <= marked.current) return;
     const before = marked.current;
     marked.current = lastOfOthers;
     chatClient.markRead(game.id, lastOfOthers).then(
@@ -90,7 +97,7 @@ export function ChatView({
         if (marked.current === lastOfOthers) marked.current = before;
       },
     );
-  }, [atEnd, lastOfOthers, game.id, router]);
+  }, [visible, atEnd, lastOfOthers, game.id, router]);
 
   async function loadAbove() {
     setLoading(true);

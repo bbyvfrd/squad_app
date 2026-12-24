@@ -36,7 +36,7 @@ Someone else's message has a "..." button. It opens the same sheet as a player o
 
 ## 3. Live messages
 
-An open chat asks the server every 3 seconds for what changed after the last number it saw. After 2 quiet minutes it asks every 10 seconds, and in a hidden tab not at all. When nothing changed, that is one small query.
+An open chat asks the server every 3 seconds for what changed after the last number it saw. After 2 quiet minutes it asks every 5 seconds, and in a hidden tab not at all. When nothing changed, that is one small query.
 
 Why not a socket or a stream: Supabase Realtime needs the vendor's client and a session token in the browser, and both are ruled out ([architecture](../architecture.md)). A stream from our own server would hold one function open per reader. Asking again works the same on any host and for a native app. If chats get busy, a stream can replace it behind `src/components/chat/use-chat.ts` with the same numbers.
 
@@ -45,7 +45,7 @@ Why not a socket or a stream: Supabase Realtime needs the vendor's client and a 
 - A message shows at once as "Sending". If it fails it stays, with "Try again" and "Delete".
 - The browser gives each message its id before sending, as an `Idempotency-Key`. A message whose answer got lost is therefore never there twice.
 - Up to 1,000 characters, and up to 10 messages in 30 seconds from one person in one chat.
-- Everyone else in the chat gets one notification per game, which stays one line until they read the chat.
+- Everyone else in the chat gets one notification per game, which stays one line until they read the chat. The phone is told after ten seconds, and only if the message is still unread, so it stays quiet for someone who has the chat open.
 
 ## 5. API
 

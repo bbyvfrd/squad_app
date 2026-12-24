@@ -36,6 +36,7 @@ logout
 mail
 more_horiz
 more_vert
+notifications
 open_in_new
 payments
 person
