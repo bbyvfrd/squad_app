@@ -4,12 +4,15 @@
 import "server-only";
 import { and, count, eq, gt, sql } from "drizzle-orm";
 import type { Tx } from "@/lib/booking/facts";
+import { playersOf } from "@/lib/booking/games";
 import { getDisplayName } from "@/lib/booking/reads";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { gameChatReads, gameChats, gameMessages, games } from "@/lib/db/schema";
+import { markRead as markNotificationRead, notify } from "@/lib/notifications/notify";
 import { chatFor } from "./access";
 import { ChatError } from "./errors";
+import { countUnread } from "./reads";
 import { isClosed } from "./rules";
 import type { ChatMessage } from "./types";
 
@@ -72,6 +75,8 @@ export async function sendMessage(
       .returning();
     // the same key was used in another chat at this very moment
     if (!added) throw new ChatError("INVALID_INPUT");
+    const to = await playersOf(tx, gameId, ["approved"]);
+    await notify(tx, { kind: "chat_message", to, gameId, actorId: authorId, now });
     return { message: toSent(added, name), existing: false };
   });
 }
@@ -130,5 +135,9 @@ export async function markRead(viewerId: string, gameId: string, seq: number): P
       set: { lastSeq: sql`greatest(${gameChatReads.lastSeq}, excluded.last_seq)` },
     })
     .returning({ lastSeq: gameChatReads.lastSeq });
+  // a message that came just now keeps its notification
+  if ((await countUnread(viewerId, gameId)) === 0) {
+    await markNotificationRead(db, { kind: "chat_message", of: viewerId, gameId });
+  }
   return row.lastSeq;
 }

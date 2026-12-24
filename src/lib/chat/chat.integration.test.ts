@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 vi.mock("server-only", () => ({}));
 
 import { createUser, gameInput, hoursFromNow } from "@/lib/booking/booking.fixtures";
@@ -7,7 +7,7 @@ import { createGame } from "@/lib/booking/games";
 import { actOnParticipation, requestSpot } from "@/lib/booking/participations";
 import { client, db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
-import { gameMessages, games } from "@/lib/db/schema";
+import { gameMessages, games, notifications } from "@/lib/db/schema";
 import { countUnread, messageForReport, readChat } from "./reads";
 import { CHAT_PAGE } from "./types";
 import { BURST, markRead, removeMessage, sendMessage } from "./writes";
@@ -241,6 +241,23 @@ it("counts what others wrote and nobody removed as unread, until it is read", as
   await markRead(player, gameId, 1_000_000);
   await say(organizer, "New");
   expect(await countUnread(player, gameId)).toBe(1);
+});
+
+it("tells the others once, until they have read the chat", async () => {
+  const lines = async () =>
+    db
+      .select({ to: notifications.profileId, read: notifications.readAt })
+      .from(notifications)
+      .where(and(eq(notifications.gameId, gameId), eq(notifications.kind, "chat_message")));
+  const one = await say(organizer, "One");
+  const two = await say(organizer, "Two");
+  expect(await lines()).toEqual([{ to: player, read: null }]);
+  await markRead(player, gameId, one.seq);
+  expect(await lines()).toEqual([{ to: player, read: null }]);
+  await markRead(player, gameId, two.seq);
+  expect(await lines()).toEqual([{ to: player, read: expect.any(Date) }]);
+  await say(organizer, "Three");
+  expect(await lines()).toEqual([{ to: player, read: null }]);
 });
 
 describe("a message for a report", () => {
