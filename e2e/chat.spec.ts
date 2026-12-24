@@ -52,8 +52,10 @@ test("the organizer and a confirmed player talk, live", async ({ browser, baseUR
       await entry(organizer).click();
       await expect(organizer.getByRole("heading", { name: "No messages yet" })).toBeVisible();
       await box(organizer).fill("Bring a white shirt");
+      const saved = organizer.waitForResponse("**/messages"); // it shows before it is saved
       await box(organizer).press("Enter");
       await expect(log(organizer)).toContainText("Bring a white shirt");
+      expect((await saved).status()).toBe(201);
       await expect(box(organizer)).toHaveValue("");
 
       // The game says there is something new, until it is read.
