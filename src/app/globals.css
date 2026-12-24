@@ -235,6 +235,10 @@ dialog.sqapp-sheet-host::backdrop {
   background: var(--bg-track);
   color: var(--fg-primary);
 }
+/* the vendored 10px overlap covers half of the initials beneath */
+.sq-avatars .sq-av + .sq-av {
+  margin-left: -3px;
+}
 
 /* 14. Plan 09 bridge: the vendored "Full" spots state is raw --steel-500, under
        4.5:1 on the dark page. Upstream to the SQUAD system later, then delete. */

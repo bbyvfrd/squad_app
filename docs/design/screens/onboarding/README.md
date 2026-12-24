@@ -25,6 +25,7 @@ Read only design source for the three intro slides on `/welcome` (board artboard
 - `weekly` simulates only the sport on screen, not all four up front.
 - The stage is 502px as drawn on an 844px screen, and shrinks on shorter ones. The header moves up with it, or the clothes rail would run through Skip.
 - The eyebrow is `--steel-500`, not the caption ash, which fails AA at 11px. "Log in" keeps the app's darker link colour for the same reason.
+- The copy promises only what the app does: no distances, no "near you", no reminder and no locked roster. Slide 1's chips show a day and time, and slide 3's second chip says Full.
 - Chip icons are 16px (the app's icon scale), not 15px.
 
 ## Upgrading three.js

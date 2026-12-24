@@ -34,7 +34,7 @@ describe("WelcomePage carousel", () => {
 
   it("walks through the three slides, one scene each", async () => {
     render(<WelcomePage />);
-    expect(heading()).toHaveTextContent("Find games near you");
+    expect(heading()).toHaveTextContent("Find games in your city");
     await waitFor(() => expect(stage.mountStage.mock.lastCall?.[1]).toBe("planet"));
 
     next();
@@ -53,11 +53,11 @@ describe("WelcomePage carousel", () => {
 
   it("changes the chip with the scene's phase, and starts over on the next slide", async () => {
     render(<WelcomePage />);
-    expect(shownTag()).toHaveTextContent("Football · 0.8 km");
+    expect(shownTag()).toHaveTextContent("Football · Tue 20:00");
     await waitFor(() => expect(stage.mountStage).toHaveBeenCalled());
 
     act(() => events().onPhase(3));
-    expect(shownTag()).toHaveTextContent("Volleyball · 2.1 km");
+    expect(shownTag()).toHaveTextContent("Volleyball · Sun 18:30");
 
     next();
     expect(shownTag()).toHaveTextContent("9 / 10 spots filled");
@@ -79,6 +79,6 @@ describe("WelcomePage carousel", () => {
     swipe(200, 100);
     expect(heading()).toHaveTextContent("Claim your spot in one tap");
     swipe(100, 200);
-    expect(heading()).toHaveTextContent("Find games near you");
+    expect(heading()).toHaveTextContent("Find games in your city");
   });
 });
