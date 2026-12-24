@@ -153,12 +153,16 @@ Reproduce a job locally with Docker (gitleaks/semgrep/trivy) or the matching
 ## Deploy & rollback
 
 `deploy.yml` runs after CI succeeds on `main`:
-staging (migrate → deploy → Playwright smoke) → **manual approval** (GitHub
-`production` environment) → production (migrate → atomic deploy → health gate).
+staging (migrate → deploy → Playwright smoke). It stops there while production is
+turned off. With production on: → **manual approval** (GitHub `production`
+environment) → production (migrate → atomic deploy → health gate).
 A failed production deploy/health gate auto-calls `rollback.yml` (only after a
 deploy was actually attempted — a rejected approval or pre-deploy failure leaves
 prod untouched and triggers no rollback).
 
+- Production is off until the repo variable `PRODUCTION_DEPLOYS` is `on`. Turn it on with
+  `gh variable set PRODUCTION_DEPLOYS --body on`, off with `gh variable delete PRODUCTION_DEPLOYS`.
+  It applies from the next merge. Check that the production database is up first.
 - Approve a production deploy: GitHub → the run → "Review deployments" → approve.
 - Manual rollback: `gh workflow run rollback.yml -f reason="<why>"` — cancel any
   in-flight Deploy run first (a dispatched rollback can race one and be re-promoted over).
