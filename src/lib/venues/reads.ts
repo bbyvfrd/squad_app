@@ -50,6 +50,13 @@ export async function hasLiveVenues(): Promise<boolean> {
 // A to Z in Azerbaijani order. The index venues_live_name_idx uses the same collation.
 const byName = sql`${venues.name} collate "az-x-icu"`;
 
+// A unit's place in PRICE_UNITS, and the place after them for a venue without a price.
+const unitRanks = sql.join(
+  PRICE_UNITS.map((unit, i) => sql`when ${unit} then ${i}::int`),
+  sql` `,
+);
+const NO_UNIT = PRICE_UNITS.length;
+
 // Each order: what it sorts by, and the place in it that a cursor marks. A row comparison
 // needs every part to go up and none to be null.
 const ORDERS = {
@@ -64,8 +71,7 @@ const ORDERS = {
   // Hourly, then per visit, then without a price. Equal prices go A to Z.
   price: {
     by: [
-      // where the unit is in PRICE_UNITS
-      sql`case ${venues.priceUnit} when 'hour' then 0 when 'visit' then 1 else 2 end`,
+      sql`case ${venues.priceUnit} ${unitRanks} else ${NO_UNIT}::int end`,
       sql`coalesce(${venues.priceAmount}, 0)`,
       byName,
       sql`${venues.id}`,
@@ -74,7 +80,7 @@ const ORDERS = {
       const c = decodePriceCursor(cursor);
       return (
         c && [
-          sql`${c.price ? PRICE_UNITS.indexOf(c.price.unit) : PRICE_UNITS.length}::int`,
+          sql`${c.price ? PRICE_UNITS.indexOf(c.price.unit) : NO_UNIT}::int`,
           sql`${c.price?.amount ?? 0}::int`,
           sql`${c.name}::text collate "az-x-icu"`,
           sql`${c.id}::uuid`,

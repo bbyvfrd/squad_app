@@ -6,7 +6,8 @@ import { eq, sql } from "drizzle-orm";
 import { ensureClientProfile } from "@/lib/auth/bootstrap";
 import { BookingError } from "@/lib/booking/errors";
 import { db } from "@/lib/db/client";
-import { cities, profiles } from "@/lib/db/schema";
+import { profiles } from "@/lib/db/schema";
+import { findCityId } from "@/lib/venues/cities";
 import type { ProfileChange } from "./schemas";
 
 // Changes what is sent: a city left out stays, a null one is cleared. Throws
@@ -17,7 +18,8 @@ export async function updateProfile(
   now: Date = new Date(),
 ): Promise<void> {
   await ensureClientProfile(profileId);
-  const cityId = typeof city === "string" ? await cityIdOf(city) : city;
+  const cityId = typeof city === "string" ? await findCityId(db, city) : city;
+  if (city && cityId === null) throw new BookingError("INVALID_INPUT");
   await db
     .update(profiles)
     .set({
@@ -32,10 +34,4 @@ export async function updateProfile(
       updatedAt: now,
     })
     .where(eq(profiles.id, profileId));
-}
-
-async function cityIdOf(key: string): Promise<number> {
-  const [city] = await db.select({ id: cities.id }).from(cities).where(eq(cities.key, key));
-  if (!city) throw new BookingError("INVALID_INPUT");
-  return city.id;
 }

@@ -7,6 +7,7 @@ import { searchSchema } from "@/lib/search/text";
 import {
   ADDRESS_MAX,
   BUSINESS_MAX,
+  CITY_KEY_MAX,
   DESCRIPTION_MAX,
   MAX_PRICE,
   NAME_MAX,
@@ -36,7 +37,7 @@ export const venueSchema = z.object({
     .array(z.enum(SPORT_KEYS))
     .min(1)
     .transform((chosen) => SPORT_KEYS.filter((k) => chosen.includes(k))),
-  city: requiredText(40), // a city key; the write checks that it exists
+  city: requiredText(CITY_KEY_MAX), // a city key; the write checks that it exists
   address: requiredText(ADDRESS_MAX),
   phone,
   description: text(DESCRIPTION_MAX)
@@ -65,7 +66,7 @@ const maxPrice = z
 export const venueFiltersSchema = z
   .object({
     sport: z.enum(SPORT_KEYS).optional(),
-    city: text(40).optional(),
+    city: text(CITY_KEY_MAX).optional(),
     q: searchSchema,
     unit: z.enum(PRICE_UNITS).optional(), // alone: priced this way, at any price
     maxPrice: maxPrice.optional(),

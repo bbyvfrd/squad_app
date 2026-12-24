@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { personName } from "@/lib/auth/schemas";
 import { noNul } from "@/lib/booking/schemas";
+import { CITY_KEY_MAX } from "@/lib/venues/types";
 
 export const profileChangeSchema = z
   .object({
@@ -10,7 +11,7 @@ export const profileChangeSchema = z
     // A city key; the write checks that it exists. Empty clears the city, left out keeps it.
     city: z
       .string()
-      .max(40)
+      .max(CITY_KEY_MAX)
       .refine(noNul)
       .nullable()
       .transform((v) => v || null)

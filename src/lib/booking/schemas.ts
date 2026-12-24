@@ -2,6 +2,7 @@
 // Request validation at the /api/v1 boundary (spec §5). Pure: the create form reuses it.
 import { z } from "zod";
 import { searchSchema } from "@/lib/search/text";
+import { CITY_KEY_MAX } from "@/lib/venues/types";
 import {
   CAPACITY_MAX,
   CAPACITY_MIN,
@@ -22,8 +23,6 @@ export const noNul = (v: string) => !v.includes("\u0000");
 const instant = z.iso
   .datetime({ offset: true })
   .refine((v) => new Date(v).getUTCFullYear() <= 2099);
-
-const CITY_KEY_MAX = 40;
 
 const optionalText = (max: number) =>
   z

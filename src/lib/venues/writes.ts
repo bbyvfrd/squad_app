@@ -8,7 +8,8 @@ import { AuthError } from "@/lib/auth/errors";
 import type { Tx } from "@/lib/booking/facts";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
-import { cities, sports, venueOwnerProfiles, venues, venueSports } from "@/lib/db/schema";
+import { sports, venueOwnerProfiles, venues, venueSports } from "@/lib/db/schema";
+import { findCityId } from "./cities";
 import { VenueError } from "./errors";
 import type { VenueInput, VenueProfileInput } from "./schemas";
 import { VENUE_CAP } from "./types";
@@ -35,11 +36,11 @@ const ownedLive = (ownerId: string, id: string) =>
 
 // The input as columns. The city key is looked up here: an unknown one is bad input.
 async function columns(tx: Tx, input: VenueInput) {
-  const [city] = await tx.select({ id: cities.id }).from(cities).where(eq(cities.key, input.city));
-  if (!city) throw new VenueError("INVALID_INPUT");
+  const cityId = await findCityId(tx, input.city);
+  if (cityId === null) throw new VenueError("INVALID_INPUT");
   return {
     name: input.name,
-    cityId: city.id,
+    cityId,
     address: input.address,
     phone: input.phone,
     description: input.description,

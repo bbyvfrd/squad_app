@@ -6,6 +6,7 @@ export const NAME_MAX = 80;
 export const ADDRESS_MAX = 160;
 export const DESCRIPTION_MAX = 1000;
 export const BUSINESS_MAX = 80;
+export const CITY_KEY_MAX = 40;
 export const VENUE_CAP = 10; // live listings per owner
 export const PRICE_MAX = 10000; // whole manat; the database checks it too
 
