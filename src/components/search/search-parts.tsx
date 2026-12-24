@@ -11,7 +11,7 @@ export function SearchLink() {
   return (
     <Link href={SEARCH_PATH} className="v1-input se-link">
       <Icon name="search" size={20} className="v1-input-ic" />
-      Search games, venues and sports
+      <span className="truncate">Search games, venues and sports</span>
     </Link>
   );
 }

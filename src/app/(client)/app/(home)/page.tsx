@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Link } from "@/components/ui/link";
 import { EmptyBlock } from "@/components/booking/empty-block";
 import { GameCard } from "@/components/booking/game-card";
@@ -23,6 +24,7 @@ import type { GameSummary } from "@/lib/booking/types";
 import { venuesHref } from "@/lib/venues/filters";
 import { listVenues } from "@/lib/venues/reads";
 
+export const metadata: Metadata = { title: "Home" };
 export const dynamic = "force-dynamic";
 
 const ROWS = 2; // in each of Hosting and Playing
