@@ -511,6 +511,20 @@
 .v1-card.is-past [role="img"] {
   opacity: 0.55;
 }
+/* Play again under a past card: the card keeps room for the button that lies over it */
+.v1-replay {
+  position: relative;
+}
+.v1-replay > .v1-card {
+  padding-bottom: 71px;
+}
+.v1-replay-action {
+  position: absolute;
+  inset: auto 16px 15px;
+}
+.v1-replay-action > a {
+  height: 44px;
+}
 .v1-card-top {
   display: flex;
   align-items: center;

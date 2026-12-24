@@ -22,6 +22,7 @@ import { sportLabel } from "@/lib/ui/mappings";
 import { Banner } from "./banner";
 import { ConfirmSheet, type ConfirmKind } from "./confirm-sheet";
 import { BackToList, ReturnHere } from "./list-return";
+import { PlayAgainLink } from "./play-again";
 import { RequestFlow } from "./request-flow";
 import { useFocusAfterWrite } from "./use-focus-after-write";
 
@@ -202,24 +203,30 @@ export function DetailView({
       break;
     case "orgCancelled":
       action = (
-        <Banner
-          id={statusId}
-          tone="error"
-          icon="event_busy"
-          title="You cancelled this game"
-          msg="Everyone sees it as cancelled."
-        />
+        <>
+          <Banner
+            id={statusId}
+            tone="error"
+            icon="event_busy"
+            title="You cancelled this game"
+            msg="Everyone sees it as cancelled."
+          />
+          <PlayAgainLink game={game} />
+        </>
       );
       break;
     case "orgStarted":
       action = (
-        <Banner
-          id={statusId}
-          tone="neutral"
-          icon="schedule"
-          title="This game has started"
-          msg="Requests and changes are closed."
-        />
+        <>
+          <Banner
+            id={statusId}
+            tone="neutral"
+            icon="schedule"
+            title="This game has started"
+            msg="Requests and changes are closed."
+          />
+          <PlayAgainLink game={game} />
+        </>
       );
       break;
   }
