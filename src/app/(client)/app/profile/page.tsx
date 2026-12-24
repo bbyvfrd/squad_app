@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { AccountSettings } from "@/components/booking/account-settings";
 import { ReturnHere } from "@/components/booking/list-return";
 import { SectionHead } from "@/components/booking/section-head";
@@ -14,6 +15,7 @@ import { sportLabel } from "@/lib/ui/mappings";
 import { listCities } from "@/lib/venues/reads";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Profile" };
 
 // Not drawn. Only its owner sees this screen: it reads the signed-in user and takes no id.
 export default async function ProfilePage() {

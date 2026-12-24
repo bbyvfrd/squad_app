@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { authenticate } from "./helpers/auth";
+import { expectAccessible } from "./helpers/axe";
 
 test("health endpoint reports ok when the database is reachable", async ({ request }) => {
   const res = await request.get("/api/health");
@@ -20,4 +21,41 @@ test("client surface renders Home", async ({ page, baseURL }) => {
 test("a signed-out visitor to /venue is asked to sign in", async ({ page }) => {
   await page.goto("/venue");
   await expect(page).toHaveURL(/\/signin\?next=%2Fvenue$/);
+});
+
+test("a mistyped address says so, signed in or not", async ({ page, baseURL }) => {
+  const title = page.getByRole("heading", { name: "This page is out of bounds" });
+  expect((await page.goto("/gmaes"))?.status()).toBe(404);
+  await expect(title).toBeVisible();
+  await expect(page).toHaveTitle("Page not found · SQUAD");
+  await expectAccessible(page, "not found");
+
+  await authenticate(page, baseURL);
+  await page.goto("/app"); // a new account is a player from here on
+  expect((await page.goto("/app/gmaes"))?.status()).toBe(404);
+  await expect(title).toBeVisible();
+  await page.getByRole("link", { name: "Go to home" }).click();
+  await expect(page).toHaveURL(/\/app$/);
+});
+
+test("a signed-out phone can read what it needs for the home screen", async ({ request }) => {
+  const res = await request.get("/manifest.webmanifest", { maxRedirects: 0 });
+  expect(res.status()).toBe(200);
+  const { icons } = (await res.json()) as { icons: { src: string }[] };
+  for (const src of [...icons.map((i) => i.src), "/apple-icon.png", "/favicon.ico"]) {
+    const icon = await request.get(src, { maxRedirects: 0 });
+    expect(icon.status(), src).toBe(200);
+    expect(icon.headers()["content-type"], src).toMatch(/^image\//);
+  }
+});
+
+test("Create game keeps its two time boxes inside the page gutter", async ({ page, baseURL }) => {
+  await authenticate(page, baseURL);
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/app/games/new");
+    const end = page.locator(".v1-input", { has: page.getByLabel(/^End time/) });
+    const box = (await end.boundingBox())!;
+    expect(box.x + box.width, `${width}px`).toBeLessThanOrEqual(width - 22);
+  }
 });

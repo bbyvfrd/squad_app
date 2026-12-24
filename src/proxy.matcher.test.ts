@@ -31,6 +31,8 @@ describe("proxy matcher", () => {
     "/api/health",
     "/api/v1/invites/0198f1b2",
     "/logo.svg", // static asset
+    "/manifest.webmanifest", // read without cookies when the app is installed
+    "/apple-icon.png",
   ])("does NOT guard the public path %s", (path) => {
     expect(matches(path)).toBe(false);
   });
