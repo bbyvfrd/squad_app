@@ -94,7 +94,9 @@ CREATE TABLE profiles (
   id            uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   full_name     text NOT NULL,
   display_name  text,                         -- optional public handle; falls back to full_name
-  avatar_url    text,
+  avatar_url    text,                         -- unused
+  avatar        text,                         -- the SQUAD avatar they picked; null = one is given
+  photo_id      uuid,                         -- names their photo's files in storage; null = none
   city_id       smallint REFERENCES cities(id) ON DELETE SET NULL,
   account_type  account_type,                 -- 'player' | 'venue'; null until chosen (see below)
   created_at    timestamptz NOT NULL DEFAULT now(),
@@ -447,7 +449,9 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `DELETE /messages/:id`                               | Remove a message                                         | author, organizer  | shipped                                       |
 | `GET /me/games` · `GET /me/participations`           | Dashboards                                               | self               | `/me/games` shipped; `/me/participations` not |
 | `GET /me/profile`                                    | Own name, email, city, sports, levels and stats          | self, not a venue  | shipped                                       |
-| `PATCH /me/profile`                                  | Change own name, city or sports; what is left out stays  | self, not a venue  | shipped                                       |
+| `PATCH /me/profile`                                  | Change own name, city, sports or avatar; what is left out stays | self, not a venue  | shipped                                       |
+| `PUT` · `DELETE /me/photo`                           | Replace or remove one's photo. The body is the photo     | self, not a venue  | shipped                                       |
+| `GET /players/:id/photo`                             | A player's photo as WebP, `size=small` or `large`        | any auth           | shipped                                       |
 | `GET /me/starting-city`                              | City a typed place starts with, see below                | self               | shipped                                       |
 | `PUT /me/sport-skills/:sport`                        | Save own level for a sport                               | self               | shipped                                       |
 | `GET /venues`                                        | Browse, filter, search and sort live venues              | any auth           | shipped; filters below                        |
@@ -513,7 +517,7 @@ Outside-in; infra layers reuse the foundation plan, data layers come from this d
 - Revocable invite links. The [invite link](specs/2026-12-24-invite-link-and-sports-design.md) uses the game id; `games.share_token` is reserved and unused.
 - Cross-surface account behavior: since 2026-12-23 an account is either a player or a venue, never both. Linking the two is left for later.
 - Capacity counter optimization (maintained count vs. live `count(*)`) — only if profiling demands it.
-- Rate limiting in general (guesses at a password or code, the emails sent and reports are limited, see `src/lib/auth/limits.ts`), avatar storage, real venue→game booking, payments, ratings, teams — deferred-with-seams per the foundation plan.
+- Rate limiting in general (guesses at a password or code, the emails sent and reports are limited, see `src/lib/auth/limits.ts`), real venue→game booking, payments, ratings, teams — deferred-with-seams per the foundation plan.
 
 ## 9. Supabase implementation notes (from skill review)
 

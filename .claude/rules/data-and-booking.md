@@ -41,7 +41,10 @@ paths:
 ## Profile
 
 - Profile logic is in `src/lib/profile/`: the page calls its reads, the browser writes through `profileClient`. A level is saved through `bookingClient`.
-- A profile, its city and its stats are shown only to their owner.
+- A profile, its city and its stats are shown only to their owner. Everyone else gets a `Person`: id, name and picture.
+- Build a `Person` with `personColumns` and `toPerson` from `src/lib/booking/reads.ts`, never by hand. `picture` is the address of their photo or their avatar.
+- The photo is written only by `src/lib/profile/photos.ts`, and picking an avatar deletes it. The bucket is private, and `/api/v1/players/:id/photo` serves it to signed-in people.
+- The app doesn't know anyone's gender and must not guess it. Without a choice, `avatarOf` gives one of the avatars that are neither.
 
 ## Game chat
 

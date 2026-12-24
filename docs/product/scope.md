@@ -47,7 +47,7 @@ Identity is implemented as **split profiles** (`profiles` + optional `client_pro
 
 | Object              | Key fields                                                                                                                                                                                                                                                       |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **User (identity)** | account = `profiles` (id, `full_name`, optional `display_name`, optional `city_id`, `account_type`: player or venue, empty until chosen); client surface = `client_profiles` (marker — any client can organize and play); venue surface = `venue_owner_profiles` (business_name, contact_phone); a person's own phone in `auth.users` only |
+| **User (identity)** | account = `profiles` (id, `full_name`, optional `display_name`, optional `city_id`, a photo or an avatar, `account_type`: player or venue, empty until chosen); client surface = `client_profiles` (marker — any client can organize and play); venue surface = `venue_owner_profiles` (business_name, contact_phone); a person's own phone in `auth.users` only |
 | **Skill**           | `client_sport_skills` — per-user per-sport `skill_level` (5-tier: beginner/intermediate/amateur/advanced/professional); advisory — never gates joining, drives organizer indicator only                                                                          |
 | **Sports to see first** | `client_sports`: the sports a player picked at sign-up or on Profile; private, only orders their own screens |
 | **City**            | `cities` lookup (key, name); used on `profiles.city_id` (where Create game starts), `games.city_id` and `venues.city_id` (what the city filters use)                                                                                                                                                    |
@@ -65,7 +65,7 @@ Identity is implemented as **split profiles** (`profiles` + optional `client_pro
 
 ## In scope
 
-Client app (player + organizer), venue owner app (listings only), organizer-first game creation, editing + request management, a waitlist for full games, player browse/detail/request, approval-based participation, basic cancellation status, a group chat for each game, the fixed eight sports, Azerbaijan-wide scope, English UI, read-only venue context.
+Client app (player + organizer), venue owner app (listings only), organizer-first game creation, editing + request management, a waitlist for full games, player browse/detail/request, approval-based participation, basic cancellation status, a group chat for each game, a photo or an avatar for each player, the fixed eight sports, Azerbaijan-wide scope, English UI, read-only venue context.
 
 ## Out of scope (v1)
 

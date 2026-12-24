@@ -41,7 +41,7 @@ Vendor-specific features (e.g., Supabase RLS, Vercel edge middleware) may be use
 | Compute / hosting          | Vercel                                           | `Dockerfile` + plain Next.js (no Vercel-only APIs in app code)                                      | Cloud Run, Fly, ECS, K8s           |
 | Database                   | Supabase Postgres                                | Connection string + **Drizzle ORM** + SQL migrations                                                | RDS, Cloud SQL, self-hosted PG     |
 | Auth                       | Supabase Auth                                    | `AuthProvider` interface + one adapter                                                              | Auth0, Cognito, Clerk, self-hosted |
-| File storage               | Supabase Storage                                 | `FileStorage` interface (S3-shaped) in `src/lib/storage/` + one adapter. Used by venue photos   | S3, R2, GCS                        |
+| File storage               | Supabase Storage                                 | `FileStorage` interface (S3-shaped) in `src/lib/storage/` + one adapter. Used by venue and profile photos   | S3, R2, GCS                        |
 | Secrets / config           | Vercel + Supabase + GitHub env                   | Typed `config` module — single read point                                                           | Doppler, Vault, cloud SM           |
 | CI                         | GitHub Actions                                   | Portable stages; vendor only in the deploy job                                                      | Same pipeline, new deploy target   |
 | Provisioning               | Terraform (Vercel + Supabase + GitHub providers) | Modular TF + per-env vars                                                                           | Add AWS/GCP modules                |
@@ -65,7 +65,7 @@ src/
     account/          # changing one's email or password, deleting the account
     safety/           # reporting and blocking other players
     search/           # text search shared by games and venues
-    storage/          # FileStorage interface + Supabase adapter (venue photos)
+    storage/          # FileStorage interface + Supabase adapter (venue and profile photos)
 migrations/           # SQL migrations = source of truth for schema
 infra/terraform/
   modules/

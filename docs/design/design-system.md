@@ -31,7 +31,7 @@ All in `colors_and_type.css`, all role-token based (they theme for free):
 | In-app status badge | `.sq-badge .is-open/.is-filling/.is-waiting/.is-cancelled/.is-full/.is-host/.is-terra` |
 | Card surface (tappable) | `.sq-card` (+ `.is-interactive`) |
 | Capacity / roster bar | `.sq-spots .is-open/.is-filling/.is-full` |
-| Avatar stack | `.sq-avatars` / `.sq-av` |
+| Avatar stack | `.sq-avatars` / `.sq-av`. A person is always shown with `Avatar` (`src/components/ui/avatar.tsx`): their photo, or one of the [SQUAD avatars](../engineering/specs/2026-12-24-profile-photos-and-avatars-design.md#the-avatars), never initials |
 | Skill tag (5 tiers) | `.sq-skill .lv-1…lv-5` |
 | Filter pill / sport tile | `.sq-chip` / `.sq-sportchip` + `.sq-sport-*` |
 | Alert / status / dot | `.sq-alert.is-*` / `.sq-status(-soft).is-*` / `.sq-dot.is-*` |

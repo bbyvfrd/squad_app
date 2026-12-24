@@ -46,7 +46,7 @@ Decided by the founder on 2026-12-23. Built by 2026-12-24, not released yet. The
 - Filters stay while someone opens a game or venue and goes back. Tapping the tab clears them.
 - When an organizer types a place, they can add a city. It is optional.
 - A search bar on Home finds upcoming games, venues and sports. It never finds people.
-- Profile is the last tab and only its owner sees it. It shows name, city, levels, games played, games hosted and the most played sport. Name, city and levels can be changed there.
+- Profile is the last tab and only its owner sees it. It shows name, city, levels, games played, games hosted and the most played sport. Name, city and levels can be changed there. The [picture](#chosen-on-2026-12-24-profile-photos-and-avatars), added on 2026-12-24, is the one part others see besides the name.
 - "Played" means a confirmed spot in a game that started and wasn't cancelled. It includes hosted games. The app doesn't record who turned up.
 - Every tap reacts at once and every page has a placeholder. Pages don't slide.
 - The invite link is the next feature after this one. Built 2026-12-24, see the open question below.
@@ -72,6 +72,16 @@ On 2026-12-24 the founder asked for every feature an app like this needs. Chat h
 - Any message from someone else can be reported, and SQUAD gets a copy of its text. Blocking someone hides what they write from the one who blocked, except from an organizer in their own game, who has to be able to remove it.
 - It closes 24 hours after the game ends, or starts if it has no end time, and can be read after that. A cancelled game keeps its chat until then.
 - New messages arrive within about three seconds while the chat is open. There are no "seen" marks and no "typing" signs.
+
+## Chosen on 2026-12-24: profile photos and avatars
+
+On 2026-12-24 the founder asked for profile photos, and for our own avatars in the SQUAD style, for men and women, when there is no photo. The details below are our choices, and the founder can change any of them. More is in the [spec](../engineering/specs/2026-12-24-profile-photos-and-avatars-design.md).
+
+- A player can have one photo. They fit it into the circle themselves, and can change or remove it at any time.
+- There are twenty avatars: eight men, eight women and four that are neither. Anyone can pick any of them.
+- The app never guesses whether someone is a man or a woman. Until they choose, they get one of the four that are neither. The "How will you use SQUAD?" screen asks, and it can be skipped.
+- Everyone signed in sees a player's picture next to their name. The public invite page shows none.
+- Nobody checks a photo before others see it. It can be reported like a player.
 
 ## Locked: implementation
 
