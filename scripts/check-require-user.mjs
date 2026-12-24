@@ -14,6 +14,7 @@ const METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIO
 
 export const PUBLIC_API_ROUTES = [
   "/api/health",
+  "/api/jobs/reminders", // takes no input and tells nothing
   "/api/v1/auth/signup",
   "/api/v1/auth/signin",
   "/api/v1/auth/signout",

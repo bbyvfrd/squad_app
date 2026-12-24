@@ -37,6 +37,7 @@ export const ICON_NAMES = [
   "mail",
   "map",
   "my_location",
+  "notifications",
   "open_in_new",
   "payments",
   "person",
