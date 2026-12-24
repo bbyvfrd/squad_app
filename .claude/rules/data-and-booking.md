@@ -4,8 +4,8 @@ paths:
   - "src/lib/venues/**/*"
   - "src/lib/profile/**/*"
   - "src/lib/chat/**/*"
-  - "src/lib/safety/**/*"
   - "src/lib/notifications/**/*"
+  - "src/lib/safety/**/*"
   - "src/lib/db/**/*"
   - "src/app/api/v1/**/*"
   - "src/components/booking/**/*"
@@ -56,17 +56,17 @@ paths:
 - What someone the reader blocked wrote is left out: `seenBy` in `reads.ts` for messages and counts, `blockersOf` for notifications. The organizer sees everything in their own game.
 - The three tables have no policy and no grant. Keep them out of the Data API.
 
-## Blocking and reports
-
-- Logic is in `src/lib/safety/`; the browser writes through `safetyClient`. `PersonSheet` is the one way to report or block someone.
-- A block works both ways: a list of games, or a way to join one, must leave out people blocked either way, with `notBlockedFrom` or `isBlockedBetween` from `src/lib/safety/blocked.ts`. The refusal is `NOT_FOUND`, never that there is a block.
-- Someone who already has a place in a game still sees it.
-
 ## Notifications
 
 - `notify()` in `src/lib/notifications/notify.ts` is the only way to tell someone something. Call it inside the transaction of the change it is about. The [spec](../../docs/engineering/specs/2026-12-24-notifications-design.md) shows how to add a kind.
 - Save no words. `text.ts` makes them from the game as it is now.
 - `/api/jobs/reminders` is public: keep it free of input and of anything it could tell.
+
+## Blocking and reports
+
+- Logic is in `src/lib/safety/`; the browser writes through `safetyClient`. `PersonSheet` is the one way to report or block someone.
+- A block works both ways: a list of games, or a way to join one, must leave out people blocked either way, with `notBlockedFrom` or `isBlockedBetween` from `src/lib/safety/blocked.ts`. The refusal is `NOT_FOUND`, never that there is a block.
+- Someone who already has a place in a game still sees it. A game chat is the exception: there a block only hides from the one who blocked, see above.
 
 ## Schema
 

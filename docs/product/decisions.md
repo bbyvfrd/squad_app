@@ -71,7 +71,7 @@ On 2026-12-24 the founder asked for every feature an app like this needs. Chat h
 - Authors can remove their own messages. The organizer can remove any message in their game. Everyone sees that a message was removed.
 - Any message from someone else can be reported, and SQUAD gets a copy of its text. Blocking someone hides what they write from the one who blocked, except from an organizer in their own game, who has to be able to remove it.
 - It closes 24 hours after the game ends, or starts if it has no end time, and can be read after that. A cancelled game keeps its chat until then.
-- New messages arrive within about three seconds while the chat is open. There are no "seen" marks and no "typing" signs.
+- New messages arrive within a few seconds while the chat is open. There are no "seen" marks and no "typing" signs.
 
 ## Chosen on 2026-12-24: profile photos and avatars
 
