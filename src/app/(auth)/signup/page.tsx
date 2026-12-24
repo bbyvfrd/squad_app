@@ -15,6 +15,7 @@ import {
   type FormError,
 } from "@/components/auth/form-error";
 import { PasswordField } from "@/components/auth/password-field";
+import { useHydrated } from "@/components/ui/theme-toggle";
 import { authClient } from "@/lib/auth/client";
 import { intentPath, withNext } from "@/lib/auth/routing";
 import { PASSWORD_MIN } from "@/lib/auth/schemas";
@@ -83,6 +84,7 @@ export default function SignUpPage() {
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<FormError | null>(null);
+  const ready = useHydrated(); // sent any earlier, the form would only reload the page
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -160,7 +162,7 @@ export default function SignUpPage() {
 
         <FormErrorAlert error={error} />
         <div style={{ marginBottom: 16 }}>
-          <AuButton type="submit" busy={submitting} trailingArrow={!submitting}>
+          <AuButton type="submit" disabled={!ready} busy={submitting} trailingArrow={!submitting}>
             {success ? (
               <span className="au-success-in">
                 <Icon name="check" size={20} /> Account created

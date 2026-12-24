@@ -16,6 +16,7 @@ import {
 import { PasswordField } from "@/components/auth/password-field";
 import { RememberToggle } from "@/components/auth/remember-toggle";
 import { useLeave } from "@/components/auth/use-leave";
+import { useHydrated } from "@/components/ui/theme-toggle";
 import { authClient } from "@/lib/auth/client";
 import { afterSignIn, withNext } from "@/lib/auth/routing";
 import { readNext, useNext } from "@/lib/auth/use-next";
@@ -69,6 +70,7 @@ export default function SignInPage() {
   const [remember, setRemember] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<FormError | null>(null);
+  const ready = useHydrated(); // sent any earlier, the form would only reload the page
   const [leaving, leave] = useLeave();
   const busy = submitting || leaving;
 
@@ -144,7 +146,7 @@ export default function SignInPage() {
 
         <FormErrorAlert error={error} />
         <div style={{ marginBottom: 16 }}>
-          <AuButton type="submit" busy={busy} trailingArrow={!busy}>
+          <AuButton type="submit" disabled={!ready} busy={busy} trailingArrow={!busy}>
             {busy ? "Logging in" : "Log in"}
           </AuButton>
         </div>

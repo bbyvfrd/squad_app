@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { Icon } from "@/components/ui/icon";
 import type { IconName } from "@/lib/ui/icon-names";
 import { cn } from "@/lib/ui/cn";
@@ -35,6 +35,17 @@ export function AuField({
   trailing,
 }: AuFieldProps) {
   const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+
+  // These screens come as ready HTML, so a browser can fill in a saved password, or someone can
+  // type, before React runs. React keeps that on screen but doesn't know of it, and the next
+  // render would wipe it. So take it over once.
+  useEffect(() => {
+    const early = input.current?.value;
+    if (early && early !== value) onChange(early);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only what was there at the start
+  }, []);
+
   return (
     <div className="au-field-light">
       <label className="au-field-label" htmlFor={id}>
@@ -47,6 +58,7 @@ export function AuField({
           </span>
         )}
         <input
+          ref={input}
           id={id}
           type={type}
           value={value}
