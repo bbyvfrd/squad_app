@@ -30,7 +30,6 @@
 }
 /* flex and grid text columns may shrink below their longest word */
 .v1-host > div,
-.v1-opt-title,
 .v1-titleblock > *,
 .v1-summary,
 .v1-summary-line > * {
@@ -47,7 +46,12 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 14px 12px;
+  padding: 6px 0 12px;
+}
+/* the back button starts at the screen's 22px gutter, padded or flush */
+.v1-scroll.is-flush > .v1-topbar {
+  padding-left: 22px;
+  padding-right: 22px;
 }
 .v1-topbar-title {
   flex: 1;
@@ -63,7 +67,7 @@
   text-overflow: ellipsis;
 }
 .v1-topbar-sub {
-  margin: -8px 22px 14px;
+  margin: -4px 2px 14px;
   font-family: var(--font-body);
   font-size: 13px;
   color: var(--fg-body);
@@ -320,6 +324,7 @@
   font-variant-numeric: tabular-nums;
 }
 .v1-sec-link {
+  position: relative;
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -334,6 +339,13 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--fg-primary);
+}
+
+/* the text is 17px tall: its touch area reaches 45px without moving the heading */
+.v1-sec-link::after {
+  content: "";
+  position: absolute;
+  inset: -14px -8px;
 }
 
 /* ===== GAME CARD (Games list, Home open games, My games) =========== */
@@ -375,10 +387,12 @@
   font-size: 16px;
   letter-spacing: -0.01em;
   color: var(--fg-primary);
-  line-height: 1.1;
-  white-space: nowrap;
+  line-height: 1.2;
+  /* two lines, then an ellipsis: one line cuts most real titles */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 .v1-card-when {
   margin-top: 3px;
@@ -396,7 +410,7 @@
 }
 .v1-meta {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start; /* the pin stays by the first line of a long place */
   gap: 5px;
   min-width: 0;
   font-family: var(--font-body);
@@ -408,6 +422,8 @@
   color: var(--fg-body);
 }
 .v1-meta .v1-meta-ic {
+  flex: 0 0 auto;
+  margin-top: 2px;
   color: var(--fg-caption);
 }
 .v1-card-foot {
@@ -531,7 +547,7 @@
    tints are the Plan 09 bridge in globals.css. */
 .v1-hero {
   position: relative;
-  padding: 14px 16px 20px;
+  padding: 14px 22px 20px; /* the design's 16px leaves the back button off the gutter */
   min-height: 216px;
   display: flex;
   flex-direction: column;
@@ -549,7 +565,6 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 6px;
 }
 .v1-hero-glyph {
   width: 76px;
@@ -1091,6 +1106,15 @@ button.v1-opt:disabled {
   font-size: 15px;
   color: var(--fg-primary);
 }
+/* or a narrow phone breaks "Theme" and "Light" in two */
+.v1-opt {
+  overflow-wrap: break-word;
+}
+@media (max-width: 359px) {
+  .v1-opt [role="radio"] {
+    padding: 0 8px;
+  }
+}
 /* the theme choice is 31px tall: its touch area reaches 45px without a taller row */
 .v1-opt [role="radio"] {
   position: relative;
@@ -1366,8 +1390,24 @@ button.v1-opt:disabled {
 }
 .v1-two {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax: a native time input's own width must not push its column past the gutter */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+.v1-two .v1-input {
+  padding: 0 12px;
+}
+@media (max-width: 359px) {
+  /* no room for the clock beside a time */
+  .v1-two .v1-input-ic {
+    display: none;
+  }
+  /* or "End time · Optional" wraps and its box drops below the start's */
+  .v1-two .v1-label {
+    gap: 4px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
 }
 .v1-sportgrid {
   display: grid;
@@ -1402,6 +1442,14 @@ button.v1-opt:disabled {
   font-weight: 700;
   font-size: 10.5px;
   color: var(--fg-body);
+}
+@media (max-width: 359px) {
+  .v1-sportgrid {
+    gap: 6px;
+  }
+  .v1-sporttile-nm {
+    font-size: 10px;
+  }
 }
 .v1-sporttile.is-sel {
   background: var(--bg-elevated);
@@ -1456,38 +1504,6 @@ button.v1-opt:disabled {
 }
 .v1-alert {
   margin: 0 0 18px;
-}
-
-/* ===== MY GAMES ==================================================== */
-.v1-subtabs {
-  display: flex;
-  gap: 22px;
-  margin: 0 2px 16px;
-  border-bottom: 1px solid var(--rule-hairline);
-}
-.v1-subtab {
-  padding: 4px 2px 11px;
-  border: none;
-  background: none;
-  cursor: pointer;
-  font-family: var(--font-sans);
-  font-weight: 700;
-  font-size: 13.5px;
-  color: var(--fg-caption);
-  position: relative;
-}
-.v1-subtab.is-active {
-  color: var(--fg-primary);
-}
-.v1-subtab.is-active::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  background: var(--fg-primary);
-  border-radius: 2px;
 }
 
 /* ===== EMPTY STATE ================================================= */
@@ -1580,12 +1596,12 @@ button.v1-opt:disabled {
 .v1-subtabs {
   display: flex;
   gap: 22px;
-  margin: 14px 2px 16px;
+  margin: 6px 2px 16px;
   border-bottom: 1px solid var(--rule-hairline);
 }
 .v1-subtab {
   position: relative;
-  padding: 4px 2px 11px;
+  padding: 12px 2px;
   font-family: var(--font-sans);
   font-weight: 700;
   font-size: 13.5px;

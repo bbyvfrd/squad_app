@@ -4,7 +4,9 @@ import { Providers } from "@/components/providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SQUAD",
+  title: { default: "SQUAD", template: "%s · SQUAD" },
+  applicationName: "SQUAD",
+  appleWebApp: { title: "SQUAD" }, // the name under the icon on an iPhone
   description: "Find games. Run them. Get noticed.",
 };
 
