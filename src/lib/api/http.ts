@@ -2,15 +2,12 @@
 // Shared plumbing for /api/v1 resource handlers (spec §5, §6).
 import { NextResponse } from "next/server";
 import { isAuthError } from "@/lib/auth/errors";
+import { messageFor } from "@/lib/auth/http";
 import { BOOKING_ERRORS, BookingError, isBookingError } from "@/lib/booking/errors";
 import { idSchema } from "@/lib/booking/schemas";
+import { isSafetyError, SAFETY_ERRORS } from "@/lib/safety/errors";
 import { isVenueError, VENUE_ERRORS } from "@/lib/venues/errors";
 
-const AUTH_MESSAGES: Record<string, string> = {
-  UNAUTHORIZED: "Sign in to continue.",
-  CSRF: "Request blocked.",
-  WRONG_ACCOUNT_TYPE: "This account can't do that.",
-};
 const UNEXPECTED = "Something went wrong. Try again.";
 
 export function toApiErrorResponse(err: unknown, req?: Request): NextResponse {
@@ -25,10 +22,14 @@ export function toApiErrorResponse(err: unknown, req?: Request): NextResponse {
     code = err.code;
     status = err.status;
     message = VENUE_ERRORS[err.code].message;
+  } else if (isSafetyError(err)) {
+    code = err.code;
+    status = err.status;
+    message = SAFETY_ERRORS[err.code].message;
   } else if (isAuthError(err)) {
     code = err.code;
     status = err.status;
-    message = AUTH_MESSAGES[err.code] ?? UNEXPECTED;
+    message = messageFor(err.code);
   }
   // Logging policy: the code and request id only, never the error, request or body.
   console.warn(

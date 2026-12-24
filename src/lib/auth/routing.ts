@@ -27,7 +27,10 @@ export function afterSignIn(type: AccountType | null, next: string | null): stri
 export const afterIntent = (next: string | null): string => pageOn("/app", next) ?? "/app";
 
 // The sign-up steps carry a player's page along to the end.
-export function withNext(path: "/signup" | "/signin" | "/intent", next: string | null): string {
+export function withNext(
+  path: "/signup" | "/signin" | "/intent" | "/forgot",
+  next: string | null,
+): string {
   const page = pageOn("/app", next);
   return page ? `${path}?next=${encodeURIComponent(page)}` : path;
 }

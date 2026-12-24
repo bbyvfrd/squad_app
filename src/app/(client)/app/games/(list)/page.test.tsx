@@ -95,7 +95,7 @@ describe("the filters of Games", () => {
     await show({ ...params, time: "evening,night", level: "amateur", spots: "1" });
     const q = { ...params, time: ["evening", "night"], level: ["amateur"], spots: true };
     expect(asked()).toEqual([q]);
-    expect(counts.mock.calls.map(([asked]) => asked)).toEqual([q]);
+    expect(counts.mock.calls.map(([, asked]) => asked)).toEqual([q]);
     expect(chosen("Filter by sport")).toEqual([expect.stringContaining("Padel")]);
     expect(chosen("Filter by day")).toEqual(["Saturday, 26 December"]);
     expect(screen.getByRole("button", { name: "City: Ganja" })).toBeInTheDocument();

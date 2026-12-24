@@ -12,7 +12,7 @@ export default function ProfileError({ retry }: { retry: () => void }) {
       </div>
       <GamesLoadError title="Your profile didn't load" retry={retry} />
       <div className="v1-rows mt-s5">
-        <AccountSettings />
+        <AccountSettings side="/app" />
       </div>
     </div>
   );

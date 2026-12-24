@@ -47,7 +47,7 @@ async function setUp() {
       )
     ).id;
   const list = async (q: GameFilters) => (await listOpenGames(org, q, now)).items.map((g) => g.id);
-  const counts = (q: GameFilters) => countOpenGames(q, now);
+  const counts = (q: GameFilters) => countOpenGames(org, q, now);
   return { org, day, now, game, list, counts };
 }
 
@@ -325,7 +325,7 @@ describe("open games with spots left", () => {
     expect(next.items.map((g) => g.id)).toEqual(at.slice(4));
     expect(next.nextCursor).toBeNull();
     expect((await counts(q)).total).toBe(5);
-    expect((await countOpenGames(q, later)).total).toBe(2);
+    expect((await countOpenGames(org, q, later)).total).toBe(2);
   });
 });
 

@@ -47,6 +47,15 @@ export const accountType = pgEnum("account_type", ["player", "venue"]);
 
 export const priceUnit = pgEnum("price_unit", ["hour", "visit"]);
 
+// Why someone reports a person. The labels are in lib/safety/types.ts.
+export const reportReason = pgEnum("report_reason", [
+  "harassment",
+  "unsafe",
+  "fake",
+  "spam",
+  "other",
+]);
+
 // ── Identity: shared account + split surface profiles ─────────────────────────
 // profiles.id === auth.users.id. Row is created by the handle_new_user trigger
 // (Task 3), so there is NO INSERT policy here.
@@ -61,6 +70,9 @@ export const profiles = pgTable(
     cityId: smallint("city_id").references(() => cities.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    // A deleted account keeps its row, without a name, so that other people's games keep
+    // their organizer and players (lib/account/delete.ts). Hidden from the Data API.
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (t) => [
     foreignKey({
@@ -68,8 +80,8 @@ export const profiles = pgTable(
       foreignColumns: [authUsers.id],
       name: "profiles_id_auth_users_fk",
     }).onDelete("cascade"),
-    // Every signed-in user may read every row, but not city_id: migration 0010 grants the
-    // other columns by name. A new column stays hidden until a migration grants it.
+    // Every signed-in user may read every row, but not city_id or deleted_at: migration 0010
+    // grants the other columns by name. A new column stays hidden until a migration grants it.
     pgPolicy("profiles_select", { for: "select", to: authenticatedRole, using: sql`true` }),
     pgPolicy("profiles_update", {
       for: "update",
@@ -394,3 +406,73 @@ export const venueSports = pgTable(
     }),
   ],
 );
+
+// ── Safety ────────────────────────────────────────────────────────────────────
+// Who blocked whom. It works in both directions (lib/safety/blocked.ts), but only the one
+// who blocked can see or undo it.
+export const blocks = pgTable(
+  "blocks",
+  {
+    blockerId: uuid("blocker_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    blockedId: uuid("blocked_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.blockerId, t.blockedId] }),
+    check("chk_blocks_not_self", sql`blocker_id <> blocked_id`),
+    index("blocks_blocked_idx").on(t.blockedId),
+    pgPolicy("blocks_select", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`(select auth.uid()) = blocker_id`,
+    }),
+  ],
+).enableRLS();
+
+// Reports about a person, for SQUAD to read in the database. No policy: no app user can
+// read any, not even their own.
+export const reports = pgTable(
+  "reports",
+  {
+    id: uuid("id").primaryKey().notNull(), // app-supplied UUIDv7 (newId)
+    reporterId: uuid("reporter_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    reportedId: uuid("reported_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    // where it happened, if it was in a game
+    gameId: uuid("game_id").references(() => games.id, { onDelete: "set null" }),
+    // a reported message, and its text as it was: the message itself can be removed
+    messageId: uuid("message_id"),
+    messageText: text("message_text"),
+    reason: reportReason("reason").notNull(),
+    details: text("details"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    check("chk_reports_not_self", sql`reporter_id <> reported_id`),
+    check("chk_reports_message", sql`(message_id is null) = (message_text is null)`),
+    index("reports_reported_idx").on(t.reportedId, t.createdAt),
+    index("reports_reporter_idx").on(t.reporterId),
+    index("reports_game_idx")
+      .on(t.gameId)
+      .where(sql`game_id is not null`),
+  ],
+).enableRLS();
+
+// How often something was tried (lib/auth/limits.ts). The key is a hash, never an email.
+// Server only: no policy.
+export const attemptLimits = pgTable(
+  "attempt_limits",
+  {
+    key: text("key").primaryKey().notNull(),
+    tries: integer("tries").notNull(),
+    resetsAt: timestamp("resets_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("attempt_limits_resets_idx").on(t.resetsAt)],
+).enableRLS();

@@ -4,12 +4,14 @@ import { createUser } from "@/lib/booking/booking.fixtures";
 import { client, db } from "./client";
 import { newId } from "./id";
 import {
+  blocks,
   cities,
   clientProfiles,
   clientSports,
   games,
   participations,
   profiles,
+  reports,
   sports,
 } from "./schema";
 
@@ -58,7 +60,7 @@ beforeAll(async () => {
   // name and not all of them: a grant on profiles would undo migration 0010.
   await client`grant usage on schema public to authenticated`;
   await client`
-    grant select on client_profiles, client_sports, client_sport_skills, games, participations to authenticated`;
+    grant select on blocks, client_profiles, client_sports, client_sport_skills, games, participations to authenticated`;
 });
 
 afterAll(async () => {
@@ -180,7 +182,12 @@ describe("Data API roles cannot read a city (migration 0010)", () => {
         and not has_column_privilege(r.role, a.attrelid, a.attnum, 'SELECT')
       order by 1
     `;
-    expect(rows.map((r) => r.hidden)).toEqual(["anon city_id", "authenticated city_id"]);
+    expect(rows.map((r) => r.hidden)).toEqual([
+      "anon city_id",
+      "anon deleted_at",
+      "authenticated city_id",
+      "authenticated deleted_at",
+    ]);
   });
 });
 
@@ -328,5 +335,28 @@ describe("client_sports RLS: private to its owner", () => {
     ]);
     const seen = await asUser(b, (tx) => tx`select profile_id from client_sports`);
     expect(seen.map((r) => r.profile_id)).toEqual([b]);
+  });
+});
+
+describe("safety RLS (migration 0018)", () => {
+  it("shows a block only to the one who made it", async () => {
+    const a = await createUser("A");
+    const b = await createUser("B");
+    await db.insert(blocks).values({ blockerId: a, blockedId: b });
+    expect(await asUser(a, (tx) => tx`select blocked_id from blocks`)).toHaveLength(1);
+    expect(await asUser(b, (tx) => tx`select blocked_id from blocks`)).toHaveLength(0);
+  });
+
+  it("shows a report to nobody, not even to the one who made it", async () => {
+    const a = await createUser("A");
+    const b = await createUser("B");
+    const report = { id: newId(), reporterId: a, reportedId: b, reason: "spam" } as const;
+    await db.insert(reports).values(report);
+    await expect(asUser(a, (tx) => tx`select id from reports`)).rejects.toThrow(
+      /permission denied for table reports/i,
+    );
+    await expect(asUser(a, (tx) => tx`select key from attempt_limits`)).rejects.toThrow(
+      /permission denied for table attempt_limits/i,
+    );
   });
 });

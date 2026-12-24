@@ -20,6 +20,7 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
+import { DELETED_NAME } from "@/lib/account/types";
 import { db } from "@/lib/db/client";
 import {
   cities,
@@ -30,6 +31,7 @@ import {
   sports,
   venues,
 } from "@/lib/db/schema";
+import { isBlockedBetween, notBlockedFrom } from "@/lib/safety/blocked";
 import { hasText } from "@/lib/search/sql";
 import { savedPlace } from "@/lib/venues/format";
 import type { City } from "@/lib/venues/types";
@@ -191,6 +193,14 @@ export async function getGameDetail(
   const [row] = await selectGames(and(eq(games.id, gameId), isNull(games.deletedAt)));
   if (!row) throw new BookingError("NOT_FOUND");
   const { summaries, rosters } = await buildSummaries(viewerId, [row], now);
+  // Kept apart from the organizer, it is not there. Someone who asked for a spot before that
+  // still sees what became of it.
+  if (
+    !summaries[0].viewer.participationId &&
+    (await isBlockedBetween(db, viewerId, row.organizerId))
+  ) {
+    throw new BookingError("NOT_FOUND");
+  }
   const [skill] = await db
     .select({ level: clientSportSkills.skillLevel })
     .from(clientSportSkills)
@@ -236,7 +246,7 @@ export async function getGameInvite(gameId: string, now: Date = new Date()): Pro
     spotsLeft: spotsLeft({ capacity: row.capacity, confirmedCount }),
     status: displayStatus({ status: row.status, capacity: row.capacity, confirmedCount }),
     started: hasStarted(row.startsAt, now),
-    organizerFirstName: organizer.trim().split(/\s+/)[0],
+    organizerFirstName: organizer === DELETED_NAME ? organizer : organizer.trim().split(/\s+/)[0],
   };
 }
 
@@ -245,7 +255,8 @@ export async function getGameInvite(gameId: string, now: Date = new Date()): Pro
 const startInBaku = sql`${games.startsAt} at time zone ${sql.raw(`'${APP_TIME_ZONE}'`)}`;
 
 // The open games that haven't started, narrowed by the filters that are on. The list and
-// the counts share it, so they can't disagree. Needs sports joined, and liveVenue too for a
+// the counts share it, so they can't disagree. Both also leave out the games of people the
+// viewer is kept apart from. Needs sports joined, and liveVenue too for a
 // city or a text.
 function openGames(q: GameFilters & { sports?: SportKey[] }, now: Date): SQL[] {
   const conds: SQL[] = [eq(games.status, "open"), isNull(games.deletedAt), gt(games.startsAt, now)];
@@ -301,7 +312,7 @@ export async function listOpenGames(
   now: Date = new Date(),
 ): Promise<Page<GameSummary>> {
   const limit = q.limit ?? PAGE_SIZE;
-  const conds = openGames(q, now);
+  const conds = [...openGames(q, now), notBlockedFrom(viewerId, games.organizerId)];
   if (q.cursor) {
     const c = decodeCursor(q.cursor);
     if (!c) throw new BookingError("INVALID_INPUT");
@@ -322,6 +333,7 @@ export async function listOpenGames(
 // How many games the filters leave: in all (on the chosen day, if there is one), and on each
 // day of the slider. The day numbers leave the chosen day out, so the slider keeps its shape.
 export async function countOpenGames(
+  viewerId: string,
   { day, ...q }: GameFilters,
   now: Date = new Date(),
 ): Promise<GameCounts> {
@@ -331,7 +343,7 @@ export async function countOpenGames(
     .from(games)
     .innerJoin(sports, eq(sports.id, games.sportId))
     .leftJoin(venues, liveVenue)
-    .where(and(...openGames(q, now)))
+    .where(and(...openGames(q, now), notBlockedFrom(viewerId, games.organizerId)))
     .groupBy(startDay);
   const on = new Map(rows.map((r) => [r.date, r.n]));
   return {

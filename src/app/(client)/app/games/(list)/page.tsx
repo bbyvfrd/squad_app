@@ -43,7 +43,7 @@ export default async function GamesPage({ searchParams }: { searchParams: Promis
   }
   const [{ items, nextCursor }, { total, days }] = await Promise.all([
     readPage(),
-    countOpenGames(asked, at),
+    countOpenGames(user.id, asked, at),
   ]);
 
   const empty = items.length === 0;

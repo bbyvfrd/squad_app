@@ -6,7 +6,21 @@ import { ensureClientProfile } from "./bootstrap";
 import { isAuthError } from "./errors";
 import { homeFor } from "./routing";
 import { getCurrentUser } from "./session";
-import type { AuthUser } from "./types";
+import type { AccountType, AuthUser } from "./types";
+
+// The account was deleted on another device: its session here is over too.
+function leaveIfDeleted(err: unknown): void {
+  if (isAuthError(err) && err.code === "UNAUTHORIZED") redirect("/signin");
+}
+
+async function typeOf(user: AuthUser): Promise<AccountType | null> {
+  try {
+    return await getAccountType(user.id);
+  } catch (err) {
+    leaveIfDeleted(err);
+    throw err;
+  }
+}
 
 // Who may see a page. The proxy knows whether someone is signed in, not what their account
 // is for. Every page and every layout that reads data awaits its side's guard first: the
@@ -23,6 +37,7 @@ export const requirePlayer = cache(async (): Promise<AuthUser> => {
     await ensureClientProfile(user.id);
   } catch (err) {
     if (isAuthError(err) && err.code === "WRONG_ACCOUNT_TYPE") redirect("/venue");
+    leaveIfDeleted(err);
     throw err;
   }
   return user;
@@ -32,7 +47,7 @@ export const requirePlayer = cache(async (): Promise<AuthUser> => {
 export const requireOwner = cache(async (): Promise<AuthUser> => {
   const user = await getCurrentUser();
   if (!user) redirect("/signin");
-  const type = await getAccountType(user.id);
+  const type = await typeOf(user);
   if (type === null) redirect("/venue/setup");
   if (type !== "venue") redirect(homeFor(type));
   return user;
@@ -43,7 +58,7 @@ export const requireOwner = cache(async (): Promise<AuthUser> => {
 export const requireUndecided = cache(async (): Promise<AuthUser> => {
   const user = await getCurrentUser();
   if (!user) redirect("/signin");
-  const type = await getAccountType(user.id);
+  const type = await typeOf(user);
   if (type !== null) redirect(homeFor(type));
   return user;
 });

@@ -19,7 +19,7 @@ export function AccountSheet({
 }) {
   return (
     <Sheet open={open} onClose={onClose} title="Account" sub={`${name} · ${email}`}>
-      <AccountSettings />
+      <AccountSettings side="/venue" />
     </Sheet>
   );
 }

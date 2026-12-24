@@ -85,6 +85,13 @@
       "when": 1798139264796,
       "tag": "0011_client_sports",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798144689354,
+      "tag": "0018_account_safety",
+      "breakpoints": true
     }
   ]
 }

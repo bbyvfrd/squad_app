@@ -8,6 +8,7 @@ import { ensureClientProfile } from "@/lib/auth/bootstrap";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { clientSportSkills, games, participations, profiles } from "@/lib/db/schema";
+import { isBlockedBetween } from "@/lib/safety/blocked";
 import { BookingError } from "./errors";
 import { lockGameFacts, type Tx } from "./facts";
 import { checkAction, checkRequest, type ParticipationFacts } from "./rules";
@@ -44,6 +45,10 @@ export async function requestSpot(
   try {
     return await db.transaction(async (tx) => {
       const game = await lockGameFacts(tx, gameId);
+      // The same answer as for a game that isn't there: nobody is told that they are blocked.
+      if (await isBlockedBetween(tx, playerId, game.organizerId)) {
+        throw new BookingError("NOT_FOUND");
+      }
       const existing = await readParticipation(
         tx,
         and(eq(participations.gameId, gameId), eq(participations.playerId, playerId)),
