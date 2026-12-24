@@ -17,3 +17,14 @@ export const SESSION_COOKIE_OPTIONS = {
 // 30-day persistent window (≈ refresh-token lifetime; see token-lifecycle spec §9).
 // Scoped to the refresh-token lifetime, NOT the @supabase/ssr 400-day default.
 export const REMEMBER_MAX_AGE = 60 * 60 * 24 * 30;
+
+// Between the code of a forgotten password and the new password. Only those two endpoints
+// get this cookie.
+export const RESET_COOKIE = "squad-reset";
+export const RESET_MAX_AGE = 60 * 15;
+export const RESET_COOKIE_OPTIONS = {
+  ...SESSION_COOKIE_OPTIONS,
+  sameSite: "strict" as const,
+  path: "/api/v1/auth/reset",
+  maxAge: RESET_MAX_AGE,
+};

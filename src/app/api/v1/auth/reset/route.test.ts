@@ -7,15 +7,19 @@ vi.mock("next/server", async (original) => ({
   after: (work: () => Promise<void>) => deferred.push(work),
 }));
 vi.mock("@/lib/auth", () => ({ getAuthProvider: vi.fn() }));
-vi.mock("@/lib/auth/web-session", () => ({ resetPasswordWeb: vi.fn() }));
+vi.mock("@/lib/auth/web-session", () => ({
+  checkResetCodeWeb: vi.fn(),
+  resetPasswordWeb: vi.fn(),
+}));
 vi.mock("@/lib/auth/account", () => ({ getAccountType: vi.fn() }));
 vi.mock("@/lib/auth/limits", () => ({ takeAttempt: vi.fn(), forgetAttempts: vi.fn() }));
 
 import { getAuthProvider } from "@/lib/auth";
 import { getAccountType } from "@/lib/auth/account";
 import { forgetAttempts, takeAttempt } from "@/lib/auth/limits";
-import { resetPasswordWeb } from "@/lib/auth/web-session";
+import { checkResetCodeWeb, resetPasswordWeb } from "@/lib/auth/web-session";
 import { POST as FORGOT } from "../forgot/route";
+import { POST as CHECK_CODE } from "./code/route";
 import { POST as RESET } from "./route";
 
 const req = (body: unknown, headers: Record<string, string> = {}) =>
@@ -67,47 +71,73 @@ describe("POST /api/v1/auth/forgot", () => {
   });
 });
 
-describe("POST /api/v1/auth/reset", () => {
-  const VALID = { email: EMAIL, code: "123456", password: "new-password" };
+describe("POST /api/v1/auth/reset/code", () => {
+  const VALID = { email: EMAIL, code: "123456" };
 
-  it("signs in and answers with the account, never a token", async () => {
-    vi.mocked(resetPasswordWeb).mockResolvedValue({ id: "u1", email: EMAIL });
-    vi.mocked(getAccountType).mockResolvedValue("player");
-    const res = await RESET(req(VALID));
+  it("says only that the code is right", async () => {
+    const res = await CHECK_CODE(req(VALID));
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({
-      user: { id: "u1", email: EMAIL, accountType: "player" },
-    });
+    await expect(res.json()).resolves.toEqual({ ok: true });
+    expect(checkResetCodeWeb).toHaveBeenCalledWith(VALID);
     expect(forgetAttempts).toHaveBeenCalledWith("resetCode", EMAIL);
   });
   it("counts the guess before it checks the code, and keeps the count of a wrong one", async () => {
-    vi.mocked(resetPasswordWeb).mockRejectedValue(new AuthError("INVALID_CODE", 400));
-    const res = await RESET(req(VALID));
+    vi.mocked(checkResetCodeWeb).mockRejectedValue(new AuthError("INVALID_CODE", 400));
+    const res = await CHECK_CODE(req(VALID));
     expect(res.status).toBe(400);
     await expect(res.json()).resolves.toMatchObject({ error: { code: "INVALID_CODE" } });
     expect(vi.mocked(takeAttempt).mock.invocationCallOrder[0]).toBeLessThan(
-      vi.mocked(resetPasswordWeb).mock.invocationCallOrder[0],
+      vi.mocked(checkResetCodeWeb).mock.invocationCallOrder[0],
     );
     expect(forgetAttempts).not.toHaveBeenCalled();
   });
   it("checks no code after too many guesses", async () => {
     vi.mocked(takeAttempt).mockRejectedValue(new AuthError("RATE_LIMITED", 429));
-    expect((await RESET(req(VALID))).status).toBe(429);
-    expect(resetPasswordWeb).not.toHaveBeenCalled();
+    expect((await CHECK_CODE(req(VALID))).status).toBe(429);
+    expect(checkResetCodeWeb).not.toHaveBeenCalled();
   });
   it.each([
     { ...VALID, code: "12345" },
     { ...VALID, code: "12345a" },
-    { ...VALID, password: "short" },
-    { ...VALID, password: "x".repeat(73) },
     { ...VALID, email: "" },
     null,
   ])("refuses %j", async (body) => {
-    expect((await RESET(req(body))).status).toBe(400);
+    expect((await CHECK_CODE(req(body))).status).toBe(400);
     expect(takeAttempt).not.toHaveBeenCalled();
   });
   it("refuses a request from another site", async () => {
-    expect((await RESET(req(VALID, { "x-squad-csrf": "" }))).status).toBe(403);
+    expect((await CHECK_CODE(req(VALID, { "x-squad-csrf": "" }))).status).toBe(403);
+    expect(checkResetCodeWeb).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/v1/auth/reset", () => {
+  it("signs in and answers with the account, never a token", async () => {
+    vi.mocked(resetPasswordWeb).mockResolvedValue({ id: "u1", email: EMAIL });
+    vi.mocked(getAccountType).mockResolvedValue("player");
+    const res = await RESET(req({ password: "new-password" }));
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({
+      user: { id: "u1", email: EMAIL, accountType: "player" },
+    });
+    expect(resetPasswordWeb).toHaveBeenCalledWith("new-password");
+  });
+  it("says when the code was too long ago", async () => {
+    vi.mocked(resetPasswordWeb).mockRejectedValue(new AuthError("RESET_EXPIRED", 400));
+    const res = await RESET(req({ password: "new-password" }));
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toMatchObject({ error: { code: "RESET_EXPIRED" } });
+  });
+  it.each([{ password: "short" }, { password: "x".repeat(73) }, null])(
+    "refuses %j",
+    async (body) => {
+      expect((await RESET(req(body))).status).toBe(400);
+      expect(resetPasswordWeb).not.toHaveBeenCalled();
+    },
+  );
+  it("refuses a request from another site", async () => {
+    const res = await RESET(req({ password: "new-password" }, { "x-squad-csrf": "" }));
+    expect(res.status).toBe(403);
     expect(resetPasswordWeb).not.toHaveBeenCalled();
   });
 });

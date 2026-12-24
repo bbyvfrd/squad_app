@@ -49,14 +49,19 @@ test("a forgotten password is replaced with an emailed code", async ({ browser, 
     await expect(page.getByRole("heading", { name: "Enter the code" })).toBeFocused();
 
     const code = await emailedCode(email, /reset/);
-    await page.getByLabel("New password", { exact: true }).fill(NEW_PASSWORD);
     // a wrong code says so, and the right one still works after it
     await page.getByLabel("Digit 1").fill(code === "000000" ? "111111" : "000000");
-    await button(page, "Save password").click();
+    await button(page, "Continue").click();
     await expect(page.getByRole("alert").filter({ hasText: "wrong or has expired" })).toBeVisible();
     await page.getByLabel("Digit 1").fill(code);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "Choose a new password" })).toBeFocused();
+    expect(await overflowing(page)).toEqual([]);
+    await expectAccessible(page, "a new password");
+
+    await page.getByLabel("New password", { exact: true }).fill(NEW_PASSWORD);
     // Until the next page shows, the button says that it is busy, and a second tap does
-    // nothing: it would send a code that is used up.
+    // nothing.
     let show = () => {};
     const held = new Promise<void>((resolve) => (show = resolve));
     await page.route(/\/app\/my-games\?_rsc/, async (route) => {
