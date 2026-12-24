@@ -49,6 +49,7 @@ describe("afterSignIn", () => {
 describe("afterIntent and withNext", () => {
   it("carry a player's page through sign-up", () => {
     expect(withNext("/signup", "/app/games/1?x=2")).toBe("/signup?next=%2Fapp%2Fgames%2F1%3Fx%3D2");
+    expect(withNext("/forgot", "/app/games/1")).toBe("/forgot?next=%2Fapp%2Fgames%2F1");
     expect(afterIntent("/app/games/1?x=2")).toBe("/app/games/1?x=2");
   });
 

@@ -3,6 +3,7 @@ paths:
   - "src/app/api/**/*"
   - "src/app/(auth)/**/*"
   - "src/components/auth/**/*"
+  - "src/lib/account/**/*"
   - "src/lib/api/**/*"
   - "src/lib/auth/**/*"
   - "src/proxy.ts"
@@ -26,8 +27,18 @@ paths:
 - Route guarding is in `src/proxy.ts` (Next 16 renamed middleware to proxy). Public endpoints are listed there one by one, so a new one must be added by name. The proxy only knows whether someone is signed in. An account is a player or a venue, never both (`src/lib/auth/account.ts`), and the guards in `src/lib/auth/guards.ts` send each to its own side.
 - Every page under `/app` and `/venue` starts with `await requirePlayer()`, `requireOwner()` or `requireUndecided()`. The layouts run the same guard but don't wait for it, because a `loading.tsx` shows nothing while a layout above it waits. So the page's own call is what keeps its content back. `layout.test.tsx` and `layouts.test.tsx` check every page.
 
+## Account changes
+
+- Changing the email or password and deleting the account ask for the password again. Put the check through `withPassword` in `src/lib/account/changes.ts`, which limits the guesses.
+- Anything guessable, or that sends an email, takes a `takeAttempt` (`src/lib/auth/limits.ts`) before it runs.
+- `forgot` never says whether an account exists, by its answer or its timing.
+- A deleted account keeps its `profiles` row with `deleted_at`. Its access token can still verify for a while, so `getAccountType` and the page guards refuse it. Don't read `account_type` any other way.
+- New personal data on an account must also be cleared in `forget` in `src/lib/account/delete.ts`.
+- `SUPABASE_SERVICE_ROLE_KEY` is used only by the `AccountAdmin` adapter in `src/lib/auth/supabase.ts`, to close a deleted account.
+
 ## Current state
 
-- Only email and password work. Phone OTP, OAuth and password reset have UI in the repo (`MethodTabs`, `PhoneField`, `SocialRow`, `/verify`, `/forgot`) but stay unlinked until they have a backend.
+- Only email and password work, with a reset by emailed code (`/forgot`). Phone OTP and OAuth have UI in the repo (`MethodTabs`, `PhoneField`, `SocialRow`, `/verify`) but stay unlinked until they have a backend.
+- A hosted project sends emails to its own team only until it has an SMTP service (`infra/terraform/README.md`).
 - Email confirmation is off for the demo and must be turned back on before public launch.
 - Auth and first-run screens live in `src/app/(auth)/` and are light-only.

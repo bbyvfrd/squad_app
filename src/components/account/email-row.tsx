@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { V1Box, V1Field } from "@/components/booking/v1-field";
 import { EditSheet } from "@/components/profile/edit-sheet";
-import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { accountClient } from "@/lib/account/client";
 import { AccountRow } from "./account-row";
@@ -119,9 +118,9 @@ export function EmailRow({ email }: { email: string }) {
               </V1Box>
             )}
           </V1Field>
-          <Button
-            variant="ghost"
-            size="sm"
+          <button
+            type="button"
+            className="ac-link"
             onClick={() => {
               form.setFailure(null);
               setDraft({ ...draft, code: "" });
@@ -129,7 +128,7 @@ export function EmailRow({ email }: { email: string }) {
             }}
           >
             No code? Check the address
-          </Button>
+          </button>
         </EditSheet>
       )}
     </>

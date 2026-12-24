@@ -1,16 +1,18 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 
 vi.mock("server-only", () => ({}));
 
-import { takeAttempt } from "@/lib/auth/limits";
+import { keyOf, takeAttempt } from "@/lib/auth/limits";
 import { createUser, gameInput } from "@/lib/booking/booking.fixtures";
 import { createGame } from "@/lib/booking/games";
 import { actOnParticipation, requestSpot } from "@/lib/booking/participations";
 import { countOpenGames, getGameDetail, listMyGames, listOpenGames } from "@/lib/booking/reads";
 import { client, db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
-import { reports } from "@/lib/db/schema";
+import { attemptLimits, reports } from "@/lib/db/schema";
 import { ensureClientProfile } from "@/lib/auth/bootstrap";
 import { blockPlayer, listBlocked, reportPlayer, unblockPlayer } from "./writes";
 
@@ -128,6 +130,18 @@ describe("reporting", () => {
   });
 });
 
+// The way the founder reads them.
+it("list-reports prints a report, with what people typed in quotes", async () => {
+  const { host, other, game } = await twoPlayers();
+  const details = `Swore at me ${newId()}\nsecond line`;
+  await reportPlayer(other, { playerId: host, gameId: game, reason: "harassment", details });
+  const { stdout } = await promisify(execFile)("node", ["scripts/list-reports.mjs"]);
+  const report = stdout.split("\n\n").find((block) => block.includes(JSON.stringify(details)));
+  expect(report).toContain("harassment");
+  expect(report).toContain(`About:   "Host Player" (${host}), reported 1 time(s)`);
+  expect(report).toContain(`By:      "Other Player" (${other})`);
+}, 30_000);
+
 describe("takeAttempt", () => {
   it("counts tries sent at the same time, per person, and starts again later", async () => {
     const who = newId();
@@ -138,7 +152,11 @@ describe("takeAttempt", () => {
     await expect(takeAttempt("resetCode", who)).rejects.toMatchObject({ code: "RATE_LIMITED" });
     await expect(takeAttempt("resetCode", newId())).resolves.toBeUndefined();
     await expect(takeAttempt("resetEmail", who)).resolves.toBeUndefined();
-    const later = new Date(Date.now() + 61 * 60_000);
-    await expect(takeAttempt("resetCode", who, later)).resolves.toBeUndefined();
+    // Its hour is over. Not by passing a later time: that ends the hour of every other test's.
+    await db
+      .update(attemptLimits)
+      .set({ resetsAt: new Date(Date.now() - 1000) })
+      .where(eq(attemptLimits.key, keyOf("resetCode", who)));
+    await expect(takeAttempt("resetCode", who)).resolves.toBeUndefined();
   });
 });

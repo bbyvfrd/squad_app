@@ -6,6 +6,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "@/components/ui/toast";
 import { BookingClientError, bookingClient } from "@/lib/booking/client";
 import type { GameDetail, RequestRow } from "@/lib/booking/types";
+import { safetyClient } from "@/lib/safety/client";
 import { ManageRequests } from "./manage-requests";
 
 const router = vi.hoisted(() => ({ refresh: vi.fn() }));
@@ -15,6 +16,8 @@ vi.mock("@/lib/booking/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/booking/client")>()),
   bookingClient: { act: vi.fn() },
 }));
+
+vi.mock("@/lib/safety/client", () => ({ safetyClient: { block: vi.fn() } }));
 
 // jsdom has no modal dialogs.
 beforeAll(() => {
@@ -303,5 +306,24 @@ describe("focus after a write", () => {
     back.focus();
     await act(async () => landRefresh());
     expect(back).toHaveFocus();
+  });
+});
+
+describe("ManageRequests, the options of a player", () => {
+  it("offers them for everyone but the organizer and a deleted account", () => {
+    const gone = row({ id: "r4", player: { id: "p4", name: "Deleted account" } });
+    render(screenFor(game(), [...requests, gone]));
+    const names = screen
+      .getAllByRole("button", { name: /^Report or block / })
+      .map((b) => b.getAttribute("aria-label"));
+    expect(names).toEqual(["Farid", "Orxan", "Aydan"].map((n) => `Report or block ${n}`));
+  });
+  it("shows the list again after a block, since that player lost their place", async () => {
+    render(screenFor());
+    fireEvent.click(button("Report or block Farid"));
+    fireEvent.click(inSheet(/^Block$/));
+    await act(async () => fireEvent.click(inSheet(/^Block$/)));
+    expect(safetyClient.block).toHaveBeenCalledWith("p1");
+    expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 });

@@ -37,7 +37,7 @@ These were settled before this design and are cited, not re-decided:
 
 ## 2. Entity model
 
-Eleven tables carry the core of the app, and three more hold the chat of each game (see "Game chat" in §3). Identity uses the shared-account + split-profile model; `sports` and `cities` are lookup tables (not enums) so their sets can grow without a migration; spots-remaining is **derived** (count of `approved` participations), never stored. A person's phone lives in `auth.users` only — it is never mirrored onto `profiles` (privacy; see §3). A venue's phone is in `venues`: the owner publishes it for players to call.
+Fourteen tables carry the core of the app, and three more hold the chat of each game (see "Game chat" in §3). Identity uses the shared-account + split-profile model; `sports` and `cities` are lookup tables (not enums) so their sets can grow without a migration; spots-remaining is **derived** (count of `approved` participations), never stored. A person's phone lives in `auth.users` only — it is never mirrored onto `profiles` (privacy; see §3). A venue's phone is in `venues`: the owner publishes it for players to call.
 
 Migration 0015 adds three more for [notifications](specs/2026-12-24-notifications-design.md): `notifications`, `push_subscriptions` and `push_keys`. They are at the end of §3.
 
@@ -55,6 +55,8 @@ erDiagram
   SPORTS     ||--o{ CLIENT_SPORT_SKILLS : ""
   CLIENT_PROFILES ||--o{ CLIENT_SPORTS : "wants to see first"
   SPORTS     ||--o{ CLIENT_SPORTS : ""
+  PROFILES   ||--o{ BLOCKS : "blocks, is blocked"
+  PROFILES   ||--o{ REPORTS : "reports, is reported"
   SPORTS     ||--o{ GAMES : categorizes
   VENUES     |o--o{ GAMES : "contextualizes (optional)"
   GAMES      ||--o{ GAME_MESSAGES : "is talked about in"
@@ -213,6 +215,37 @@ CREATE TABLE venue_sports (
   sport_id  smallint NOT NULL REFERENCES sports(id) ON DELETE RESTRICT,
   PRIMARY KEY (venue_id, sport_id)
 );
+
+-- Account safety (migration 0018). profiles also has deleted_at: a deleted account.
+CREATE TYPE report_reason AS ENUM ('harassment', 'unsafe', 'fake', 'spam', 'other');
+
+CREATE TABLE blocks (
+  blocker_id  uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  blocked_id  uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (blocker_id, blocked_id),
+  CONSTRAINT chk_blocks_not_self CHECK (blocker_id <> blocked_id)
+);
+
+CREATE TABLE reports (
+  id            uuid PRIMARY KEY,
+  reporter_id   uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  reported_id   uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  game_id       uuid REFERENCES games(id) ON DELETE SET NULL,
+  message_id    uuid,    -- a chat message, with its text as it was then
+  message_text  text,
+  reason        report_reason NOT NULL,
+  details       text,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT chk_reports_not_self CHECK (reporter_id <> reported_id),
+  CONSTRAINT chk_reports_message CHECK ((message_id IS NULL) = (message_text IS NULL))
+);
+
+CREATE TABLE attempt_limits (    -- how often something was tried, see lib/auth/limits.ts
+  key        text PRIMARY KEY,   -- what, and a hash of who
+  tries      integer NOT NULL,
+  resets_at  timestamptz NOT NULL
+);
 ```
 
 ```sql
@@ -249,9 +282,11 @@ CREATE TABLE push_keys (
 );
 ```
 
-**Confirmed decisions:** `games.organizer_id` is `ON DELETE CASCADE` (account deletion removes its games + cascades to participations; soft-delete is the normal path anyway); `location_text` is nullable for v1. **UUID PKs are UUIDv7 generated in `lib/booking`** (time-ordered — avoids the random-v4 B-tree index fragmentation flagged in Database Schema Design), so PK columns carry **no** `gen_random_uuid()` default and the app always supplies the id. One exception: a game or venue created with an `Idempotency-Key` header takes that UUID as its id (§6).
+**Confirmed decisions:** `games.organizer_id` is `ON DELETE CASCADE`, but nothing in the app deletes a profile row, see "Deleting an account" below; `location_text` is nullable for v1. **UUID PKs are UUIDv7 generated in `lib/booking`** (time-ordered — avoids the random-v4 B-tree index fragmentation flagged in Database Schema Design), so PK columns carry **no** `gen_random_uuid()` default and the app always supplies the id. One exception: a game or venue created with an `Idempotency-Key` header takes that UUID as its id (§6).
 
 **Account type.** An account is a player or a venue, never both, and `profiles.account_type` is the one source of truth. `claimAccountType` in `src/lib/auth/account.ts` is the only app code that sets it, with an update that applies only while it is null. The first `/app` visit or core-loop write makes a player; saving venue setup makes a venue. Only the founder can switch it, with `scripts/set-account-type.mjs`. Details: [venues spec](specs/2026-12-23-venues-design.md), section 3.
+
+**Deleting an account** keeps the `profiles` row, named "Deleted account" and with `deleted_at` set, so that past games stay whole for the others. Everything personal on it is cleared, and Supabase's soft delete closes the sign-in and frees the email. `deleteAccount` in `src/lib/account/delete.ts` does it, through the same functions as cancelling a game or leaving one. A session that is still open is refused by `getAccountType` and the page guards. Details: [account safety spec](specs/2026-12-24-account-safety-design.md).
 
 **A venue on a game.** `location_text` always holds the venue's name and address from when the game was created. Reads show the venue's current details while it is listed, and the saved text once it is removed.
 
@@ -322,6 +357,9 @@ This is who may do what. Create and Update happen only through `/api/v1`; the wr
 | venues                        | public non-deleted                                   | venue owner                                         | owner                                             |
 | game chat (three tables)      | organizer and confirmed players; no Data API access  | organizer and confirmed players, until it closes    | remove: author, or the game's organizer           |
 | venue_sports                  | public                                               | venue owner                                         | venue owner                                       |
+| blocks                        | the blocker                                          | any client                                          | the blocker (removes it)                          |
+| reports                       | nobody (founder's script)                            | any client                                          | nobody                                            |
+| attempt_limits                | nobody                                               | the server                                          | the server                                        |
 
 **The organizer holds a participation.** `createGame` writes the game and the organizer's own `approved` participation in one transaction. The organizer therefore takes a spot: capacity and the confirmed count include them. Their row cannot be approved, declined, removed or cancelled.
 
@@ -464,13 +502,19 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `GET /venues/:id`                                    | One live venue                                           | any auth           | shipped                                       |
 | `POST /venues`                                       | Publish a listing, at most 10 per owner                  | venue              | shipped                                       |
 | `PUT /venues/:id` · `DELETE /venues/:id`             | Replace or remove a listing                              | its owner          | shipped                                       |
+| `PUT /me/password`                                   | Change the password, with the current one                | self               | shipped                                       |
+| `POST /me/email` · `PUT /me/email`                   | Send a code to a new email, then confirm it              | self               | shipped                                       |
+| `POST /me/deletion`                                  | Delete the account, with the password                    | self               | shipped                                       |
+| `GET /me/blocks`                                     | The people one has blocked                               | self               | shipped                                       |
+| `PUT /me/blocks/:id` · `DELETE /me/blocks/:id`       | Block or unblock a player                                | self               | shipped                                       |
+| `POST /reports`                                      | Report a player                                          | any client         | shipped                                       |
 | `GET /me/venues`                                     | Venue-owner dashboard                                    | venue              | shipped                                       |
 | `GET /invites/:id`                                   | What an invite link shows a stranger                     | public             | shipped                                       |
 | `GET /me/notifications`                              | Own latest 50, and how many are unread                   | self               | shipped                                       |
 | `PATCH /me/notifications`                            | Mark one as read, or all up to a time                    | self               | shipped                                       |
 | `PUT /me/push-key` · `PUT /me/push-subscription`     | Get notifications on this browser                        | self               | shipped                                       |
 
-The auth endpoints under `/api/v1/auth` are also live; this table does not list them. `POST /api/jobs/reminders` is outside `/api/v1`: a scheduler calls it, see the [notifications spec](specs/2026-12-24-notifications-design.md).
+The auth endpoints under `/api/v1/auth` are also live, the public `forgot` and `reset` for a forgotten password among them; this table does not list them. `POST /api/jobs/reminders` is outside `/api/v1`: a scheduler calls it, see the [notifications spec](specs/2026-12-24-notifications-design.md).
 
 **Filters.** All are optional and combine with "and". A malformed value is `INVALID_INPUT`. The [discovery spec](specs/2026-12-23-discovery-and-profile-design.md) has the rules.
 
@@ -517,7 +561,7 @@ Outside-in; infra layers reuse the foundation plan, data layers come from this d
 - Revocable invite links. The [invite link](specs/2026-12-24-invite-link-and-sports-design.md) uses the game id; `games.share_token` is reserved and unused.
 - Cross-surface account behavior: since 2026-12-23 an account is either a player or a venue, never both. Linking the two is left for later.
 - Capacity counter optimization (maintained count vs. live `count(*)`) — only if profiling demands it.
-- Rate limiting, file/avatar storage, real venue→game booking, payments, ratings, teams — deferred-with-seams per the foundation plan.
+- Rate limiting in general (guesses at a password or code, the emails sent and reports are limited, see `src/lib/auth/limits.ts`), file/avatar storage, real venue→game booking, payments, ratings, teams — deferred-with-seams per the foundation plan.
 
 ## 9. Supabase implementation notes (from skill review)
 

@@ -50,3 +50,44 @@ describe("OtpInput", () => {
     expect(boxes.map((b) => (b as HTMLInputElement).value)).toEqual(["", "", "", "7", "", ""]);
   });
 });
+
+function Code() {
+  const [value, setValue] = useState("");
+  return (
+    <>
+      <OtpInput value={value} onChange={setValue} />
+      <output>{value}</output>
+    </>
+  );
+}
+const box = (n: number) => screen.getByLabelText(`Digit ${n}`);
+const code = () => screen.getByRole("status").textContent;
+const paste = (n: number, text: string) =>
+  fireEvent.paste(box(n), { clipboardData: { getData: () => text } });
+
+describe("OtpInput, a whole code at once", () => {
+  it("fills every box from a pasted code, wherever it is pasted", () => {
+    render(<Code />);
+    paste(3, " 123-456 ");
+    expect(code()).toBe("123456");
+    expect(box(6)).toHaveFocus();
+  });
+  it("fills every box from a code the phone puts in the first", () => {
+    render(<Code />);
+    fireEvent.change(box(1), { target: { value: "654321" } });
+    expect(code()).toBe("654321");
+  });
+  it("replaces a digit typed next to the old one", () => {
+    render(<Code />);
+    paste(1, "123456");
+    fireEvent.change(box(2), { target: { value: "29" } });
+    expect(code()).toBe("193456");
+    expect(box(3)).toHaveFocus();
+  });
+  it("ignores a paste without digits", () => {
+    render(<Code />);
+    paste(1, "123456");
+    paste(1, "hello");
+    expect(code()).toBe("123456");
+  });
+});

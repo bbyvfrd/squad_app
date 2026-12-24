@@ -6,10 +6,11 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "@/components/ui/toast";
 import { BookingClientError, bookingClient } from "@/lib/booking/client";
 import type { GameDetail, Viewer } from "@/lib/booking/types";
+import { safetyClient } from "@/lib/safety/client";
 import { ConfirmSheet } from "./confirm-sheet";
 import { DetailView } from "./detail-view";
 
-const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
+const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/app/games/g1" }));
 vi.mock("@/components/ui/toast", () => ({ toast: vi.fn() }));
 vi.mock("@/lib/booking/client", async (importOriginal) => ({
@@ -20,6 +21,10 @@ vi.mock("@/lib/booking/client", async (importOriginal) => ({
     cancelGame: vi.fn(),
     setSportSkill: vi.fn(),
   },
+}));
+
+vi.mock("@/lib/safety/client", () => ({
+  safetyClient: { report: vi.fn(), block: vi.fn(), unblock: vi.fn() },
 }));
 
 // jsdom has no modal dialogs.
@@ -625,4 +630,65 @@ describe("sharing", () => {
       expect(screen.queryByRole("button", { name: /Share game|Invite players/ })).toBeNull();
     },
   );
+});
+
+describe("the other people in a game", () => {
+  const FARID = "0198f1b2-7c3a-7d4e-8f00-00000000000f";
+  const roster = [
+    { id: "o", name: "Elvin" },
+    { id: "me", name: "Leyla" },
+    { id: "gone", name: "Deleted account" },
+    { id: FARID, name: "Farid" },
+  ];
+  const show = (over: Partial<GameDetail> = {}) =>
+    render(<DetailView now={NOW} viewerId="me" game={game({ roster, ...over })} />);
+  const block = async () => {
+    fireEvent.click(inSheet(/^Block$/));
+    await act(async () => fireEvent.click(inSheet(/^Block$/)));
+  };
+
+  it("opens the options of another player, not one's own or a deleted account's", () => {
+    show();
+    fireEvent.click(button(/^Farid$/));
+    expect(screen.getByRole("dialog", { name: "Farid" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Leyla|Deleted/ })).toBeNull();
+  });
+  it("offers nothing without knowing who is looking", () => {
+    render(<DetailView now={NOW} game={game({ roster })} />);
+    expect(screen.queryByRole("button", { name: /Farid|Report or block/ })).toBeNull();
+  });
+  it("leaves the game whose organizer was blocked, unless they keep a spot in it", async () => {
+    const { unmount } = show({ viewer: viewer({ participationId: null }) });
+    fireEvent.click(button(/^Report or block Elvin$/));
+    await block();
+    expect(safetyClient.block).toHaveBeenCalledWith("o");
+    expect(router.replace).toHaveBeenCalledWith("/app/games");
+    unmount();
+    router.replace.mockClear();
+    show({ viewer: viewer({ status: "approved" }) });
+    fireEvent.click(button(/^Report or block Elvin$/));
+    await block();
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.refresh).toHaveBeenCalled();
+  });
+  it("sends the game along with a report", async () => {
+    show();
+    fireEvent.click(button(/^Farid$/));
+    fireEvent.click(inSheet(/^Report$/));
+    fireEvent.click(sheet().getByLabelText("Spam or advertising"));
+    await act(async () => fireEvent.click(inSheet(/^Send report$/)));
+    expect(safetyClient.report).toHaveBeenCalledWith({
+      playerId: FARID,
+      gameId: game().id,
+      reason: "spam",
+      details: "",
+    });
+  });
+  it("shows everyone after the first seven", () => {
+    const many = Array.from({ length: 9 }, (_, i) => ({ id: `u${i}`, name: `Player${i}` }));
+    show({ roster: many, confirmedCount: 9 });
+    fireEvent.click(button(/^\+2/));
+    expect(button(/^Player8$/)).toBeInTheDocument();
+    expect(screen.queryByText("+2")).toBeNull();
+  });
 });

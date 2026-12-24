@@ -14,6 +14,20 @@ config. Schema is NOT here (it lives in `migrations/`).
 Set `VERCEL_API_TOKEN`, `SUPABASE_ACCESS_TOKEN`, `TF_VAR_vercel_api_token`,
 `TF_VAR_github_token`, `TF_VAR_supabase_db_password` (see this repo's onboarding).
 
+## Email
+
+Password reset and email change send a code by email. Supabase's built-in sender only reaches
+the project's own team, so each environment needs an email service that speaks SMTP, and a
+sender address on a domain that service has verified. Export it before `apply`; without it
+everything else still applies:
+
+```bash
+export TF_VAR_smtp='{"host":"smtp.example.com","port":587,"user":"...","password":"...","sender_email":"no-reply@example.com"}'
+```
+
+It also sends the texts in `supabase/templates/`. Whether new accounts must confirm their
+email is a separate setting, which this does not touch.
+
 ## State
 
 Remote state on HCP Terraform (workspaces `squad-app-{repo,dev,staging,prod,deploy-secrets}`,
