@@ -1,6 +1,7 @@
 // src/lib/venues/types.ts
 // Venue vocabulary (venues spec §6). Pure: safe in server and browser code.
 import type { SportKey } from "@/lib/booking/types";
+import type { Point } from "@/lib/map/point";
 
 export const NAME_MAX = 80;
 export const ADDRESS_MAX = 160;
@@ -27,6 +28,8 @@ export type PhotoSize = (typeof PHOTO_SIZES)[number];
 export type VenuePhoto = Record<PhotoSize, string>; // the address of each size
 
 export type City = { key: string; name: string };
+// As the list of cities has it. The centre is where a map of it starts, null when not known.
+export type CityOnMap = City & { center: Point | null };
 export type Price = { amount: number; unit: PriceUnit };
 
 export type VenueSummary = {
@@ -37,6 +40,7 @@ export type VenueSummary = {
   address: string;
   price: Price | null;
   photo: VenuePhoto | null;
+  point: Point | null; // the exact spot, null until the owner sets it
 };
 
 export type VenueDetail = VenueSummary & {

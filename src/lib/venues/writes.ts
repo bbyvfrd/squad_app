@@ -9,6 +9,7 @@ import type { Tx } from "@/lib/booking/facts";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { sports, venueOwnerProfiles, venues, venueSports } from "@/lib/db/schema";
+import { pointColumns } from "@/lib/map/point";
 import { findCityId } from "./cities";
 import { VenueError } from "./errors";
 import { discardPhoto } from "./photo-files";
@@ -43,6 +44,7 @@ async function columns(tx: Tx, input: VenueInput) {
     name: input.name,
     cityId,
     address: input.address,
+    ...pointColumns(input.point),
     phone: input.phone,
     description: input.description,
     priceAmount: input.price?.amount ?? null,

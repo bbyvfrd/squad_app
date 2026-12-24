@@ -360,6 +360,7 @@ describe("CreateGameForm with listed venues", () => {
     address: "12 Shore Street, Sabail",
     price: null,
     photo: null,
+    point: null,
   };
   const sent = () => vi.mocked(bookingClient.createGame).mock.calls[0]![0];
   const gone = "That venue was removed. Pick another or type a place.";
@@ -461,6 +462,7 @@ describe("CreateGameForm's city", () => {
     address: "12 Shore Street, Sabail",
     price: null,
     photo: null,
+    point: null,
   };
   const city = () => screen.queryByRole("combobox", { name: /^City/ });
   const sent = () => create().mock.calls[0]![0];

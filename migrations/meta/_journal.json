@@ -99,6 +99,13 @@
       "when": 1798139266796,
       "tag": "0013_participation_note",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798144600815,
+      "tag": "0014_place_points",
+      "breakpoints": true
     }
   ]
 }

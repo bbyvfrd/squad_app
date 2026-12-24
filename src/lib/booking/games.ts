@@ -5,6 +5,7 @@ import { ensureClientProfile } from "@/lib/auth/bootstrap";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { games, participations, sports, venues } from "@/lib/db/schema";
+import { pointColumns, toPoint } from "@/lib/map/point";
 import { findCityId } from "@/lib/venues/cities";
 import { savedPlace } from "@/lib/venues/format";
 import { BookingError } from "./errors";
@@ -32,7 +33,13 @@ async function replayOf(
 // The listed venue a new game is at. FOR SHARE: removing it waits until the game is in.
 async function liveVenue(tx: Tx, id: string) {
   const [venue] = await tx
-    .select({ name: venues.name, address: venues.address, cityId: venues.cityId })
+    .select({
+      name: venues.name,
+      address: venues.address,
+      cityId: venues.cityId,
+      lat: venues.lat,
+      lng: venues.lng,
+    })
     .from(venues)
     .where(and(eq(venues.id, id), isNull(venues.deletedAt)))
     .for("share");
@@ -81,6 +88,7 @@ export async function createGame(
         venueId: input.venueId,
         cityId: venue ? venue.cityId : typedCityId,
         locationText: venue ? savedPlace(venue) : input.locationText,
+        ...pointColumns(venue ? toPoint(venue) : input.point),
         skillLevel: input.skillLevel,
         notes: input.notes,
       })

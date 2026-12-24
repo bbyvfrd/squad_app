@@ -23,9 +23,10 @@ describe("GET /api/v1/cities", () => {
     expect(listCities).not.toHaveBeenCalled();
   });
   it("returns the cities as items", async () => {
-    vi.mocked(listCities).mockResolvedValue([{ key: "baku", name: "Baku" }]);
+    const baku = { key: "baku", name: "Baku", center: { lat: 40.4093, lng: 49.8671 } };
+    vi.mocked(listCities).mockResolvedValue([baku]);
     const res = await GET(req());
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({ items: [{ key: "baku", name: "Baku" }] });
+    await expect(res.json()).resolves.toEqual({ items: [baku] });
   });
 });

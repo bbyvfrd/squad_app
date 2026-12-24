@@ -12,6 +12,7 @@ const game: GameDetail = {
   locationText: "School yard",
   venue: null,
   city: { key: "ganja", name: "Ganja" },
+  point: null,
   skillLevel: "advanced",
   capacity: 4,
   confirmedCount: 1,
@@ -27,9 +28,11 @@ const game: GameDetail = {
   viewerLevel: null,
 };
 
+const SPOT = { lat: 40.4, lng: 49.9 };
+
 describe("copyGame", () => {
   it("keeps the details and moves the date to next week", () => {
-    expect(copyGame(game, NOW)).toEqual({
+    expect(copyGame({ ...game, point: SPOT }, NOW)).toEqual({
       sport: "padel",
       title: "Tuesday Pickup",
       date: "2026-06-09",
@@ -37,6 +40,7 @@ describe("copyGame", () => {
       end: "21:00",
       capacity: 4,
       place: "School yard",
+      point: SPOT,
       skillLevel: "advanced",
       notes: "Bring water",
     });
@@ -51,7 +55,8 @@ describe("copyGame", () => {
   });
   it("types no place for a listed venue", () => {
     const venue = { id: "v", name: "Sahil Park", address: "12 Shore Street", city: game.city! };
-    expect(copyGame({ ...game, venue }, NOW).place).toBe("");
+    const copy = copyGame({ ...game, venue, point: SPOT }, NOW);
+    expect(copy).toMatchObject({ place: "", point: null });
   });
   it("cuts a removed listing's name and address to what the form takes", () => {
     const locationText = "x".repeat(LOCATION_MAX + 50);

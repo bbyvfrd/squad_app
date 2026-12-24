@@ -30,6 +30,7 @@ import {
   sports,
   venues,
 } from "@/lib/db/schema";
+import { toPoint } from "@/lib/map/point";
 import { hasText } from "@/lib/search/sql";
 import { savedPlace } from "@/lib/venues/format";
 import type { City } from "@/lib/venues/types";
@@ -39,11 +40,13 @@ import { displayStatus, hasStarted, spotsLeft } from "./rules";
 import type { GameFilters } from "./schemas";
 import { APP_TIME_ZONE, bakuDayBounds, bakuDays, TIME_HOURS } from "./time";
 import {
+  MAP_MAX,
   PAGE_SIZE,
   type GameCounts,
   type GameDetail,
   type GameInvite,
   type GameSummary,
+  type GameVenue,
   type Page,
   type Person,
   type SportKey,
@@ -68,7 +71,15 @@ const gameColumns = {
   notes: games.notes,
   organizerFullName: profiles.fullName,
   organizerDisplayName: profiles.displayName,
-  venue: { id: venues.id, name: venues.name, address: venues.address },
+  lat: games.lat,
+  lng: games.lng,
+  venue: {
+    id: venues.id,
+    name: venues.name,
+    address: venues.address,
+    lat: venues.lat,
+    lng: venues.lng,
+  },
   city: { key: cities.key, name: cities.name },
 };
 
@@ -92,6 +103,12 @@ function selectGames(where: SQL | undefined) {
   );
 }
 type GameRow = Awaited<ReturnType<typeof selectGames>>[number];
+
+// The live venue a game is at, as the app sees it.
+function venueOf({ venue, city }: GameRow): GameVenue {
+  if (!venue || !city) return null;
+  return { id: venue.id, name: venue.name, address: venue.address, city };
+}
 
 async function buildSummaries(
   viewerId: string,
@@ -155,7 +172,7 @@ async function buildSummaries(
       status: own?.status ?? null,
       cancelledBy: own?.cancelledBy ?? null,
     };
-    const venue = r.venue && r.city ? { ...r.venue, city: r.city } : null;
+    const venue = venueOf(r);
     return {
       id: r.id,
       sport: r.sport as SportKey,
@@ -165,6 +182,7 @@ async function buildSummaries(
       locationText: venue ? savedPlace(venue) : r.locationText,
       venue,
       city: r.city,
+      point: toPoint(r.venue ?? r), // a live venue without a spot: the game has none either
       skillLevel: r.skillLevel,
       capacity: r.capacity,
       confirmedCount,
@@ -216,7 +234,7 @@ export async function getGameInvite(gameId: string, now: Date = new Date()): Pro
     .select({ n: count() })
     .from(participations)
     .where(and(eq(participations.gameId, gameId), eq(participations.status, "approved")));
-  const venue = row.venue && row.city ? { ...row.venue, city: row.city } : null;
+  const venue = venueOf(row);
   const organizer = nameOf({
     fullName: row.organizerFullName,
     displayName: row.organizerDisplayName,
@@ -317,6 +335,21 @@ export async function listOpenGames(
       ? encodeCursor({ startsAt: last.startsAt.toISOString(), id: last.id })
       : null;
   return { items: (await buildSummaries(viewerId, page, now)).summaries, nextCursor };
+}
+
+// Every open game the filters leave whose spot is known, for the map (maps spec). Soonest
+// first, and cut at MAP_MAX.
+export async function listOpenGamesOnMap(
+  viewerId: string,
+  q: GameFilters,
+  now: Date = new Date(),
+): Promise<GameSummary[]> {
+  // as GameSummary.point has it: a live venue's own spot, or else the one saved with the game
+  const spot = or(isNotNull(venues.lat), and(isNull(venues.id), isNotNull(games.lat)));
+  const rows = await selectGames(and(spot, ...openGames(q, now)))
+    .orderBy(asc(games.startsAt), asc(games.id))
+    .limit(MAP_MAX);
+  return (await buildSummaries(viewerId, rows, now)).summaries;
 }
 
 // How many games the filters leave: in all (on the chosen day, if there is one), and on each

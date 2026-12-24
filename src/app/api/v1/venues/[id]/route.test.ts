@@ -57,6 +57,7 @@ const BODY = {
   phone: "+994005550101",
   description: null,
   price: { amount: 80, unit: "hour" },
+  point: null,
 };
 const send = (
   method: "PUT" | "DELETE",

@@ -1,12 +1,13 @@
 // src/lib/venues/reads.ts
 // Read models for venue pages and GET endpoints (venues spec §5).
 import "server-only";
-import { and, asc, count, eq, inArray, isNull, lte, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull, isNull, lte, sql, type SQL } from "drizzle-orm";
 import { requireAccountType } from "@/lib/auth/account";
 import { venuesWithOpenGames } from "@/lib/booking/reads";
-import { PAGE_SIZE, SPORT_KEYS, type Page, type SportKey } from "@/lib/booking/types";
+import { MAP_MAX, PAGE_SIZE, SPORT_KEYS, type Page, type SportKey } from "@/lib/booking/types";
 import { db } from "@/lib/db/client";
 import { cities, sports, venueOwnerProfiles, venues, venueSports } from "@/lib/db/schema";
+import { toPoint } from "@/lib/map/point";
 import { hasText } from "@/lib/search/sql";
 import {
   decodePriceCursor,
@@ -18,7 +19,7 @@ import { VenueError } from "./errors";
 import { photoUrls } from "./photo-urls";
 import type { VenueFilters } from "./schemas";
 import { PRICE_UNITS } from "./types";
-import type { City, Price, PriceUnit, VenueDetail, VenueOrder, VenueSummary } from "./types";
+import type { CityOnMap, Price, PriceUnit, VenueDetail, VenueOrder, VenueSummary } from "./types";
 
 const live = isNull(venues.deletedAt);
 
@@ -30,6 +31,8 @@ const summaryColumns = {
   priceAmount: venues.priceAmount,
   priceUnit: venues.priceUnit,
   photoId: venues.photoId,
+  lat: venues.lat,
+  lng: venues.lng,
 };
 
 const toPrice = (amount: number | null, unit: PriceUnit | null): Price | null =>
@@ -37,11 +40,12 @@ const toPrice = (amount: number | null, unit: PriceUnit | null): Price | null =>
 
 const inAppOrder = (keys: string[]): SportKey[] => SPORT_KEYS.filter((k) => keys.includes(k));
 
-export async function listCities(): Promise<City[]> {
-  return db
-    .select({ key: cities.key, name: cities.name })
+export async function listCities(): Promise<CityOnMap[]> {
+  const rows = await db
+    .select({ key: cities.key, name: cities.name, lat: cities.lat, lng: cities.lng })
     .from(cities)
     .orderBy(asc(cities.displayOrder));
+  return rows.map(({ lat, lng, ...city }) => ({ ...city, center: toPoint({ lat, lng }) }));
 }
 
 export async function hasLiveVenues(): Promise<boolean> {
@@ -149,6 +153,22 @@ export async function listVenues(
   };
 }
 
+// Every venue the filters leave that has a spot, for the map (maps spec). A to Z, and cut at
+// MAP_MAX.
+export async function listVenuesOnMap(
+  q: VenueFilters,
+  now: Date = new Date(),
+): Promise<VenueSummary[]> {
+  const rows = await db
+    .select(summaryColumns)
+    .from(venues)
+    .innerJoin(cities, eq(cities.id, venues.cityId))
+    .where(and(isNotNull(venues.lat), ...liveVenues(q, now)))
+    .orderBy(...ORDERS.name.by)
+    .limit(MAP_MAX);
+  return withSports(rows);
+}
+
 export async function countVenues(q: VenueFilters, now: Date = new Date()): Promise<number> {
   const [row] = await db
     .select({ n: count() })
@@ -158,7 +178,9 @@ export async function countVenues(q: VenueFilters, now: Date = new Date()): Prom
   return row?.n ?? 0;
 }
 
-type SummaryRow = Omit<VenueSummary, "sports" | "price" | "photo"> & {
+type SummaryRow = Omit<VenueSummary, "sports" | "price" | "photo" | "point"> & {
+  lat: number | null;
+  lng: number | null;
   priceAmount: number | null;
   priceUnit: PriceUnit | null;
   photoId: string | null;
@@ -176,11 +198,12 @@ async function withSports(rows: SummaryRow[]): Promise<VenueSummary[]> {
         rows.map((r) => r.id),
       ),
     );
-  return rows.map(({ priceAmount, priceUnit, photoId, ...venue }) => ({
+  return rows.map(({ priceAmount, priceUnit, photoId, lat, lng, ...venue }) => ({
     ...venue,
     sports: inAppOrder(played.filter((s) => s.venueId === venue.id).map((s) => s.key)),
     price: toPrice(priceAmount, priceUnit),
     photo: photoId ? photoUrls(venue.id, photoId) : null,
+    point: toPoint({ lat, lng }),
   }));
 }
 
@@ -224,12 +247,13 @@ async function readVenue(id: string, owned?: SQL): Promise<VenueDetail> {
       .where(eq(venueSports.venueId, id)),
   ]);
   if (!row) throw new VenueError("NOT_FOUND");
-  const { priceAmount, priceUnit, photoId, updatedAt, ...venue } = row;
+  const { priceAmount, priceUnit, photoId, lat, lng, updatedAt, ...venue } = row;
   return {
     ...venue,
     sports: inAppOrder(played.map((s) => s.key)),
     price: toPrice(priceAmount, priceUnit),
     photo: photoId ? photoUrls(venue.id, photoId) : null,
+    point: toPoint({ lat, lng }),
     updatedAt: updatedAt.toISOString(),
   };
 }

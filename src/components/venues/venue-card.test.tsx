@@ -13,6 +13,7 @@ const VENUE: VenueSummary = {
   address: "90 Union Avenue, Xətai",
   price: { amount: 70, unit: "hour" },
   photo: null,
+  point: null,
 };
 
 describe("VenueCard", () => {

@@ -21,6 +21,7 @@ const game = (n: number, over: Partial<GameSummary> = {}): GameSummary => ({
   locationText: null,
   venue: null,
   city: null,
+  point: null,
   skillLevel: null,
   capacity: 4,
   confirmedCount: 1,

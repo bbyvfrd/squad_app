@@ -15,6 +15,7 @@ const base: GameSummary = {
   locationText: null,
   venue: null,
   city: null,
+  point: null,
   skillLevel: null,
   capacity: 14,
   confirmedCount: 8,

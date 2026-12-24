@@ -1,6 +1,7 @@
 // src/lib/booking/schemas.ts
 // Request validation at the /api/v1 boundary (spec §5). Pure: the create form reuses it.
 import { z } from "zod";
+import { optionalPoint } from "@/lib/map/point";
 import { searchSchema } from "@/lib/search/text";
 import { CITY_KEY_MAX } from "@/lib/venues/types";
 import {
@@ -50,6 +51,7 @@ export const createGameSchema = z
     capacity: z.number().int().min(CAPACITY_MIN).max(CAPACITY_MAX),
     locationText: optionalText(LOCATION_MAX),
     city: optionalText(CITY_KEY_MAX), // a city key; the write checks that it exists
+    point: optionalPoint, // the exact spot of a typed place
     venueId: idSchema.nullish().transform((v) => v ?? null), // a listed venue
     skillLevel: z
       .enum(SKILL_LEVELS)
@@ -59,8 +61,9 @@ export const createGameSchema = z
   })
   // a game is at a listed venue or at a typed place
   .refine((g) => !g.venueId || !g.locationText, { path: ["venueId"] })
-  // a listed venue brings its own city, and a city alone is not a place
-  .refine((g) => !g.city || !!g.locationText, { path: ["city"] });
+  // a listed venue brings its own city and spot, and neither of them alone is a place
+  .refine((g) => !g.city || !!g.locationText, { path: ["city"] })
+  .refine((g) => !g.point || !!g.locationText, { path: ["point"] });
 export type CreateGameInput = z.output<typeof createGameSchema>;
 export type CreateGameBody = z.input<typeof createGameSchema>;
 

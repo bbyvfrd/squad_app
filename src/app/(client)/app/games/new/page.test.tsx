@@ -32,10 +32,11 @@ const VENUE = {
   phone: "+994005550101",
   price: null,
   photo: null,
+  point: null,
   description: null,
   updatedAt: "2026-05-28T09:00:00.000Z",
 };
-const GANJA = { key: "ganja", name: "Ganja" };
+const GANJA = { key: "ganja", name: "Ganja", center: null };
 const page = async (venue?: string | string[]) =>
   render(await NewGamePage({ searchParams: Promise.resolve({ venue }) }));
 const back = () => screen.getByRole("link", { name: "Back" });
@@ -46,7 +47,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(hasLiveVenues).mockResolvedValue(true);
   vi.mocked(getVenue).mockResolvedValue(VENUE);
-  vi.mocked(listCities).mockResolvedValue([VENUE.city, GANJA]);
+  vi.mocked(listCities).mockResolvedValue([{ ...VENUE.city, center: null }, GANJA]);
   vi.mocked(getStartingCity).mockResolvedValue(GANJA);
 });
 
@@ -119,6 +120,7 @@ describe("NewGamePage", () => {
       locationText: "Sahil Park, 12 Shore Street, Sabail",
       venue: { id: ID, name: VENUE.name, address: VENUE.address, city: VENUE.city },
       city: VENUE.city,
+      point: null,
       skillLevel: "advanced",
       capacity: 4,
       confirmedCount: 1,

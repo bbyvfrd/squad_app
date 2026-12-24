@@ -30,6 +30,7 @@ const played: GameSummary = {
   locationText: null,
   venue: null,
   city: null,
+  point: null,
   skillLevel: null,
   capacity: 4,
   confirmedCount: 2,
@@ -148,6 +149,8 @@ describe("Home, venues", () => {
     city: baku,
     address: "1 Test Street",
     price: null,
+    photo: null,
+    point: null,
   };
   const found = { items: [venue], nextCursor: null };
 
