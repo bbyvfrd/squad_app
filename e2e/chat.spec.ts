@@ -52,11 +52,14 @@ test("the organizer and a confirmed player talk, live", async ({ browser, baseUR
       await entry(organizer).click();
       await expect(organizer.getByRole("heading", { name: "No messages yet" })).toBeVisible();
       await box(organizer).fill("Bring a white shirt");
-      const saved = organizer.waitForResponse("**/messages"); // it shows before it is saved
+      // it shows before the server has it, and the player's page below needs the server to
+      const stored = organizer.waitForResponse(
+        (r) => r.request().method() === "POST" && r.url().endsWith("/messages"),
+      );
       await box(organizer).press("Enter");
       await expect(log(organizer)).toContainText("Bring a white shirt");
-      expect((await saved).status()).toBe(201);
       await expect(box(organizer)).toHaveValue("");
+      expect((await stored).ok()).toBe(true);
 
       // The game says there is something new, until it is read.
       await player.goto(game.url);
@@ -174,10 +177,17 @@ test("a long chat opens at its end and leaves a reader in peace", async ({ brows
     for (const player of players) {
       await actOn(organizer, await requestSpot(player, game.id), "approve");
     }
-    let n = 0;
-    for (const page of players) {
-      for (let i = 0; i < 9; i += 1) await send(page, game.id, `Message number ${(n += 1)}`);
-    }
+    // Nine from each of the six. The first nine and the last must be in order; the rest only
+    // fill the chat, so the others write them at the same time.
+    const number = (n: number) =>
+      send(players[Math.ceil(n / 9) - 1], game.id, `Message number ${n}`);
+    for (let n = 1; n <= 9; n += 1) await number(n);
+    await Promise.all(
+      [10, 19, 28, 37, 46].map(async (first) => {
+        for (let n = first; n < Math.min(first + 9, 54); n += 1) await number(n);
+      }),
+    );
+    await number(54);
     await organizer.setViewportSize({ width: 390, height: 844 });
     await organizer.goto(`${game.url}/chat`);
     const message = (i: number) => log(organizer).getByText(`Message number ${i}`, { exact: true });
