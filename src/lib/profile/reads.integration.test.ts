@@ -51,6 +51,7 @@ describe("getProfile details", () => {
       name: "New Player",
       email: `${id}@example.com`,
       city: null,
+      sports: [],
       levels: NONE,
       stats: { played: 0, hosted: 0, mostPlayed: null },
     });

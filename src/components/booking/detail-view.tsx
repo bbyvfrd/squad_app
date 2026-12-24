@@ -4,16 +4,20 @@ import { useId, useRef, useState, useTransition } from "react";
 import { ChatRow } from "@/components/chat/chat-row";
 import { Link } from "@/components/ui/link";
 import { useRouter } from "next/navigation";
+import { InviteRow, ShareButton } from "@/components/invite/share-game";
+import { PersonSheet } from "@/components/safety/person-sheet";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { IconButton } from "@/components/ui/icon-button";
 import { SkillTag } from "@/components/ui/skill-tag";
 import { SportGlyph, SportTint } from "@/components/ui/sport-chip";
 import { Spots } from "@/components/ui/spots";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { toast } from "@/components/ui/toast";
+import { DELETED_NAME } from "@/lib/account/types";
 import { attemptWrite, bookingClient } from "@/lib/booking/client";
 import { formatDayLong, formatTimeRange } from "@/lib/booking/time";
-import type { GameDetail } from "@/lib/booking/types";
+import type { GameDetail, Person } from "@/lib/booking/types";
 import { detailState, type DetailState, nothingPending } from "@/lib/booking/view";
 import { cn } from "@/lib/ui/cn";
 import { venuePlace } from "@/lib/venues/format";
@@ -44,18 +48,24 @@ export function DetailView({
   pendingNames,
   unread,
   now,
+  viewerId,
 }: {
   game: GameDetail;
   pendingNames?: string[]; // organizer only: who is waiting for an answer
   unread?: number; // messages in the chat, for those who are in it
   now: string; // the server's render time, ISO 8601
+  viewerId?: string; // without it nobody can be reported or blocked from here
 }) {
   const router = useRouter();
+  const [person, setPerson] = useState<Person | null>(null); // whose options are open
+  // Not oneself, and not an account that is gone.
+  const canOpen = (p: Person) => !!viewerId && p.id !== viewerId && p.name !== DELETED_NAME;
   const [requesting, setRequesting] = useState(false);
   const [confirming, setConfirming] = useState<ConfirmKind | null>(null);
   const state = detailState(game);
   const organizing = game.viewer.role === "organizer";
   const organizer = game.organizer.name;
+  const inviting = game.status === "open" && !game.started; // there is a spot to ask for
   const confirmKind = CONFIRM_FOR[state];
   // The old action stays on screen until the refreshed data lands, so hold it.
   const [refreshing, startRefresh] = useTransition();
@@ -236,6 +246,7 @@ export function DetailView({
           <div className="v1-badges">
             {organizing && <StatusBadge kind="viewer" status="hosting" />}
             <StatusBadge kind="game" status={game.status} />
+            {inviting && <ShareButton game={game} now={now} />}
           </div>
         </div>
         <div className="v1-hero-bottom">
@@ -277,11 +288,12 @@ export function DetailView({
       </ReturnHere>
 
       {organizing && <PendingRow game={game} names={pendingNames} />}
+      {organizing && inviting && <InviteRow game={game} now={now} />}
 
       <div className="hm-sec">
         <h2 className="hm-sec-title">Who&apos;s going</h2>
       </div>
-      <Roster game={game} />
+      <Roster game={game} canOpen={canOpen} onOpen={setPerson} />
       <ChatRow game={game} unread={unread} />
 
       {!organizing && (
@@ -297,6 +309,16 @@ export function DetailView({
               <div className="v1-host-name">{organizer}</div>
               <div className="v1-host-role">Organizer</div>
             </div>
+            {canOpen(game.organizer) && (
+              <IconButton
+                icon="more_horiz"
+                label={`Report or block ${organizer}`}
+                ghost
+                className="sf-more"
+                aria-haspopup="dialog"
+                onClick={() => setPerson(game.organizer)}
+              />
+            )}
           </div>
         </>
       )}
@@ -331,6 +353,20 @@ export function DetailView({
         onClose={() => setRequesting(false)}
         refresh={refresh}
       />
+      {person && (
+        <PersonSheet
+          person={person}
+          about={{ gameId: game.id }}
+          open
+          onClose={() => setPerson(null)}
+          onBlocked={() => {
+            // the game itself is gone for someone without a spot who blocks its organizer
+            if (person.id === game.organizer.id && !game.viewer.participationId) {
+              router.replace("/app/games");
+            } else refresh();
+          }}
+        />
+      )}
       {confirmKind && (
         <ConfirmSheet
           kind={confirmKind}
@@ -378,10 +414,23 @@ function Place({ game: { venue, locationText, city } }: { game: GameDetail }) {
 }
 
 // Seven faces, then "+N more", then dashed open spots up to eight tiles.
-function Roster({ game }: { game: GameDetail }) {
-  const shown = game.roster.slice(0, 7);
+// Tapping a player opens what one can do about them; "+N more" shows everyone.
+function Roster({
+  game,
+  canOpen,
+  onOpen,
+}: {
+  game: GameDetail;
+  canOpen: (p: Person) => boolean;
+  onOpen: (p: Person) => void;
+}) {
+  const [all, setAll] = useState(false);
+  const shown = all ? game.roster : game.roster.slice(0, 7);
   const extra = game.confirmedCount - shown.length;
-  const open = Math.max(0, Math.min(8 - shown.length - (extra > 0 ? 1 : 0), game.spotsLeft));
+  // nobody can take a spot in a game that is off or under way
+  const joinable = game.status !== "cancelled" && !game.started;
+  const free = joinable ? game.spotsLeft : 0;
+  const open = Math.max(0, Math.min(8 - shown.length - (extra > 0 ? 1 : 0), free));
   return (
     <div className="v1-roster">
       <Spots
@@ -390,21 +439,38 @@ function Roster({ game }: { game: GameDetail }) {
         cancelled={game.status === "cancelled"}
       />
       <div className="v1-people">
-        {shown.map((p) => (
-          <div key={p.id} className="v1-person">
-            <span className="v1-person-av" aria-hidden>
-              {initials(p.name)}
-            </span>
-            <span className={cn("v1-person-nm", p.id === game.organizer.id && "is-host")}>
-              {p.name}
-            </span>
-          </div>
-        ))}
+        {shown.map((p) => {
+          const face = (
+            <>
+              <span className="v1-person-av" aria-hidden>
+                {initials(p.name)}
+              </span>
+              <span className={cn("v1-person-nm", p.id === game.organizer.id && "is-host")}>
+                {p.name}
+              </span>
+            </>
+          );
+          return canOpen(p) ? (
+            <button
+              key={p.id}
+              type="button"
+              className="v1-person"
+              aria-haspopup="dialog"
+              onClick={() => onOpen(p)}
+            >
+              {face}
+            </button>
+          ) : (
+            <div key={p.id} className="v1-person">
+              {face}
+            </div>
+          );
+        })}
         {extra > 0 && (
-          <div className="v1-person is-more">
+          <button type="button" className="v1-person is-more" onClick={() => setAll(true)}>
             <span className="v1-person-av">+{extra}</span>
             <span className="v1-person-nm">more</span>
-          </div>
+          </button>
         )}
         {Array.from({ length: open }, (_, i) => (
           <div key={i} className="v1-person is-empty">

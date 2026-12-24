@@ -922,3 +922,18 @@
     animation: none;
   }
 }
+
+/* Touch areas of at least 44px for the small controls, without moving anything. */
+.au-link {
+  padding-block: 14px; /* inline, so the line keeps its height */
+}
+.au-reveal,
+.au-toggle {
+  position: relative;
+}
+.au-reveal::after,
+.au-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -12px;
+}

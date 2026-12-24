@@ -9,10 +9,10 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
-    await requireUser(req);
+    const user = await requireUser(req);
     const query = gameFiltersSchema.safeParse(Object.fromEntries(new URL(req.url).searchParams));
     if (!query.success) throw new BookingError("INVALID_INPUT");
-    return NextResponse.json(await countOpenGames(query.data));
+    return NextResponse.json(await countOpenGames(user.id, query.data));
   } catch (err) {
     return toApiErrorResponse(err, req);
   }

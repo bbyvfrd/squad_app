@@ -145,7 +145,8 @@ export function useChat(gameId: string, initial: ChatPage, onShutOut: () => void
     },
     // Throws when it fails: the caller says so.
     async loadAbove() {
-      const page = await chatClient.read(gameId, { before: messages[0].seq });
+      const first = messages[0]?.seq ?? cursor.current + 1; // or all of them were hidden
+      const page = await chatClient.read(gameId, { before: first });
       // a change to one of these that came while they loaded was left out: ask for it again
       cursor.current = Math.min(cursor.current, page.cursor);
       aboveRef.current = page.more;
@@ -155,6 +156,10 @@ export function useChat(gameId: string, initial: ChatPage, onShutOut: () => void
     async remove(messageId: string) {
       await chatClient.remove(messageId);
       pollNow.current();
+    },
+    // After blocking someone. From then on the server leaves them out too.
+    hide(authorId: string) {
+      setMessages((shown) => shown.filter((m) => m.author.id !== authorId));
     },
   };
 }

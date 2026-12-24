@@ -21,10 +21,16 @@ export function ButtonLink({
   variant,
   size,
   className,
+  prefetch,
   children,
-}: ButtonLook & { href: string; className?: string; children: React.ReactNode }) {
+}: ButtonLook & {
+  href: string;
+  className?: string;
+  prefetch?: false; // for a page whose answer changes once someone signs in
+  children: React.ReactNode;
+}) {
   return (
-    <Link href={href} className={buttonClass({ variant, size }, className)}>
+    <Link href={href} prefetch={prefetch} className={buttonClass({ variant, size }, className)}>
       {children}
     </Link>
   );

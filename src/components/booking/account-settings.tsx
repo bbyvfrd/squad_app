@@ -5,14 +5,15 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Alert } from "@/components/ui/alert";
 import { Icon } from "@/components/ui/icon";
+import { Link } from "@/components/ui/link";
 import { ThemeChoice, useHydrated } from "@/components/ui/theme-toggle";
 import { authClient } from "@/lib/auth/client";
 
-// The theme choice and sign out, as rows: on a player's Profile and in the owner's Account
+// The theme choice, the way to the sign-in details and sign out, as rows: on a player's Profile and in the owner's Account
 // sheet. Sign out clears the session cookie via /api/v1/auth/signout, then replaces to
 // /welcome so back-nav can't return to an authed screen. If that fails the session is
 // still open, so the screen stays and says so.
-export function AccountSettings() {
+export function AccountSettings({ side }: { side: "/app" | "/venue" }) {
   const router = useRouter();
   const { resolvedTheme } = useTheme();
   const dark = useHydrated() && resolvedTheme === "dark"; // the server doesn't know the theme
@@ -42,6 +43,13 @@ export function AccountSettings() {
         <span className="v1-opt-title">Theme</span>
         <ThemeChoice />
       </div>
+      <Link href={`${side}/account`} className="v1-opt">
+        <span className="v1-opt-ic">
+          <Icon name="lock" size={20} />
+        </span>
+        <span className="v1-opt-title">Account and security</span>
+        <Icon name="chevron_right" size={20} className="v1-row-go" />
+      </Link>
       {failed && (
         <Alert variant="error" title="You're still signed in">
           Check your connection, then try again.

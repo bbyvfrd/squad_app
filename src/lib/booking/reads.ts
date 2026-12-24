@@ -20,6 +20,7 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
+import { DELETED_NAME } from "@/lib/account/types";
 import { db } from "@/lib/db/client";
 import {
   cities,
@@ -30,6 +31,7 @@ import {
   sports,
   venues,
 } from "@/lib/db/schema";
+import { isBlockedBetween, notBlockedFrom } from "@/lib/safety/blocked";
 import { hasText } from "@/lib/search/sql";
 import { savedPlace } from "@/lib/venues/format";
 import type { City } from "@/lib/venues/types";
@@ -42,6 +44,7 @@ import {
   PAGE_SIZE,
   type GameCounts,
   type GameDetail,
+  type GameInvite,
   type GameSummary,
   type Page,
   type Person,
@@ -190,6 +193,14 @@ export async function getGameDetail(
   const [row] = await selectGames(and(eq(games.id, gameId), isNull(games.deletedAt)));
   if (!row) throw new BookingError("NOT_FOUND");
   const { summaries, rosters } = await buildSummaries(viewerId, [row], now);
+  // Kept apart from the organizer, it is not there. Someone who asked for a spot before that
+  // still sees what became of it.
+  if (
+    !summaries[0].viewer.participationId &&
+    (await isBlockedBetween(db, viewerId, row.organizerId))
+  ) {
+    throw new BookingError("NOT_FOUND");
+  }
   const [skill] = await db
     .select({ level: clientSportSkills.skillLevel })
     .from(clientSportSkills)
@@ -204,16 +215,53 @@ export async function getGameDetail(
   };
 }
 
+// The game behind an invite link (invite link spec). PUBLIC: anyone with the link reads it,
+// signed in or not. So every field is named here one by one, and none may be added without
+// deciding that a stranger can see it: no players, no notes, no ids of people, and of the
+// organizer only the first name.
+export async function getGameInvite(gameId: string, now: Date = new Date()): Promise<GameInvite> {
+  const [row] = await selectGames(and(eq(games.id, gameId), isNull(games.deletedAt)));
+  if (!row) throw new BookingError("NOT_FOUND");
+  const [{ n: confirmedCount }] = await db
+    .select({ n: count() })
+    .from(participations)
+    .where(and(eq(participations.gameId, gameId), eq(participations.status, "approved")));
+  const venue = row.venue && row.city ? { ...row.venue, city: row.city } : null;
+  const organizer = nameOf({
+    fullName: row.organizerFullName,
+    displayName: row.organizerDisplayName,
+  });
+  return {
+    id: row.id,
+    sport: row.sport as SportKey,
+    title: row.title,
+    startsAt: row.startsAt.toISOString(),
+    endsAt: row.endsAt?.toISOString() ?? null,
+    locationText: venue ? savedPlace(venue) : row.locationText,
+    venue,
+    city: row.city,
+    skillLevel: row.skillLevel,
+    capacity: row.capacity,
+    confirmedCount,
+    spotsLeft: spotsLeft({ capacity: row.capacity, confirmedCount }),
+    status: displayStatus({ status: row.status, capacity: row.capacity, confirmedCount }),
+    started: hasStarted(row.startsAt, now),
+    organizerFirstName: organizer === DELETED_NAME ? organizer : organizer.trim().split(/\s+/)[0],
+  };
+}
+
 // When a game starts, as the clock in Baku shows it. The zone is written into the SQL: as a
 // parameter it would make two uses in one query two different expressions.
 const startInBaku = sql`${games.startsAt} at time zone ${sql.raw(`'${APP_TIME_ZONE}'`)}`;
 
 // The open games that haven't started, narrowed by the filters that are on. The list and
-// the counts share it, so they can't disagree. Needs sports joined, and liveVenue too for a
+// the counts share it, so they can't disagree. Both also leave out the games of people the
+// viewer is kept apart from. Needs sports joined, and liveVenue too for a
 // city or a text.
-function openGames(q: GameFilters, now: Date): SQL[] {
+function openGames(q: GameFilters & { sports?: SportKey[] }, now: Date): SQL[] {
   const conds: SQL[] = [eq(games.status, "open"), isNull(games.deletedAt), gt(games.startsAt, now)];
   if (q.sport) conds.push(eq(sports.key, q.sport));
+  if (q.sports) conds.push(inArray(sports.key, q.sports));
   if (q.venue) conds.push(eq(games.venueId, q.venue));
   if (q.city) {
     const city = db.select({ id: cities.id }).from(cities).where(eq(cities.key, q.city));
@@ -259,11 +307,12 @@ export const venuesWithOpenGames = (sport: SportKey | undefined, now: Date) =>
 
 export async function listOpenGames(
   viewerId: string,
-  q: GameFilters & { cursor?: string; limit?: number },
+  // `sports`: any of several, for Home. The Games screen filters by one.
+  q: GameFilters & { sports?: SportKey[]; cursor?: string; limit?: number },
   now: Date = new Date(),
 ): Promise<Page<GameSummary>> {
   const limit = q.limit ?? PAGE_SIZE;
-  const conds = openGames(q, now);
+  const conds = [...openGames(q, now), notBlockedFrom(viewerId, games.organizerId)];
   if (q.cursor) {
     const c = decodeCursor(q.cursor);
     if (!c) throw new BookingError("INVALID_INPUT");
@@ -284,6 +333,7 @@ export async function listOpenGames(
 // How many games the filters leave: in all (on the chosen day, if there is one), and on each
 // day of the slider. The day numbers leave the chosen day out, so the slider keeps its shape.
 export async function countOpenGames(
+  viewerId: string,
   { day, ...q }: GameFilters,
   now: Date = new Date(),
 ): Promise<GameCounts> {
@@ -293,7 +343,7 @@ export async function countOpenGames(
     .from(games)
     .innerJoin(sports, eq(sports.id, games.sportId))
     .leftJoin(venues, liveVenue)
-    .where(and(...openGames(q, now)))
+    .where(and(...openGames(q, now), notBlockedFrom(viewerId, games.organizerId)))
     .groupBy(startDay);
   const on = new Map(rows.map((r) => [r.date, r.n]));
   return {

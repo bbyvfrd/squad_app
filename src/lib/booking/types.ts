@@ -80,6 +80,12 @@ export type GameDetail = GameSummary & {
   viewerLevel: SkillLevel | null; // the viewer's level for this game's sport
 };
 
+// What the invite page shows someone without an account: no players, no notes, and only the
+// organizer's first name. See getGameInvite.
+export type GameInvite = Omit<GameSummary, "organizer" | "going" | "viewer" | "pendingCount"> & {
+  organizerFirstName: string;
+};
+
 export type RequestRow = {
   id: string;
   player: Person;

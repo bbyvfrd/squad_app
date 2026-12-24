@@ -221,7 +221,9 @@ web3 = 30
 enable_signup = true
 # If enabled, a user will be required to confirm any email change on both the old, and new email
 # addresses. If disabled, only the new email is required to confirm.
-double_confirm_changes = true
+# Off: the app asks for the password first, and the old address is told (email_changed below).
+# Someone who lost their old mailbox can still move their account.
+double_confirm_changes = false
 # If enabled, users need to confirm their email address before signing in.
 enable_confirmations = false
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
@@ -243,16 +245,26 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Uncomment to customize email template
-# [auth.email.template.invite]
-# subject = "You have been invited"
-# content_path = "./supabase/templates/invite.html"
+# The app asks for the six-digit code, so these emails carry a code and no link: a link would
+# open a page that does not exist. infra/terraform/modules/data sends the same files to the
+# hosted projects.
+[auth.email.template.recovery]
+subject = "Your SQUAD password reset code"
+content_path = "./supabase/templates/recovery.html"
 
-# Uncomment to customize notification email template
-# [auth.email.notification.password_changed]
-# enabled = true
-# subject = "Your password has been changed"
-# content_path = "./templates/password_changed_notification.html"
+[auth.email.template.email_change]
+subject = "Your SQUAD code to confirm this email"
+content_path = "./supabase/templates/email_change.html"
+
+[auth.email.notification.password_changed]
+enabled = true
+subject = "Your SQUAD password was changed"
+content_path = "./templates/password_changed.html"
+
+[auth.email.notification.email_changed]
+enabled = true
+subject = "Your SQUAD email was changed"
+content_path = "./templates/email_changed.html"
 
 [auth.sms]
 # Allow/disallow new user signups via SMS to your project.

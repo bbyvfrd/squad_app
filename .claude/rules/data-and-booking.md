@@ -44,6 +44,7 @@ paths:
 - Chat logic is in `src/lib/chat/`. Every read and write starts with `chatFor` in `access.ts`: the organizer and players with a confirmed spot, checked each time.
 - Every change to a chat takes its number from `nextChange` in `writes.ts`. Writing to `game_messages` without it makes open chats miss the change.
 - The text of a removed message stays in the table for reports. Never return it to anyone in the chat.
+- What someone the reader blocked wrote is left out: `seenBy` in `reads.ts` for messages and counts, `blockersOf` for notifications. The organizer sees everything in their own game.
 - The three tables have no policy and no grant. Keep them out of the Data API.
 
 ## Schema

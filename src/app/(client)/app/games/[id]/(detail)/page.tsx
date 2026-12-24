@@ -33,6 +33,7 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
       pendingNames={pendingNames}
       unread={unread}
       now={new Date().toISOString()}
+      viewerId={user.id}
     />
   );
 }

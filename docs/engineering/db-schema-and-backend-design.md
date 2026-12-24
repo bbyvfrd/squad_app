@@ -37,7 +37,7 @@ These were settled before this design and are cited, not re-decided:
 
 ## 2. Entity model
 
-Ten tables carry the core of the app, and three more hold the chat of each game (see "Game chat" in §3). Identity uses the shared-account + split-profile model; `sports` and `cities` are lookup tables (not enums) so their sets can grow without a migration; spots-remaining is **derived** (count of `approved` participations), never stored. A person's phone lives in `auth.users` only — it is never mirrored onto `profiles` (privacy; see §3). A venue's phone is in `venues`: the owner publishes it for players to call.
+Eleven tables carry the core of the app, and three more hold the chat of each game (see "Game chat" in §3). Identity uses the shared-account + split-profile model; `sports` and `cities` are lookup tables (not enums) so their sets can grow without a migration; spots-remaining is **derived** (count of `approved` participations), never stored. A person's phone lives in `auth.users` only — it is never mirrored onto `profiles` (privacy; see §3). A venue's phone is in `venues`: the owner publishes it for players to call.
 
 **Live diagram (Miro):** https://miro.com/app/board/uXjVHMLmYbQ=/ — the interactive ERD/board version of this schema.
 
@@ -51,6 +51,8 @@ erDiagram
   PROFILES   ||--o{ VENUES : owns
   CLIENT_PROFILES ||--o{ CLIENT_SPORT_SKILLS : "declares level"
   SPORTS     ||--o{ CLIENT_SPORT_SKILLS : ""
+  CLIENT_PROFILES ||--o{ CLIENT_SPORTS : "wants to see first"
+  SPORTS     ||--o{ CLIENT_SPORTS : ""
   SPORTS     ||--o{ GAMES : categorizes
   VENUES     |o--o{ GAMES : "contextualizes (optional)"
   GAMES      ||--o{ GAME_MESSAGES : "is talked about in"
@@ -106,6 +108,15 @@ CREATE TABLE client_profiles (
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now()
 );
+
+-- The sports a player wants to see first. Private to the player.
+CREATE TABLE client_sports (
+  profile_id   uuid     NOT NULL REFERENCES client_profiles(profile_id) ON DELETE CASCADE,
+  sport_id     smallint NOT NULL REFERENCES sports(id) ON DELETE RESTRICT,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (profile_id, sport_id)
+);
+CREATE INDEX client_sports_sport_idx ON client_sports (sport_id);
 
 -- A client's declared level per sport. Advisory: nothing here gates joining a
 -- game — the value drives the organizer's "below required" indicator only.
@@ -205,7 +216,7 @@ CREATE TABLE venue_sports (
 
 **A venue on a game.** `location_text` always holds the venue's name and address from when the game was created. Reads show the venue's current details while it is listed, and the saved text once it is removed.
 
-**Game chat (migration 0016).** `game_messages` holds the messages, `game_chats` one counter for each chat, and `game_chat_reads` how far each person has read. The counter numbers every change to a chat, and raising it locks that chat until the transaction ends. So changes commit in the order of their numbers, and an open chat can ask for everything after number N without missing one. `seq` is a message's place in the chat. `change` is the last thing that happened to it: it was added, or removed. A removed message keeps its text for reports, and nothing serves it again. Details: [chat spec](specs/2026-12-24-game-chat-design.md).
+**Game chat (migration 0016).** `game_messages` holds the messages, `game_chats` one counter for each chat, and `game_chat_reads` how far each person has read. The counter numbers every change to a chat, and raising it locks that chat until the transaction ends. So changes commit in the order of their numbers, and an open chat can ask for everything after number N without missing one. `seq` is a message's place in the chat. `change` is the last thing that happened to it: it was added, or removed. A removed message keeps its text for reports, and nothing serves it again. A reader does not get what someone they blocked wrote, except the organizer of the game. Details: [chat spec](specs/2026-12-24-game-chat-design.md).
 
 ## 4. Indexing strategy
 
@@ -251,6 +262,7 @@ This is who may do what. Create and Update happen only through `/api/v1`; the wr
 | ----------------------------- | ---------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------- |
 | profiles                      | authenticated, all but `city_id`; self: all          | trigger (on signup)                                 | self                                              |
 | client / venue_owner profiles | self                                                 | self                                                | self                                              |
+| client_sports                 | self                                                 | self                                                | self                                              |
 | client_sport_skills           | authenticated (organizers need requesters' levels)   | self                                                | self                                              |
 | sports                        | authenticated                                        | — seeded                                            | — service-role                                    |
 | cities                        | authenticated                                        | — seeded                                            | — service-role                                    |
@@ -284,6 +296,11 @@ CREATE POLICY client_self ON client_profiles FOR ALL TO authenticated
 ALTER TABLE venue_owner_profiles ENABLE ROW LEVEL SECURITY;
 CREATE POLICY venue_owner_self ON venue_owner_profiles FOR ALL TO authenticated
   USING ((select auth.uid()) = profile_id) WITH CHECK ((select auth.uid()) = profile_id);
+
+-- client_sports — self only, and no write policy
+ALTER TABLE client_sports ENABLE ROW LEVEL SECURITY;
+CREATE POLICY cs_select ON client_sports FOR SELECT TO authenticated
+  USING ((select auth.uid()) = profile_id);
 
 -- client_sport_skills — readable by all authenticated (organizers need requesters' levels); writable by self
 ALTER TABLE client_sport_skills ENABLE ROW LEVEL SECURITY;
@@ -387,8 +404,8 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `PUT /games/:id/messages/read`                       | `{seq}`: read up to this message                         | in the chat        | shipped                                       |
 | `DELETE /messages/:id`                               | Remove a message                                         | author, organizer  | shipped                                       |
 | `GET /me/games` · `GET /me/participations`           | Dashboards                                               | self               | `/me/games` shipped; `/me/participations` not |
-| `GET /me/profile`                                    | Own name, email, city, levels and stats                  | self, not a venue  | shipped                                       |
-| `PATCH /me/profile`                                  | Change own name, city or both; an empty city clears it   | self, not a venue  | shipped                                       |
+| `GET /me/profile`                                    | Own name, email, city, sports, levels and stats          | self, not a venue  | shipped                                       |
+| `PATCH /me/profile`                                  | Change own name, city or sports; what is left out stays  | self, not a venue  | shipped                                       |
 | `GET /me/starting-city`                              | City a typed place starts with, see below                | self               | shipped                                       |
 | `PUT /me/sport-skills/:sport`                        | Save own level for a sport                               | self               | shipped                                       |
 | `GET /venues`                                        | Browse, filter, search and sort live venues              | any auth           | shipped; filters below                        |
@@ -397,7 +414,7 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `POST /venues`                                       | Publish a listing, at most 10 per owner                  | venue              | shipped                                       |
 | `PUT /venues/:id` · `DELETE /venues/:id`             | Replace or remove a listing                              | its owner          | shipped                                       |
 | `GET /me/venues`                                     | Venue-owner dashboard                                    | venue              | shipped                                       |
-| `GET /games/by-token/:shareToken`                    | Resolve invite link                                      | seam               | not built                                     |
+| `GET /invites/:id`                                   | What an invite link shows a stranger                     | public             | shipped                                       |
 
 The auth endpoints under `/api/v1/auth` are also live; this table does not list them.
 
@@ -443,7 +460,7 @@ Outside-in; infra layers reuse the foundation plan, data layers come from this d
 **Open / deferred (with seams):**
 
 - Mandatory-vs-optional field rules: for venue listings the founder answered on 2026-12-23, see the [venues spec](specs/2026-12-23-venues-design.md). For games the founder answered on 2026-10-02: sport, title, start and capacity are required, the rest optional.
-- The invite/share **artifact** (token mechanism reserved via `games.share_token`; the artifact itself undefined).
+- Revocable invite links. The [invite link](specs/2026-12-24-invite-link-and-sports-design.md) uses the game id; `games.share_token` is reserved and unused.
 - Cross-surface account behavior: since 2026-12-23 an account is either a player or a venue, never both. Linking the two is left for later.
 - Capacity counter optimization (maintained count vs. live `count(*)`) — only if profiling demands it.
 - Rate limiting, file/avatar storage, real venue→game booking, payments, ratings, teams — deferred-with-seams per the foundation plan.

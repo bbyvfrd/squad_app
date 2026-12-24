@@ -7,15 +7,31 @@ export function homeFor(type: AccountType | null): "/app" | "/venue" | "/intent"
   return "/intent"; // undecided: choose there
 }
 
-// `next` is the page the proxy sent a signed-out visitor from. Anyone can put anything in
-// a link, so it is followed only when, resolved as a browser would resolve it, it is a
-// page on this site and on the visitor's own side.
+// `next` is the page someone was on their way to: the one the proxy sent a signed-out visitor
+// from, or the game of an invite link. Anyone can put anything in a link, so it is followed
+// only when, resolved as a browser would resolve it, it is a page on this site and on `side`.
+function pageOn(side: "/app" | "/venue", next: string | null): string | null {
+  const base = "http://squad.invalid";
+  if (!next || !URL.canParse(next, base)) return null;
+  const url = new URL(next, base);
+  const own = url.pathname === side || url.pathname.startsWith(`${side}/`);
+  return url.origin === base && own ? `${url.pathname}${url.search}` : null;
+}
+
 export function afterSignIn(type: AccountType | null, next: string | null): string {
   const home = homeFor(type);
-  if (type === null || !next) return home;
-  const base = "http://squad.invalid";
-  if (!URL.canParse(next, base)) return home;
-  const url = new URL(next, base);
-  const own = url.pathname === home || url.pathname.startsWith(`${home}/`);
-  return url.origin === base && own ? `${url.pathname}${url.search}` : home;
+  return home === "/intent" ? intentPath(next) : (pageOn(home, next) ?? home);
 }
+
+// After "How will you use SQUAD?", which makes the account a player.
+export const afterIntent = (next: string | null): string => pageOn("/app", next) ?? "/app";
+
+// The sign-up steps carry a player's page along to the end.
+export function withNext(
+  path: "/signup" | "/signin" | "/intent" | "/forgot",
+  next: string | null,
+): string {
+  const page = pageOn("/app", next);
+  return page ? `${path}?next=${encodeURIComponent(page)}` : path;
+}
+export const intentPath = (next: string | null): string => withNext("/intent", next);

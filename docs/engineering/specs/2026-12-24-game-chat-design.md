@@ -25,6 +25,15 @@
 - The chat closes 24 hours after the game ends, or starts if it has no end time. A cancelled game is no exception: people still need to talk about it.
 - Links are plain text. People here may be strangers, and a link is the usual way to cheat someone.
 
+### Reporting and blocking
+
+Someone else's message has a "..." button. It opens the same sheet as a player on the game page: "Report message" and "Block", and for the organizer "Remove message" too.
+
+- A report keeps a copy of the text, read by the server and never taken from the browser. A message that was removed can still be reported by someone who has it on screen, so taking it down does not hide what it said.
+- Blocking someone hides what they write in every game chat from the one who blocked: the messages, the unread count and the notifications. It hides nothing from the other person and does not tell them. Unblocking brings the messages back.
+- The organizer still sees everything in their own game, also from someone they blocked, because nobody else can take a message down.
+- Someone who blocks the organizer of a game they still have a spot in no longer sees the organizer's messages either.
+
 ## 3. Live messages
 
 An open chat asks the server every 3 seconds for what changed after the last number it saw. After 2 quiet minutes it asks every 10 seconds, and in a hidden tab not at all. When nothing changed, that is one small query.
@@ -48,15 +57,17 @@ Why not a socket or a stream: Supabase Realtime needs the vendor's client and a 
 | `POST /api/v1/games/:id/messages` `{ body }` | 201 `{ message }`, or 200 if that key was already sent |
 | `PUT /api/v1/games/:id/messages/read` `{ seq }` | `{ read: { seq } }` |
 | `DELETE /api/v1/messages/:id` | 204 |
+| `POST /api/v1/reports` with `messageId` | 201 `{ report }`; it belongs to account safety |
 
 | Error | Status | When |
 | --- | --- | --- |
 | `NOT_IN_GAME` | 403 | no confirmed spot |
-| `NOT_FOUND` | 404 | no such game, or a message this person may not remove |
+| `NOT_FOUND` | 404 | no such game, or a message this person may not remove or report |
 | `CHAT_CLOSED` | 409 | writing after it closed |
 | `TOO_FAST` | 429 | over the limit above |
 
 ## 6. Known limits
 
-- A deleted account takes its messages along. An open chat shows them until it is reopened.
+- A deleted account takes its messages along, but not the copy in a report. An open chat shows them until it is reopened.
+- An open chat that belongs to someone who blocks a person elsewhere, on the game page of another tab for example, shows what is already on screen until it is reopened.
 - The text of a removed message stays in the database, for reports. Nothing deletes it yet.

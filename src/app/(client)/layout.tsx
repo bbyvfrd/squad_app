@@ -5,6 +5,7 @@ import "./core-loop.css";
 import "./venues.css";
 import "./profile.css";
 import "./search.css";
+import "./account.css";
 import "./chat.css";
 
 // The client surface: one centered phone-width column. Screens own their padding

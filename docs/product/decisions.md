@@ -48,7 +48,7 @@ Decided by the founder on 2026-12-23. Built by 2026-12-24, not released yet. The
 - Profile is the last tab and only its owner sees it. It shows name, city, levels, games played, games hosted and the most played sport. Name, city and levels can be changed there.
 - "Played" means a confirmed spot in a game that started and wasn't cancelled. It includes hosted games. The app doesn't record who turned up.
 - Every tap reacts at once and every page has a placeholder. Pages don't slide.
-- The invite link is the next feature after this one.
+- The invite link is the next feature after this one. Built 2026-12-24, see the open question below.
 
 ## Chosen on 2026-12-24: game chat
 
@@ -58,6 +58,7 @@ On 2026-12-24 the founder asked for every feature an app like this needs. Chat h
 - The organizer and players with a confirmed spot can read and write. Someone who leaves or is removed loses it at once. A newly confirmed player sees what was written before.
 - It is text only: no photos, and links can't be tapped.
 - Authors can remove their own messages. The organizer can remove any message in their game. Everyone sees that a message was removed.
+- Any message from someone else can be reported, and SQUAD gets a copy of its text. Blocking someone hides what they write from the one who blocked, except from an organizer in their own game, who has to be able to remove it.
 - It closes 24 hours after the game ends, or starts if it has no end time, and can be read after that. A cancelled game keeps its chat until then.
 - New messages arrive within about three seconds while the chat is open. There are no "seen" marks and no "typing" signs.
 
@@ -107,4 +108,4 @@ Older notes disagreed on these points. The founder's rule was that the built app
 
 Ask the founder. Don't answer these in code.
 
-1. What does an organizer share to invite players? See [invite link](../ideas/invite-link.md).
+1. What does an organizer share to invite players? See [invite link](../ideas/invite-link.md). A first version was built on 2026-12-24: a link to a public game page with a picture of the match. The [spec](../engineering/specs/2026-12-24-invite-link-and-sports-design.md) lists what needs confirming, above all that the page shows a game's place to people who aren't signed in.

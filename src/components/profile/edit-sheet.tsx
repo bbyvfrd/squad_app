@@ -94,13 +94,19 @@ export function EditSheet({
   sub,
   onSubmit = edit.save,
   incomplete,
+  action = ["Save", "Saving"],
+  danger,
   children,
 }: {
-  edit: Pick<ReturnType<typeof useEdit>, "open" | "close" | "failure" | "busy" | "save">;
+  edit: Pick<ReturnType<typeof useEdit>, "open" | "close" | "failure" | "busy"> & {
+    save: () => unknown;
+  };
   title: string;
   sub?: string;
   onSubmit?: () => void; // to check the fields before saving
   incomplete?: boolean; // nothing to save yet
+  action?: [idle: string, busy: string]; // the button
+  danger?: boolean;
   children: React.ReactNode;
 }) {
   const { open, close, failure, busy } = edit;
@@ -118,9 +124,14 @@ export function EditSheet({
       title={title}
       sub={sub}
       foot={
-        <Button type="submit" form={formId} disabled={busy || incomplete}>
+        <Button
+          type="submit"
+          form={formId}
+          variant={danger ? "danger" : undefined}
+          disabled={busy || incomplete}
+        >
           {busy && <span className="v1-spin" aria-hidden />}
-          {busy ? "Saving" : "Save"}
+          {action[busy ? 1 : 0]}
         </Button>
       }
     >

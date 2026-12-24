@@ -1,6 +1,7 @@
 add
 arrow_back
 arrow_forward
+block
 bolt
 call
 chat
@@ -19,6 +20,7 @@ event
 event_busy
 expand_more
 fitness_center
+flag
 group
 groups
 home
@@ -32,6 +34,7 @@ lock
 lock_open
 logout
 mail
+more_horiz
 more_vert
 open_in_new
 payments
@@ -43,6 +46,7 @@ schedule
 search
 search_off
 send
+share
 signal_cellular_alt
 smartphone
 sports

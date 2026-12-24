@@ -53,6 +53,7 @@ The two highest-leverage future-proofing moves: the **`lib/` adapter boundary** 
 ```
 src/
   app/(client)/…      # player + organizer surface
+  app/(public)/…      # the invite page and its poster, no account needed
   app/(venue)/…       # venue-owner surface  (one Next.js app, two route groups)
   lib/
     config/           # typed env — the ONLY place env vars are read

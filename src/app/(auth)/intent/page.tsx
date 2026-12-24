@@ -1,23 +1,28 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type CSSProperties } from "react";
+import { type CSSProperties, useState } from "react";
 import { AuButton } from "@/components/auth/auth-button";
 import { AuthScreen } from "@/components/auth/auth-screen";
 import { BackButton } from "@/components/auth/back-button";
 import { IntentChip, ChipGroup } from "@/components/auth/intent-chip";
 import { VendorLaunch } from "@/components/auth/vendor-launch";
+import { ApiClientError } from "@/lib/api/client";
+import { afterIntent } from "@/lib/auth/routing";
+import { readNext } from "@/lib/auth/use-next";
+import { SPORT_KEYS, type SportKey } from "@/lib/booking/types";
+import { profileClient } from "@/lib/profile/client";
+import { sportIcon, sportLabel } from "@/lib/ui/mappings";
 
-// Intent / personalization (artboard 08). Ports `B_Intent` verbatim: back affordance
-// + a bare "Skip" pill, a title with the terracotta spike on "SQUAD?", an optional
-// sub, three chip groups (What you're here for / Your pace / Sports), the venue
-// launch row, and a Continue CTA. The phone-frame wrapper is dropped; the `(auth)`
-// layout owns the centered mobile column.
+// Intent / personalization (artboard 08). Ports `B_Intent`: back affordance + a bare "Skip"
+// pill, a title with the terracotta spike on "SQUAD?", the sports, the venue launch row and
+// a Continue CTA. The phone-frame wrapper is dropped; the `(auth)` layout owns the centered
+// mobile column.
 //
-// WRITES NOTHING. This screen is purely cosmetic — there is no data model for intent
-// yet, so the chip selection lives entirely in each IntentChip's local state (seeded
-// by `defaultOn`). It never blocks the flow and persists nothing; Skip and Continue
-// both land in /app. Persisting the selection is deferred (needs a data model).
+// The sports are saved on the profile (invite link and sports spec) and can be changed there.
+// The design's other two groups ("What you're here for", "Your pace") are left out: nothing in
+// the app would use the answers. The step never blocks anyone: Skip saves nothing, and works
+// when saving fails.
 
 // From the prototype's `titleStyle()`, overridden to fontSize 29 per `B_Intent`.
 const titleStyle: CSSProperties = {
@@ -43,6 +48,25 @@ const subStyle: CSSProperties = {
 
 export default function IntentPage() {
   const router = useRouter();
+  const [picked, setPicked] = useState<SportKey[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // the game of an invite link, or Home
+  const leave = () => router.push(afterIntent(readNext()));
+
+  async function submit() {
+    if (picked.length === 0) return leave(); // nothing to save
+    setError(null);
+    setSaving(true);
+    try {
+      await profileClient.update({ sports: picked });
+      leave();
+    } catch (e) {
+      const refused = e instanceof ApiClientError && e.status < 500;
+      setError(refused ? e.message : "Your sports were not saved. Try again, or skip for now.");
+      setSaving(false);
+    }
+  }
 
   return (
     <AuthScreen padding="62px 24px 28px">
@@ -55,7 +79,7 @@ export default function IntentPage() {
         }}
       >
         <BackButton onClick={() => router.push("/signup")} />
-        <button type="button" className="chip-skip" onClick={() => router.push("/app")}>
+        <button type="button" className="chip-skip" onClick={leave}>
           Skip
         </button>
       </div>
@@ -66,28 +90,24 @@ export default function IntentPage() {
       <h1 style={titleStyle}>
         How will you use <span style={terra}>SQUAD?</span>
       </h1>
-      <p style={subStyle}>Pick anything that fits to tailor your home, or skip for now.</p>
-
-      <ChipGroup label="What you're here for">
-        <IntentChip label="Organize games" defaultOn />
-        <IntentChip label="Join pickup games" defaultOn />
-        <IntentChip label="Find players for my games" />
-        <IntentChip label="Find a regular squad" />
-        <IntentChip label="Meet new people" />
-      </ChipGroup>
-
-      <ChipGroup label="Your pace">
-        <IntentChip label="Play weekly" defaultOn />
-        <IntentChip label="Casual kickabouts" />
-        <IntentChip label="Competitive matches" />
-      </ChipGroup>
+      <p style={subStyle}>
+        Pick your sports to see their games first. You can change them in your profile.
+      </p>
 
       <ChipGroup label="Sports">
-        <IntentChip label="Soccer" defaultOn />
-        <IntentChip label="Futsal" />
-        <IntentChip label="Basketball" />
-        <IntentChip label="Tennis" />
-        <IntentChip label="Padel" />
+        {SPORT_KEYS.map((sport) => (
+          <IntentChip
+            key={sport}
+            label={sportLabel(sport)}
+            icon={sportIcon(sport)}
+            on={picked.includes(sport)}
+            onToggle={() =>
+              setPicked((was) =>
+                was.includes(sport) ? was.filter((s) => s !== sport) : [...was, sport],
+              )
+            }
+          />
+        ))}
       </ChipGroup>
 
       <div style={{ flex: 1, minHeight: 10 }} />
@@ -96,7 +116,21 @@ export default function IntentPage() {
         <VendorLaunch />
       </div>
 
-      <AuButton trailingArrow onClick={() => router.push("/app")}>
+      {error && (
+        <p
+          role="alert"
+          style={{
+            margin: "0 0 12px",
+            fontFamily: "var(--font-body)",
+            fontSize: 13,
+            color: "var(--error-text)",
+          }}
+        >
+          {error}
+        </p>
+      )}
+
+      <AuButton trailingArrow onClick={submit} disabled={saving}>
         Continue
       </AuButton>
     </AuthScreen>

@@ -6,6 +6,7 @@ import { Banner } from "@/components/booking/banner";
 import { ConfirmSheet } from "@/components/booking/confirm-sheet";
 import { EmptyBlock } from "@/components/booking/empty-block";
 import { PageTopbar } from "@/components/booking/page-topbar";
+import { MenuRow, PersonSheet } from "@/components/safety/person-sheet";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
@@ -40,6 +41,9 @@ export function ChatView({
   const { messages, outbox } = chat;
   const now = chat.now ?? renderedAt;
   const organizing = game.viewer.role === "organizer";
+  // Someone else's message. Closing keeps it, so that the focus goes back to its button.
+  const [options, setOptions] = useState<{ message: ChatMessage; open: boolean } | null>(null);
+  const closeOptions = () => setOptions((shown) => shown && { ...shown, open: false });
   const [removing, setRemoving] = useState<ChatMessage | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -154,7 +158,11 @@ export function ChatView({
                 line={line}
                 mine={mine}
                 host={line.message.author.id === game.organizer.id}
-                onRemove={mine || organizing ? () => setRemoving(line.message) : undefined}
+                onMore={() =>
+                  mine
+                    ? setRemoving(line.message)
+                    : setOptions({ message: line.message, open: true })
+                }
               />
             );
           })}
@@ -199,6 +207,30 @@ export function ChatView({
         )}
       </div>
 
+      {options && (
+        <PersonSheet
+          person={options.message.author}
+          about={{ gameId: game.id, messageId: options.message.id }}
+          open={options.open}
+          onClose={closeOptions}
+          onBlocked={() => {
+            // the organizer still sees everything in their own game
+            if (!organizing) chat.hide(options.message.author.id);
+            router.refresh();
+          }}
+        >
+          {organizing && (
+            <MenuRow
+              icon="delete"
+              title="Remove message"
+              onClick={() => {
+                closeOptions();
+                setRemoving(options.message);
+              }}
+            />
+          )}
+        </PersonSheet>
+      )}
       <ConfirmSheet
         kind="removeMessage"
         open={removing !== null}
@@ -213,12 +245,12 @@ function MessageLine({
   line: { message, day, named },
   mine,
   host,
-  onRemove,
+  onMore,
 }: {
   line: Line;
   mine: boolean;
   host: boolean; // the organizer wrote it
-  onRemove?: () => void;
+  onMore: () => void;
 }) {
   const { author, body, removedBy } = message;
   return (
@@ -240,13 +272,14 @@ function MessageLine({
             )}
             <time dateTime={message.sentAt}>{formatTime(message.sentAt)}</time>
           </div>
-          {onRemove && !removedBy && (
+          {!removedBy && (
             <IconButton
               ghost
               icon="more_vert"
               className="ch-more"
-              label={mine ? "Remove your message" : `Remove message from ${author.name}`}
-              onClick={onRemove}
+              label={mine ? "Remove your message" : `Options for a message from ${author.name}`}
+              aria-haspopup="dialog"
+              onClick={onMore}
             />
           )}
         </div>

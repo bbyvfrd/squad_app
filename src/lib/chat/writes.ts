@@ -10,6 +10,7 @@ import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { gameChatReads, gameChats, gameMessages, games } from "@/lib/db/schema";
 import { markRead as markNotificationRead, notify } from "@/lib/notifications/notify";
+import { blockersOf } from "@/lib/safety/blocked";
 import { chatFor } from "./access";
 import { ChatError } from "./errors";
 import { countUnread } from "./reads";
@@ -75,7 +76,11 @@ export async function sendMessage(
       .returning();
     // the same key was used in another chat at this very moment
     if (!added) throw new ChatError("INVALID_INPUT");
-    const to = await playersOf(tx, gameId, ["approved"]);
+    // not those who blocked the author: they don't see it (reads.ts)
+    const blockers = await blockersOf(tx, authorId);
+    const to = (await playersOf(tx, gameId, ["approved"])).filter(
+      (player) => player === chat.organizerId || !blockers.includes(player),
+    );
     await notify(tx, { kind: "chat_message", to, gameId, actorId: authorId, now });
     return { message: toSent(added, name), existing: false };
   });

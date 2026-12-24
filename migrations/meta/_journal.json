@@ -80,6 +80,13 @@
       "breakpoints": true
     },
     {
+      "idx": 11,
+      "version": "7",
+      "when": 1798139264796,
+      "tag": "0011_client_sports",
+      "breakpoints": true
+    },
+    {
       "idx": 15,
       "version": "7",
       "when": 1798144690720,
@@ -89,8 +96,15 @@
     {
       "idx": 16,
       "version": "7",
-      "when": 1798144807925,
+      "when": 1798145000000,
       "tag": "0016_game_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798144900000,
+      "tag": "0018_account_safety",
       "breakpoints": true
     }
   ]

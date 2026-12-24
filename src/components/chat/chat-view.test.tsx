@@ -4,6 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type { GameDetail, Viewer } from "@/lib/booking/types";
 import { ApiClientError, chatClient } from "@/lib/chat/client";
 import type { ChatMessage, ChatPage } from "@/lib/chat/types";
+import { safetyClient } from "@/lib/safety/client";
 import { ChatRow } from "./chat-row";
 import { ChatView } from "./chat-view";
 import { PACE } from "./use-chat";
@@ -14,7 +15,9 @@ vi.mock("@/lib/chat/client", async (original) => ({
   ...(await original<typeof import("@/lib/chat/client")>()),
   chatClient: { read: vi.fn(), send: vi.fn(), remove: vi.fn(), markRead: vi.fn() },
 }));
+vi.mock("@/lib/safety/client", () => ({ safetyClient: { report: vi.fn(), block: vi.fn() } }));
 const server = vi.mocked(chatClient);
+const safety = vi.mocked(safetyClient);
 
 beforeAll(() => {
   // jsdom has no modal dialogs, and no scrolling on elements
@@ -31,6 +34,7 @@ beforeAll(() => {
 const NOW = "2026-06-02T12:00:00.000Z";
 const ME = "me";
 const HOST = { id: "host", name: "Orxan" };
+const TURAL = { id: "0198f1b2-7c3a-7d4e-8f00-123456789abc", name: "Tural" };
 const viewer = (role: Viewer["role"]): Viewer => ({
   role,
   participationId: "p1",
@@ -292,16 +296,16 @@ describe("reading", () => {
 
 describe("removing", () => {
   const mine = message(1, { author: { id: ME, name: "Leyla" }, body: "Mine" });
-  it("is for one's own messages, and for every message in one's own game", () => {
-    const { unmount } = open(page([mine, message(2)]));
-    expect(button("Remove your message")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Remove message/ })).toBeNull();
-    unmount();
-    open(page([mine]), { viewer: viewer("organizer") });
-    const theirs = message(3, { author: { id: "x", name: "Tural" } });
-    expect(button("Remove your message")).toBeInTheDocument();
-    open(page([theirs]), { viewer: viewer("organizer") });
-    expect(button("Remove message from Tural")).toBeInTheDocument();
+  it("is for every message in one's own game", async () => {
+    server.remove.mockResolvedValue(undefined);
+    open(page([message(3, { author: TURAL })]), { viewer: viewer("organizer") });
+    fireEvent.click(button("Options for a message from Tural"));
+    fireEvent.click(button("Remove message"));
+    const sheet = within(screen.getByRole("dialog", { name: "Remove this message?" }));
+    fireEvent.click(sheet.getByRole("button", { name: "Remove message" }));
+    await pass(0);
+    expect(server.remove).toHaveBeenCalledWith("m3");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
   it("asks first, then shows the message as removed", async () => {
     server.remove.mockResolvedValue(undefined);
@@ -317,6 +321,48 @@ describe("removing", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByText("Message removed")).toBeInTheDocument();
     expect(screen.queryByText("Mine")).toBeNull();
+  });
+});
+
+describe("someone else's message", () => {
+  const menu = () => {
+    fireEvent.click(button("Options for a message from Tural"));
+    return within(screen.getByRole("dialog", { name: "Tural" }));
+  };
+  const chat = page([message(1), message(2, { author: TURAL, body: "Rude" })]);
+
+  it("can be reported, with the message in the report", async () => {
+    safety.report.mockResolvedValue(undefined);
+    open(chat);
+    expect(menu().queryByRole("button", { name: "Remove message" })).toBeNull();
+    fireEvent.click(button("Report message"));
+    fireEvent.click(screen.getByRole("radio", { name: "Rude or threatening" }));
+    fireEvent.click(button("Send report"));
+    await pass(0);
+    expect(safety.report).toHaveBeenCalledWith({
+      playerId: TURAL.id,
+      gameId: "g1",
+      messageId: "m2",
+      reason: "harassment",
+      details: "",
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("Rude")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["player", false],
+    ["organizer", true], // only they can take it down
+  ] as const)("is hidden from a %s who blocks its author: not %s", async (role, stays) => {
+    safety.block.mockResolvedValue(undefined);
+    open(chat, { viewer: viewer(role) });
+    fireEvent.click(menu().getByRole("button", { name: "Block" }));
+    fireEvent.click(button("Block"));
+    await pass(0);
+    expect(safety.block).toHaveBeenCalledWith(TURAL.id);
+    expect(screen.queryAllByText("Rude")).toHaveLength(stays ? 1 : 0);
+    expect(screen.getByText("Text 1")).toBeInTheDocument();
+    expect(router.refresh).toHaveBeenCalled();
   });
 });
 

@@ -1,10 +1,12 @@
 // Read models for the chat page and its GET endpoint. The viewer id must come from the
 // verified session.
 import "server-only";
-import { and, asc, count, desc, eq, gt, isNull, lt, ne, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { nameOf } from "@/lib/booking/reads";
 import { db } from "@/lib/db/client";
-import { gameChatReads, gameMessages, profiles } from "@/lib/db/schema";
+import { gameChatReads, gameMessages, games, profiles } from "@/lib/db/schema";
+import { notBlockedBy } from "@/lib/safety/blocked";
+import type { ReportedMessage } from "@/lib/safety/writes";
 import { chatFor } from "./access";
 import { ChatError, isChatError } from "./errors";
 import { isClosed } from "./rules";
@@ -23,10 +25,16 @@ const messageColumns = {
   removedBy: gameMessages.removedBy,
 };
 
+// What someone they blocked writes is hidden from a player. The organizer sees everything in
+// their own game: nobody else can take a message down. Needs `games` joined.
+const seenBy = (viewerId: string) =>
+  or(eq(games.organizerId, viewerId), notBlockedBy(viewerId, gameMessages.authorId));
+
 const selectMessages = (where: SQL | undefined, order: SQL) =>
   db
     .select(messageColumns)
     .from(gameMessages)
+    .innerJoin(games, eq(games.id, gameMessages.gameId))
     .innerJoin(profiles, eq(profiles.id, gameMessages.authorId))
     .where(where)
     .orderBy(order)
@@ -52,7 +60,7 @@ export async function readChat(
 ): Promise<ChatPage> {
   const chat = await chatFor(db, viewerId, gameId);
   const closed = isClosed(chat, now);
-  const here = eq(gameMessages.gameId, gameId);
+  const here = and(eq(gameMessages.gameId, gameId), seenBy(viewerId));
 
   if (since !== undefined) {
     // most of the time nothing happened, and then this was the only query
@@ -64,7 +72,8 @@ export async function readChat(
     const page = rows.slice(0, CHAT_PAGE);
     return {
       messages: page.map(toMessage),
-      // not lastChange: something may have been added between the two queries
+      // not lastChange: something may have been added between the two queries. With no rows
+      // the changes were all hidden from this person.
       cursor: page.at(-1)?.change ?? chat.lastChange,
       more: rows.length > CHAT_PAGE,
       closed,
@@ -89,6 +98,7 @@ export async function countUnread(viewerId: string, gameId: string): Promise<num
   const [row] = await db
     .select({ n: count() })
     .from(gameMessages)
+    .innerJoin(games, eq(games.id, gameMessages.gameId))
     .leftJoin(
       gameChatReads,
       and(eq(gameChatReads.gameId, gameMessages.gameId), eq(gameChatReads.profileId, viewerId)),
@@ -96,6 +106,7 @@ export async function countUnread(viewerId: string, gameId: string): Promise<num
     .where(
       and(
         eq(gameMessages.gameId, gameId),
+        seenBy(viewerId),
         ne(gameMessages.authorId, viewerId),
         isNull(gameMessages.removedAt),
         gt(gameMessages.seq, sql`coalesce(${gameChatReads.lastSeq}, 0)`),
@@ -109,12 +120,13 @@ export async function countUnread(viewerId: string, gameId: string): Promise<num
 export async function messageForReport(
   viewerId: string,
   messageId: string,
-): Promise<{ gameId: string; authorId: string; body: string }> {
+): Promise<ReportedMessage> {
   const [message] = await db
     .select({
+      id: gameMessages.id,
       gameId: gameMessages.gameId,
       authorId: gameMessages.authorId,
-      body: gameMessages.body,
+      text: gameMessages.body,
     })
     .from(gameMessages)
     .where(eq(gameMessages.id, messageId));

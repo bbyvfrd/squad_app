@@ -22,6 +22,10 @@ const say = async (page: Page, text: string) => {
   await page.getByRole("button", { name: "Send" }).click();
 };
 const entry = (page: Page) => page.getByRole("link", { name: /^Game chat/ });
+const options = (page: Page, name: string) =>
+  page.getByRole("button", { name: `Options for a message from ${name}` });
+const inSheet = (page: Page, sheet: string, name: string) =>
+  page.getByRole("dialog", { name: sheet }).getByRole("button", { name, exact: true });
 const send = (page: Page, gameId: string, body: string) =>
   api(page, "POST", `/api/v1/games/${gameId}/messages`, { body });
 
@@ -69,14 +73,23 @@ test("the organizer and a confirmed player talk, live", async ({ browser, baseUR
       await expect(log(player)).toContainText("Will do");
 
       // The organizer takes a message down, and it goes for both.
-      await organizer.getByRole("button", { name: "Remove message from Leyla" }).click();
-      const confirm = organizer.getByRole("dialog").getByRole("button", { name: "Remove message" });
-      await confirm.click();
+      await options(organizer, "Leyla").click();
+      await inSheet(organizer, "Leyla", "Remove message").click();
+      await inSheet(organizer, "Remove this message?", "Remove message").click();
       await expect(log(organizer)).not.toContainText("Will do");
       await expect(log(player)).toContainText("Removed by the organizer");
       await expect(log(player)).not.toContainText("Will do");
-      // a player has no such button on someone else's message
-      await expect(player.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
+
+      // A player can't do that to someone else's message, but can report it.
+      await options(player, "Orxan").click();
+      await expect(inSheet(player, "Orxan", "Remove message")).toHaveCount(0);
+      await inSheet(player, "Orxan", "Report message").click();
+      await player.getByText("Rude or threatening").click(); // the radio itself is drawn over
+      const reported = player.waitForResponse("**/api/v1/reports");
+      await player.getByRole("button", { name: "Send report" }).click();
+      expect((await reported).status()).toBe(201);
+      await expect(player.getByText("Report sent")).toBeVisible();
+      await expect(log(player)).toContainText("Bring a white shirt");
 
       // Whoever is removed from the game is out of the chat at once.
       await api(organizer, "PATCH", `/api/v1/participations/${spot}`, { action: "remove" });
@@ -84,6 +97,39 @@ test("the organizer and a confirmed player talk, live", async ({ browser, baseUR
       await expect(player.getByText(/removed you from this game/)).toBeVisible();
     },
     ["Orxan", "Leyla", "Nigar"],
+  );
+});
+
+test("blocking someone hides what they write, only for the one who blocked", async ({
+  browser,
+  baseURL,
+}) => {
+  await withUsers(
+    browser,
+    baseURL,
+    3,
+    async (organizer, player, other) => {
+      const game = await createGame(organizer);
+      for (const page of [player, other]) {
+        await actOn(organizer, await requestSpot(page, game.id), "approve");
+      }
+      await send(other, game.id, "Something rude");
+      await send(organizer, game.id, "Be nice");
+      for (const page of [organizer, player]) await page.goto(`${game.url}/chat`);
+      await options(player, "Tural").click();
+      await inSheet(player, "Tural", "Block").click();
+      await inSheet(player, "Block Tural?", "Block").click();
+      await expect(player.getByText("Tural is blocked")).toBeVisible();
+      await expect(log(player)).not.toContainText("Something rude");
+      await send(other, game.id, "Rude again");
+      await send(organizer, game.id, "Last warning");
+      await expect(log(player)).toContainText("Last warning");
+      await player.reload();
+      await expect(log(player)).toContainText("Be nice");
+      await expect(log(player)).not.toContainText(/rude/i);
+      await expect(log(organizer)).toContainText("Rude again");
+    },
+    ["Orxan", "Leyla", "Tural"],
   );
 });
 
@@ -193,9 +239,11 @@ test("the chat passes axe, and fits a phone with long words, in light and dark",
         await arrived(organizer);
         await expect(log(organizer)).toContainText("Meet here");
         await check(organizer, `${theme} chat of the organizer`);
-        const remove = organizer.getByRole("button", { name: /^Remove message from/ });
-        await remove.first().click();
-        const confirm = organizer.getByRole("dialog").getByRole("button", { name: /^Remove/ });
+        await options(organizer, names[1]).first().click();
+        await expect(inSheet(organizer, names[1], "Report message")).toBeVisible();
+        await check(organizer, `${theme} options for a message`);
+        await inSheet(organizer, names[1], "Remove message").click();
+        const confirm = inSheet(organizer, "Remove this message?", "Remove message");
         await expect(confirm).toBeVisible();
         await check(organizer, `${theme} remove a message`);
         await confirm.click();

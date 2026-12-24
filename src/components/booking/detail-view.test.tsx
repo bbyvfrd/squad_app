@@ -606,3 +606,23 @@ describe("action area name", () => {
     expect(action()).toHaveAccessibleName(name);
   });
 });
+
+describe("sharing", () => {
+  it("offers a player the button, and the organizer the row too", () => {
+    const { unmount } = render(<DetailView game={game()} now={NOW} />);
+    expect(button(/^Share game$/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Invite players/ })).toBeNull();
+    unmount();
+    render(<DetailView game={organizing()} now={NOW} />);
+    expect(button(/^Share game$/)).toBeInTheDocument();
+    expect(button(/Invite players/)).toBeInTheDocument();
+  });
+
+  it.each([{ status: "full" }, { status: "cancelled" }, { started: true }] as const)(
+    "offers nothing when nobody can join: %j",
+    (over) => {
+      render(<DetailView game={organizing(over)} now={NOW} />);
+      expect(screen.queryByRole("button", { name: /Share game|Invite players/ })).toBeNull();
+    },
+  );
+});

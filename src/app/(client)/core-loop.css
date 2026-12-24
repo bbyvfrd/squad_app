@@ -775,6 +775,10 @@
   width: auto; /* .v1-row's 100% plus this margin overflows the column */
   margin: 14px 22px 0;
 }
+/* a button does not stretch by itself */
+button.v1-reqrow {
+  width: calc(100% - 44px);
+}
 
 /* ===== DETAIL · ACTION BAR + BANNERS =============================== */
 .v1-action {

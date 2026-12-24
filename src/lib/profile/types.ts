@@ -13,6 +13,7 @@ export type Profile = {
   name: string; // what other people see
   email: string;
   city: City | null;
+  sports: SportKey[]; // the ones to see first, in SPORT_KEYS order; empty = none picked
   levels: Record<SportKey, SkillLevel | null>; // null = not set
   stats: ProfileStats;
 };

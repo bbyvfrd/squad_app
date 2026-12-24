@@ -1,10 +1,19 @@
 import { z } from "zod";
 
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 72; // in bytes: bcrypt ignores the rest, so Supabase refuses it
+
 // Request bodies for the cookie-auth mutation endpoints. The app guarantees the
 // name (`fullName` required, trimmed) so the trigger's '' fallback never ships a
 // nameless profile (§3). `displayName` is optional/nullable per the open vault
 // question — treated as a nullable optional handle here.
 export const personName = z.string().trim().min(1); // Profile changes it by the same rule
+
+const newPassword = z.string().min(PASSWORD_MIN).max(PASSWORD_MAX);
+const emailCode = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/); // supabase/config.toml: otp_length
 
 export const signupSchema = z.object({
   email: z.email(),
@@ -19,5 +28,24 @@ export const signinSchema = z.object({
   remember: z.boolean().optional(),
 });
 
+// Step one of a forgotten password, and step two, which also signs in.
+export const forgotSchema = z.object({ email: z.email() });
+export const resetSchema = z.object({
+  email: z.email(),
+  code: emailCode,
+  password: newPassword,
+});
+
+// The account changes under /me. Each one that matters asks for the password again, so that
+// a phone left unlocked is not enough to take the account.
+export const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword,
+});
+export const emailChangeSchema = z.object({ email: z.email(), password: z.string().min(1) });
+export const emailConfirmSchema = z.object({ email: z.email(), code: emailCode });
+export const accountDeletionSchema = z.object({ password: z.string().min(1) });
+
+export type ResetInput = z.infer<typeof resetSchema>;
 export type SignupInput = z.infer<typeof signupSchema>;
 export type SigninInput = z.infer<typeof signinSchema>;

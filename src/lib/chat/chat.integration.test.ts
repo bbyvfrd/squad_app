@@ -8,6 +8,7 @@ import { actOnParticipation, requestSpot } from "@/lib/booking/participations";
 import { client, db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { gameMessages, games, notifications } from "@/lib/db/schema";
+import { blockPlayer, unblockPlayer } from "@/lib/safety/writes";
 import { countUnread, messageForReport, readChat } from "./reads";
 import { CHAT_PAGE } from "./types";
 import { BURST, markRead, removeMessage, sendMessage } from "./writes";
@@ -260,14 +261,66 @@ it("tells the others once, until they have read the chat", async () => {
   expect(await lines()).toEqual([{ to: player, read: null }]);
 });
 
+describe("someone the reader blocked", () => {
+  let other: string;
+  beforeEach(async () => {
+    other = await createUser("Tural");
+    const asked = await requestSpot(other, gameId);
+    await actOnParticipation(organizer, asked.id, "approve");
+    await blockPlayer(player, other);
+  });
+  const told = async () =>
+    (
+      await db
+        .select({ to: notifications.profileId })
+        .from(notifications)
+        .where(and(eq(notifications.gameId, gameId), eq(notifications.kind, "chat_message")))
+    ).map((n) => n.to);
+
+  it("is hidden from them, and nobody else notices", async () => {
+    const { cursor } = await readChat(player, gameId);
+    await say(other, "Rude");
+    expect(await bodies(player)).toEqual([]);
+    expect(await countUnread(player, gameId)).toBe(0);
+    expect(await told()).toEqual([organizer]);
+    // the hidden change is not asked for again and again
+    const next = await readChat(player, gameId, { since: cursor });
+    expect(next).toMatchObject({ messages: [], cursor: cursor + 1 });
+    await say(organizer, "Stop it");
+    expect(await bodies(player)).toEqual(["Stop it"]);
+    expect(await bodies(organizer)).toEqual(["Rude", "Stop it"]);
+    await say(player, "Thanks");
+    expect(await bodies(other)).toEqual(["Rude", "Stop it", "Thanks"]);
+    await unblockPlayer(player, other);
+    expect(await bodies(player)).toEqual(["Rude", "Stop it", "Thanks"]);
+  });
+
+  it("is still there for the organizer, who alone can take it down", async () => {
+    const { id } = await say(player, "Rude");
+    await blockPlayer(organizer, player); // which also takes the spot
+    expect(await bodies(organizer)).toEqual(["Rude"]);
+    expect(await countUnread(organizer, gameId)).toBe(1);
+    await removeMessage(organizer, id);
+    expect(await bodies(other)).toEqual([null]);
+  });
+
+  it("hides the organizer from a player too, and they still have the spot", async () => {
+    await blockPlayer(player, organizer);
+    await say(organizer, "Bring water");
+    expect(await bodies(player)).toEqual([]);
+    expect(await told()).toEqual([other]);
+  });
+});
+
 describe("a message for a report", () => {
   it("has the words, removed or not, for someone in the chat who did not write it", async () => {
     const { id } = await say(player, "Rude");
     await removeMessage(player, id);
     await expect(messageForReport(organizer, id)).resolves.toEqual({
+      id,
       gameId,
       authorId: player,
-      body: "Rude",
+      text: "Rude",
     });
     const no = { code: "NOT_FOUND" };
     await expect(messageForReport(player, id)).rejects.toMatchObject(no);

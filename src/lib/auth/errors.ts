@@ -38,6 +38,9 @@ const CODE_MAP: Record<string, { code: string; status: number }> = {
   email_exists: { code: "EMAIL_TAKEN", status: 409 },
   user_already_exists: { code: "EMAIL_TAKEN", status: 409 },
   weak_password: { code: "WEAK_PASSWORD", status: 422 },
+  same_password: { code: "SAME_PASSWORD", status: 422 },
+  // also what a wrong code gets: Supabase does not say which it was
+  otp_expired: { code: "INVALID_CODE", status: 400 },
   validation_failed: { code: "INVALID_INPUT", status: 400 },
   email_address_invalid: { code: "INVALID_INPUT", status: 400 },
 };
