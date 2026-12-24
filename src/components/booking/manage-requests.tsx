@@ -119,6 +119,7 @@ export function ManageRequests({
                   </div>
                   {readOnly && <StatusBadge kind="participation" status="requested" />}
                 </div>
+                <Note row={r} />
                 {!readOnly && (
                   <div className="v1-req-actions">
                     <Button
@@ -177,6 +178,7 @@ export function ManageRequests({
                   <Level row={r} />
                 )}
               </div>
+              <Note row={r} />
             </div>
             {!r.isOrganizer && !readOnly && (
               <Button
@@ -241,6 +243,16 @@ const Avatar = ({ name }: { name: string }) => (
     {initials(name)}
   </span>
 );
+
+// What the player wrote with the request. It stays with a confirmed player: it can say when
+// they arrive.
+const Note = ({ row }: { row: RequestRow }) =>
+  row.note && (
+    <p className="v1-req-note">
+      <span className="sr-only">Note: </span>
+      {row.note}
+    </p>
+  );
 
 const Level = ({ row }: { row: RequestRow }) =>
   row.level ? <SkillTag level={row.level} /> : <span>No level set</span>;

@@ -183,10 +183,12 @@ CREATE TABLE participations (
   requested_at  timestamptz NOT NULL DEFAULT now(),
   decided_at    timestamptz,
   cancelled_by  participation_actor,          -- set only when status = 'cancelled'
+  note          text,                         -- optional, from the player to the organizer; a new request replaces it
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT chk_participations_cancelled_by
     CHECK ((status = 'cancelled') = (cancelled_by IS NOT NULL)),
+  CONSTRAINT chk_participations_note CHECK (char_length(note) BETWEEN 1 AND 200),
   CONSTRAINT uq_participation UNIQUE (game_id, player_id)   -- ★ one request per player
 );
 
@@ -372,7 +374,7 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `GET /games/:id`                                     | Detail + venue context + spots-remaining + viewer status | client             | shipped                                       |
 | `PATCH /games/:id`                                   | Edit / cancel                                            | owning organizer   | shipped: `{action: cancel}` only, no edit     |
 | `GET /games/:id/participations`                      | Requests for a game                                      | owning organizer   | shipped                                       |
-| `POST /games/:id/participations`                     | Request a spot (idempotent → 409 on dup)                 | player             | shipped                                       |
+| `POST /games/:id/participations`                     | Request a spot, optional `{note}` (idempotent → 409 on dup) | player             | shipped                                       |
 | `PATCH /participations/:id`                          | `{action: approve\|decline\|remove\|cancel}`             | organizer / player | shipped                                       |
 | `GET /me/games` · `GET /me/participations`           | Dashboards                                               | self               | `/me/games` shipped; `/me/participations` not |
 | `GET /me/profile`                                    | Own name, email, city, levels and stats                  | self, not a venue  | shipped                                       |

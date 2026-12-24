@@ -67,3 +67,13 @@ Out of scope here: `screens-venues.jsx` / `venues.css` (a later plan), and the a
 - Dates show the year when it is not the current year in Baku ("Wed 2 Jun 2027"), so a mistyped year is visible.
 - With players confirmed and nothing pending, a host reads "No pending requests." on game detail, Home rows, My games cards and Manage requests; "No requests yet" means only the organizer is in.
 - Not drawn: the error screen for the other app pages ("This screen didn't load"), and the error alert inside the account sheet when sign out fails ("You're still signed in").
+
+## Taken from the older boards (2026-12-24)
+
+These parts are drawn on the older Home and game detail boards of the live project (`home_screen/`, `game_detail/`), not on the v1 boards. The founder asked for the drawn parts that were missing.
+
+- Home, "Your next game" (`hm-upcoming`): the soonest game with a confirmed spot, hosting or playing. It leads with the day and the time on the sport's tint, and its game is not repeated in the rows below. When it is the only game of its role, "See all" moves up to it. A pending request never takes this place.
+- Home, venues (`VenuesNear`): a sideways row of up to six, in the player's city, or in every city when theirs is unknown or has none. "Near you" is dropped, because location is by city.
+- Home, entrance (`hm-reveal`): the parts under the sport row fade in and rise 10px, 60ms apart. It is CSS only, so nothing can stay hidden, and it is off for reduced motion. The parts above it stay still, because the placeholder already shows them.
+- Request a spot, note (`JoinSheet`): an optional note of up to 200 characters, on the confirm step instead of a step of its own. The organizer reads it in Manage requests, before and after approving. Nobody else sees it, and there is no reply.
+- Not taken: the city button, Explore tiles, trainers, distance, prices, ratings, messages and map. They are out of scope for v1.

@@ -38,6 +38,7 @@ export const CAPACITY_MAX = 100;
 export const TITLE_MAX = 80;
 export const LOCATION_MAX = 120;
 export const NOTES_MAX = 1000;
+export const REQUEST_NOTE_MAX = 200; // the database checks it too
 export const PAGE_SIZE = 20;
 
 export type Person = { id: string; name: string };
@@ -87,6 +88,7 @@ export type RequestRow = {
   status: ParticipationStatus;
   cancelledBy: Actor | null;
   level: SkillLevel | null; // the player's level for this game's sport
+  note: string | null; // what the player wrote to the organizer with the request
   requestedAt: string;
   decidedAt: string | null;
 };

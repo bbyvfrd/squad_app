@@ -248,7 +248,7 @@ describe("request flow", () => {
     expect(sheet().getByText("6 spots left")).toBeInTheDocument();
     fireEvent.click(inSheet(/send request/i));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(bookingClient.requestSpot).toHaveBeenCalledWith(game().id);
+    expect(bookingClient.requestSpot).toHaveBeenCalledWith(game().id, "");
     expect(toast).toHaveBeenCalledWith({ message: "Request sent", variant: "info" });
     expect(router.refresh).toHaveBeenCalled();
   });
@@ -310,6 +310,25 @@ describe("request flow", () => {
     await armed();
     fireEvent.click(inSheet(/send request/i));
     expect(bookingClient.requestSpot).toHaveBeenCalledTimes(1);
+  });
+  it("sends the note, and keeps it for another try when the request fails", async () => {
+    vi.mocked(bookingClient.requestSpot).mockRejectedValueOnce(OFFLINE);
+    render(<DetailView now={NOW} game={game({ viewerLevel: "amateur" })} />);
+    const note = () => sheet().getByLabelText(/note for elvin/i);
+    fireEvent.click(button(/request spot/i));
+    expect(note()).toHaveAttribute("maxLength", "200");
+    fireEvent.change(note(), { target: { value: "I play in goal" } });
+    expect(sheet().getByText("14 / 200")).toBeInTheDocument();
+    fireEvent.click(inSheet(/send request/i));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(button(/request spot/i));
+    expect(note()).toHaveValue("I play in goal");
+    fireEvent.click(inSheet(/send request/i));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(bookingClient.requestSpot).toHaveBeenLastCalledWith(game().id, "I play in goal");
+    // sent, so the next request starts empty
+    fireEvent.click(button(/request spot/i));
+    expect(note()).toHaveValue("");
   });
   it("names the sport in a sentence", () => {
     render(<DetailView now={NOW} game={game({ sport: "gym" })} />);

@@ -343,6 +343,29 @@ export async function listMyGames(
   return (await buildSummaries(viewerId, rows, now)).summaries;
 }
 
+// The soonest game the viewer has a spot in, hosting or playing. An organizer holds an
+// approved participation too, so one condition covers both.
+export async function getNextGame(
+  viewerId: string,
+  now: Date = new Date(),
+): Promise<GameSummary | null> {
+  const confirmed = db
+    .select({ id: participations.gameId })
+    .from(participations)
+    .where(and(eq(participations.playerId, viewerId), eq(participations.status, "approved")));
+  const rows = await selectGames(
+    and(
+      inArray(games.id, confirmed),
+      eq(games.status, "open"),
+      isNull(games.deletedAt),
+      gt(games.startsAt, now),
+    ),
+  )
+    .orderBy(asc(games.startsAt), asc(games.id))
+    .limit(1);
+  return (await buildSummaries(viewerId, rows, now)).summaries[0] ?? null;
+}
+
 // Where Create game starts for a typed place: the profile's city, or else the city of the
 // organizer's last created game that had one.
 export async function getStartingCity(profileId: string): Promise<City | null> {
