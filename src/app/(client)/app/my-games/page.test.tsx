@@ -29,13 +29,19 @@ const game = (n: number, over: Partial<GameSummary> = {}): GameSummary => ({
   started: false,
   organizer: { id: "o", name: "Elvin" },
   going: [{ id: "o", name: "Elvin" }],
-  viewer: { role: "organizer", participationId: null, status: "approved", cancelledBy: null },
+  viewer: {
+    role: "organizer",
+    participationId: null,
+    status: "approved",
+    cancelledBy: null,
+    change: null,
+  },
   pendingCount: 0,
   ...over,
 });
 const playing = (n: number, status: "requested" | "approved" | "declined") =>
   game(n, {
-    viewer: { role: "player", participationId: "p", status, cancelledBy: null },
+    viewer: { role: "player", participationId: "p", status, cancelledBy: null, change: null },
     pendingCount: null,
   });
 

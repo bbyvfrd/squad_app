@@ -5,11 +5,14 @@ import { BookingError } from "@/lib/booking/errors";
 
 vi.mock("@/lib/auth/session", () => ({ requireUser: vi.fn() }));
 vi.mock("@/lib/auth/csrf", () => ({ assertBrowserMutation: vi.fn() }));
-vi.mock("@/lib/booking/participations", () => ({ actOnParticipation: vi.fn() }));
+vi.mock("@/lib/booking/participations", () => ({
+  actOnParticipation: vi.fn(),
+  markChangeSeen: vi.fn(),
+}));
 
 import { assertBrowserMutation } from "@/lib/auth/csrf";
 import { requireUser } from "@/lib/auth/session";
-import { actOnParticipation } from "@/lib/booking/participations";
+import { actOnParticipation, markChangeSeen } from "@/lib/booking/participations";
 import { PATCH } from "./route";
 
 const ID = "0198f1b2-7c3a-7d4e-8f00-123456789abc";
@@ -38,6 +41,14 @@ describe("PATCH /api/v1/participations/:id", () => {
       participation: { id: ID, status: "approved", cancelledBy: null },
     });
     expect(actOnParticipation).toHaveBeenCalledWith("u1", ID, "approve");
+  });
+  it("marks a change as seen, by the change", async () => {
+    const at = "2026-05-01T08:00:00.000Z";
+    vi.mocked(markChangeSeen).mockResolvedValue({ id: ID, status: "approved", cancelledBy: null });
+    expect((await PATCH(patch({ action: "seen", changedAt: at }), ctx)).status).toBe(200);
+    expect(markChangeSeen).toHaveBeenCalledWith("u1", ID, at);
+    expect((await PATCH(patch({ action: "seen" }), ctx)).status).toBe(400);
+    expect(actOnParticipation).not.toHaveBeenCalled();
   });
   it("hands the CSRF gate the request and its real context", async () => {
     vi.mocked(actOnParticipation).mockResolvedValue({

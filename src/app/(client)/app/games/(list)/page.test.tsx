@@ -45,7 +45,7 @@ const game = (n: number, startsAt = "2026-12-23T15:30:00.000Z"): GameSummary => 
   started: false,
   organizer: { id: "o", name: "Elvin" },
   going: [{ id: "o", name: "Elvin" }],
-  viewer: { role: "player", participationId: null, status: null, cancelledBy: null },
+  viewer: { role: "player", participationId: null, status: null, cancelledBy: null, change: null },
   pendingCount: null,
 });
 // 23 December to 5 January, every one with a game but the 25th

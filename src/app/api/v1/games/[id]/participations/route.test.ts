@@ -36,14 +36,24 @@ describe("/api/v1/games/:id/participations", () => {
     expect((await GET(new Request(url), ctx(ID))).status).toBe(403);
   });
   it("POST requests a spot with 201", async () => {
-    vi.mocked(requestSpot).mockResolvedValue({ id: "p1", status: "requested" });
+    vi.mocked(requestSpot).mockResolvedValue({
+      id: "p1",
+      status: "requested",
+      waitlistPosition: null,
+    });
     const res = await POST(new Request(url, { method: "POST", body: "{}" }), ctx(ID));
     expect(res.status).toBe(201);
-    await expect(res.json()).resolves.toEqual({ participation: { id: "p1", status: "requested" } });
+    await expect(res.json()).resolves.toEqual({
+      participation: { id: "p1", status: "requested", waitlistPosition: null },
+    });
     expect(requestSpot).toHaveBeenCalledWith("u1", ID, undefined, null);
   });
   it("POST passes the note on trimmed, and refuses one that is too long", async () => {
-    vi.mocked(requestSpot).mockResolvedValue({ id: "p1", status: "requested" });
+    vi.mocked(requestSpot).mockResolvedValue({
+      id: "p1",
+      status: "requested",
+      waitlistPosition: null,
+    });
     const post = (body: unknown) =>
       POST(new Request(url, { method: "POST", body: JSON.stringify(body) }), ctx(ID));
     expect((await post({ note: "  I play in goal " })).status).toBe(201);
@@ -56,11 +66,19 @@ describe("/api/v1/games/:id/participations", () => {
     expect(requestSpot).not.toHaveBeenCalled();
   });
   it("POST needs no body", async () => {
-    vi.mocked(requestSpot).mockResolvedValue({ id: "p1", status: "requested" });
+    vi.mocked(requestSpot).mockResolvedValue({
+      id: "p1",
+      status: "requested",
+      waitlistPosition: null,
+    });
     expect((await POST(new Request(url, { method: "POST" }), ctx(ID))).status).toBe(201);
   });
   it("POST runs the CSRF gate with the request context before writing", async () => {
-    vi.mocked(requestSpot).mockResolvedValue({ id: "p1", status: "requested" });
+    vi.mocked(requestSpot).mockResolvedValue({
+      id: "p1",
+      status: "requested",
+      waitlistPosition: null,
+    });
     const req = new Request(url, { method: "POST", body: "{}" });
     await POST(req, ctx(ID));
     expect(assertBrowserMutation).toHaveBeenCalledWith(req, {

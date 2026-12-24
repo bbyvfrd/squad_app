@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createGameSchema,
+  gameActionSchema,
   idSchema,
   listGamesQuerySchema,
   participationActionSchema,
@@ -92,6 +93,33 @@ describe("createGameSchema, values the database cannot take", () => {
     expect(ok("2100-01-01T00:00:00Z")).toBe(false);
     expect(ok("9999-12-31T23:59:59-12:00")).toBe(false); // the year 10000 in UTC
   });
+});
+
+describe("editing a game", () => {
+  const edit = (changes: object) => gameActionSchema.safeParse({ action: "edit", ...changes });
+
+  it("keeps a field left out apart from an emptied one", () => {
+    expect(edit({}).data).toEqual({ action: "edit" });
+    expect(edit({ notes: " ", endsAt: null, skillLevel: null }).data).toEqual({
+      action: "edit",
+      notes: null,
+      endsAt: null,
+      skillLevel: null,
+    });
+  });
+  it("replaces the place as a whole, by the rules of a new game", () => {
+    expect(edit({ place: { locationText: "Yard" } }).data).toEqual({
+      action: "edit",
+      place: { locationText: "Yard", city: null, venueId: null },
+    });
+    const venueId = "0198f1b2-7c3a-7d4e-8f00-123456789abc";
+    expect(edit({ place: { locationText: "Yard", venueId } }).success).toBe(false);
+    expect(edit({ place: { city: "baku" } }).success).toBe(false);
+  });
+  it.each([{ title: " " }, { startsAt: null }, { capacity: 1 }, { sport: "tennis" }])(
+    "refuses %o",
+    (changes) => expect(edit(changes).success).toBe(false),
+  );
 });
 
 describe("small schemas", () => {

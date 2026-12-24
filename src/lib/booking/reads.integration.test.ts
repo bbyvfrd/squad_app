@@ -57,6 +57,7 @@ describe("getGameDetail", () => {
       participationId: null,
       status: null,
       cancelledBy: null,
+      change: null,
     });
     expect(asPlayer.pendingCount).toBeNull();
     expect(asPlayer.viewerLevel).toBeNull();
@@ -78,6 +79,7 @@ describe("getGameDetail", () => {
       participationId: requestId,
       status: "requested",
       cancelledBy: null,
+      change: null,
     });
     expect(asA.pendingCount).toBeNull();
 
@@ -88,6 +90,7 @@ describe("getGameDetail", () => {
       participationId: null,
       status: null,
       cancelledBy: null,
+      change: null,
     });
     expect(asB.pendingCount).toBeNull();
 

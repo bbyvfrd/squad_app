@@ -1,11 +1,12 @@
 // src/lib/booking/view.ts
 // UI derivations shared by every core loop screen (spec §4 viewer states). Pure.
 import { foldSearch } from "@/lib/search/fold";
-import type { GameDetail, GameSummary, Viewer } from "./types";
+import type { GameDetail, GameSummary } from "./types";
 
 export type DetailState =
   | "request"
   | "pending"
+  | "waitlisted"
   | "confirmed"
   | "declined"
   | "cancelledByYou"
@@ -26,7 +27,7 @@ export function detailState(g: Pick<GameDetail, "status" | "started" | "viewer">
   if (g.started) return "started";
   switch (g.viewer.status) {
     case "requested":
-      return "pending";
+      return g.status === "full" ? "waitlisted" : "pending";
     case "approved":
       return "confirmed";
     case "declined":
@@ -42,16 +43,20 @@ export function detailState(g: Pick<GameDetail, "status" | "started" | "viewer">
 export type ViewerBadgeKey =
   | "hosting"
   | "pending"
+  | "waitlisted"
   | "confirmed"
   | "declined"
   | "cancelled"
   | "removed";
 
-export function viewerBadge(v: Viewer): ViewerBadgeKey | null {
+export function viewerBadge({
+  viewer: v,
+  status,
+}: Pick<GameSummary, "viewer" | "status">): ViewerBadgeKey | null {
   if (v.role === "organizer") return "hosting";
   switch (v.status) {
     case "requested":
-      return "pending";
+      return status === "full" ? "waitlisted" : "pending";
     case "approved":
       return "confirmed";
     case "declined":
@@ -61,6 +66,17 @@ export function viewerBadge(v: Viewer): ViewerBadgeKey | null {
     default:
       return null;
   }
+}
+
+// Whether the viewer has yet to see a new time or place. Not worth saying once a game is off
+// or under way.
+export function hasUnseenChange(g: Pick<GameSummary, "viewer" | "status" | "started">): boolean {
+  return g.viewer.change !== null && g.status !== "cancelled" && !g.started;
+}
+
+// How many players a host has waiting. In a full game the pending requests are the waitlist.
+export function waitingCount(g: Pick<GameSummary, "status" | "pendingCount">): string {
+  return `${g.pendingCount ?? 0} ${g.status === "full" ? "on the waitlist" : "pending"}`;
 }
 
 // What a host reads when nothing is waiting. The organizer is one of the confirmed, so

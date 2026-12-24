@@ -4,7 +4,7 @@ import { useId, useRef, useState, useTransition } from "react";
 import { Link } from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { InviteRow, ShareButton } from "@/components/invite/share-game";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { SkillTag } from "@/components/ui/skill-tag";
 import { SportGlyph, SportTint } from "@/components/ui/sport-chip";
@@ -21,6 +21,7 @@ import { initials } from "@/lib/ui/initials";
 import { sportLabel } from "@/lib/ui/mappings";
 import { Banner } from "./banner";
 import { ConfirmSheet, type ConfirmKind } from "./confirm-sheet";
+import { GameChangeNotice } from "./game-change";
 import { BackToList, ReturnHere } from "./list-return";
 import { PlayAgainLink } from "./play-again";
 import { RequestFlow } from "./request-flow";
@@ -29,11 +30,13 @@ import { useFocusAfterWrite } from "./use-focus-after-write";
 // The destructive action each state offers, and the toast once it is done.
 const CONFIRM_FOR: Partial<Record<DetailState, Exclude<ConfirmKind, "remove" | "removeVenue">>> = {
   pending: "cancelRequest",
+  waitlisted: "leaveWaitlist",
   confirmed: "leave",
   orgActive: "cancelGame",
 };
 const DONE = {
   cancelRequest: { message: "Request cancelled", variant: "warning" },
+  leaveWaitlist: { message: "You left the waitlist", variant: "warning" },
   leave: { message: "You left the game", variant: "warning" },
   cancelGame: { message: "Game cancelled", variant: "error" },
 } as const;
@@ -92,7 +95,7 @@ export function DetailView({
 
   const requestButton = (
     <Button disabled={refreshing} onClick={() => setRequesting(true)}>
-      Request spot
+      {game.waitlist ? "Join waitlist" : "Request spot"}
     </Button>
   );
   let action: React.ReactNode;
@@ -115,6 +118,30 @@ export function DetailView({
             onClick={() => setConfirming("cancelRequest")}
           >
             Cancel request
+          </Button>
+        </>
+      );
+      break;
+    case "waitlisted":
+      action = (
+        <>
+          <div id={statusId} className="v1-status">
+            <StatusBadge kind="viewer" status="waitlisted" />
+            <span>
+              {game.waitlist?.position && (
+                <b>
+                  Number {game.waitlist.position} of {game.waitlist.count}.
+                </b>
+              )}{" "}
+              When a spot opens, {organizer} decides who gets it.
+            </span>
+          </div>
+          <Button
+            disabled={refreshing}
+            variant="outline"
+            onClick={() => setConfirming("leaveWaitlist")}
+          >
+            Leave waitlist
           </Button>
         </>
       );
@@ -164,10 +191,11 @@ export function DetailView({
     case "full":
       action = (
         <>
-          <Button disabled>Request spot</Button>
+          {requestButton}
           <div id={statusId} className="v1-note">
             <Icon name="groups" size={16} />
             This game is full
+            {!!game.waitlist?.count && ` · ${game.waitlist.count} on the waitlist`}
           </div>
         </>
       );
@@ -196,9 +224,19 @@ export function DetailView({
       break;
     case "orgActive":
       action = (
-        <Button disabled={refreshing} variant="danger" onClick={() => setConfirming("cancelGame")}>
-          Cancel game
-        </Button>
+        <>
+          <ButtonLink href={`/app/games/${game.id}/edit`} variant="outline">
+            <Icon name="edit" size={20} />
+            Edit game
+          </ButtonLink>
+          <Button
+            disabled={refreshing}
+            variant="danger"
+            onClick={() => setConfirming("cancelGame")}
+          >
+            Cancel game
+          </Button>
+        </>
       );
       break;
     case "orgCancelled":
@@ -266,6 +304,8 @@ export function DetailView({
           />
         </div>
       )}
+
+      <GameChangeNotice game={game} now={now} disabled={refreshing} refresh={refresh} />
 
       <ReturnHere inItem className="v1-info">
         <div className="v1-infocard">
@@ -444,12 +484,13 @@ function PendingRow({ game, names }: { game: GameDetail; names?: string[] }) {
   const closed = game.status === "cancelled" || game.started;
   const count = closed ? 0 : (game.pendingCount ?? 0);
   const others = game.confirmedCount > 1;
+  const full = game.status === "full";
   const idle = nothingPending(game);
   let sub: string;
   if (closed) sub = "Requests are closed.";
   else if (count > 0) {
     sub = whoAsked(count, names);
-    if (game.status === "full") sub += " · Approve opens when someone leaves.";
+    if (full) sub += ". You can approve them when a spot opens.";
   } else if (others) sub = idle;
   else sub = `${idle}. Players who request a spot appear here.`;
 
@@ -460,7 +501,7 @@ function PendingRow({ game, names }: { game: GameDetail; names?: string[] }) {
       </span>
       <div className="v1-row-body">
         <div className="v1-row-title">
-          Pending requests
+          {full && count > 0 ? "Waitlist" : "Pending requests"}
           {count > 0 && <span className="v1-count">{count}</span>}
         </div>
         <div className="v1-row-sub">{sub}</div>

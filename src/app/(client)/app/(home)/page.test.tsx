@@ -38,7 +38,13 @@ const played: GameSummary = {
   started: false,
   organizer: { id: "o", name: "Elvin" },
   going: [{ id: "o", name: "Elvin" }],
-  viewer: { role: "player", participationId: "p", status: "approved", cancelledBy: null },
+  viewer: {
+    role: "player",
+    participationId: "p",
+    status: "approved",
+    cancelledBy: null,
+    change: null,
+  },
   pendingCount: null,
 };
 
@@ -148,6 +154,7 @@ describe("Home, venues", () => {
     city: baku,
     address: "1 Test Street",
     price: null,
+    photo: null,
   };
   const found = { items: [venue], nextCursor: null };
 

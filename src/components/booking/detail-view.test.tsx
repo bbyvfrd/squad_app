@@ -19,6 +19,7 @@ vi.mock("@/lib/booking/client", async (importOriginal) => ({
     act: vi.fn(),
     cancelGame: vi.fn(),
     setSportSkill: vi.fn(),
+    seeChange: vi.fn(),
   },
 }));
 
@@ -32,14 +33,19 @@ beforeAll(() => {
     this.dispatchEvent(new Event("close"));
   };
 });
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(bookingClient.requestSpot).mockResolvedValue(SENT);
+});
 
 const NOW = "2026-05-01T08:00:00.000Z";
+const SENT = { id: "p1", status: "requested" as const, waitlistPosition: null };
 const viewer = (over: Partial<Viewer> = {}): Viewer => ({
   role: "player",
   participationId: "p1",
   status: null,
   cancelledBy: null,
+  change: null,
   ...over,
 });
 const game = (over: Partial<GameDetail> = {}): GameDetail => ({
@@ -64,6 +70,7 @@ const game = (over: Partial<GameDetail> = {}): GameDetail => ({
   notes: null,
   roster: [{ id: "o", name: "Elvin" }],
   viewerLevel: null,
+  waitlist: null,
   ...over,
 });
 const organizing = (over: Partial<GameDetail> = {}) =>
@@ -115,13 +122,19 @@ describe("DetailView actions", () => {
     rerender(<DetailView now={NOW} game={game({ started: true })} />); // a player's
     expect(again()).toBeNull();
   });
-  it("disables Request spot when full and shows read only banners", () => {
-    const { rerender } = render(
-      <DetailView now={NOW} game={game({ status: "full", spotsLeft: 0 })} />,
-    );
-    expect(screen.getByRole("button", { name: /request spot/i })).toBeDisabled();
-    expect(screen.getByText("This game is full")).toBeInTheDocument();
-    rerender(<DetailView now={NOW} game={game({ started: true })} />);
+  it("lets the organizer edit a game until it starts or is cancelled", () => {
+    const edit = () => screen.queryByRole("link", { name: "Edit game" });
+    const { rerender } = render(<DetailView now={NOW} game={organizing()} />);
+    expect(edit()).toHaveAttribute("href", `/app/games/${game().id}/edit`);
+    for (const over of [{ started: true }, { status: "cancelled" as const }]) {
+      rerender(<DetailView now={NOW} game={organizing(over)} />);
+      expect(edit()).toBeNull();
+    }
+    rerender(<DetailView now={NOW} game={game()} />); // a player's
+    expect(edit()).toBeNull();
+  });
+  it("shows read only banners", () => {
+    const { rerender } = render(<DetailView now={NOW} game={game({ started: true })} />);
     expect(screen.getByText("This game has started")).toBeInTheDocument();
     rerender(
       <DetailView
@@ -220,8 +233,9 @@ describe("DetailView content", () => {
       />,
     );
     expect(
-      screen.getByText("Farid and Orxan asked to play · Approve opens when someone leaves."),
+      screen.getByText("Farid and Orxan asked to play. You can approve them when a spot opens."),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Waitlist/ })).toBeInTheDocument();
     rerender(
       <DetailView
         now={NOW}
@@ -553,7 +567,7 @@ describe("focus after a write", () => {
   const write = (error?: Error | null) => async () => {
     (document.activeElement as HTMLElement).blur();
     if (error) throw error;
-    return undefined as never;
+    return SENT as never;
   };
   async function landsOnAction(text: string) {
     await act(async () => landRefresh());
@@ -655,6 +669,87 @@ describe("sharing", () => {
     (over) => {
       render(<DetailView game={organizing(over)} now={NOW} />);
       expect(screen.queryByRole("button", { name: /Share game|Invite players/ })).toBeNull();
+    },
+  );
+});
+
+describe("the waitlist of a full game", () => {
+  const full = (over: Partial<GameDetail> = {}) =>
+    game({
+      status: "full",
+      spotsLeft: 0,
+      confirmedCount: 14,
+      viewerLevel: "amateur",
+      waitlist: { count: 2, position: null },
+      ...over,
+    });
+
+  it("can be joined, and says who decides", async () => {
+    vi.mocked(bookingClient.requestSpot).mockResolvedValue({ ...SENT, waitlistPosition: 3 });
+    render(<DetailView now={NOW} game={full()} />);
+    expect(screen.getByText("This game is full · 2 on the waitlist")).toBeInTheDocument();
+    fireEvent.click(button(/^join waitlist$/i));
+    expect(sheet().getByText(/Elvin decides who gets it/)).toBeInTheDocument();
+    expect(sheet().getByText("Full · 2 on the waitlist")).toBeInTheDocument();
+    await act(async () => fireEvent.click(inSheet(/join waitlist/i)));
+    expect(toast).toHaveBeenCalledWith({ message: "You're on the waitlist", variant: "info" });
+  });
+  it("tells a player whose game filled up while they were asking", async () => {
+    vi.mocked(bookingClient.requestSpot).mockResolvedValue({ ...SENT, waitlistPosition: 1 });
+    render(<DetailView now={NOW} game={game({ viewerLevel: "amateur" })} />);
+    fireEvent.click(button(/request spot/i));
+    await act(async () => fireEvent.click(inSheet(/send request/i)));
+    expect(toast).toHaveBeenCalledWith({ message: "You're on the waitlist", variant: "info" });
+  });
+  it("shows a player their place, and lets them leave", async () => {
+    const waiting = full({
+      viewer: viewer({ status: "requested" }),
+      waitlist: { count: 3, position: 2 },
+    });
+    render(<DetailView now={NOW} game={waiting} />);
+    expect(screen.getByText("Number 2 of 3.")).toBeInTheDocument();
+    fireEvent.click(button(/leave waitlist/i));
+    await act(async () => fireEvent.click(inSheet(/leave waitlist/i)));
+    expect(bookingClient.act).toHaveBeenCalledWith("p1", "cancel");
+    expect(toast).toHaveBeenCalledWith({ message: "You left the waitlist", variant: "warning" });
+  });
+});
+
+describe("a changed game", () => {
+  const change = {
+    startsAt: "2026-06-01T15:30:00.000Z",
+    endsAt: null,
+    place: "Sahil Park",
+    at: "2026-05-01T07:00:00.000Z",
+  };
+  const changed = (over: Partial<Viewer> = {}, rest: Partial<GameDetail> = {}) =>
+    game({ viewer: viewer({ status: "approved", change, ...over }), ...rest });
+
+  it("says what it was, and that the spot is still theirs", () => {
+    const { rerender } = render(<DetailView now={NOW} game={changed()} />);
+    expect(screen.getByRole("heading", { name: "The time changed" })).toBeInTheDocument();
+    expect(screen.getByText("It was Mon 1 Jun · 19:30.")).toBeInTheDocument();
+    expect(screen.getByText(/You still have your spot/)).toBeInTheDocument();
+    expect(screen.queryByText(/It was at/)).toBeNull();
+
+    rerender(
+      <DetailView now={NOW} game={changed({ status: "requested" }, { locationText: "Yard" })} />,
+    );
+    expect(screen.getByRole("heading", { name: "The time and place changed" })).toBeInTheDocument();
+    expect(screen.getByText("It was at Sahil Park.")).toBeInTheDocument();
+    expect(screen.getByText(/Your request still stands/)).toBeInTheDocument();
+  });
+  it("marks the change they saw", async () => {
+    render(<DetailView now={NOW} game={changed()} />);
+    await act(async () => fireEvent.click(button(/got it/i)));
+    expect(bookingClient.seeChange).toHaveBeenCalledWith("p1", change.at);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+  it.each([{ status: "cancelled" }, { started: true }] as const)(
+    "is not worth saying any more: %j",
+    (over) => {
+      render(<DetailView now={NOW} game={changed({}, over)} />);
+      expect(screen.queryByRole("button", { name: /got it/i })).toBeNull();
     },
   );
 });

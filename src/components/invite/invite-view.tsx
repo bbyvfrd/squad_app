@@ -21,7 +21,7 @@ const CLOSED: Record<Exclude<InviteState, "open">, React.ComponentProps<typeof B
     tone: "neutral",
     icon: "groups",
     title: "This game is full",
-    msg: "There are other games to join.",
+    msg: "Join the waitlist. When a spot opens, the organizer decides who gets it.",
   },
   cancelled: {
     tone: "error",
@@ -122,11 +122,13 @@ export function InviteView({
         {state !== "open" && <Banner {...CLOSED[state]} />}
         {viewer === "venue" ? (
           <p className="v1-note">You are signed in as a venue. Games are for player accounts.</p>
-        ) : state !== "open" ? (
+        ) : state === "cancelled" || state === "started" ? (
           <ButtonLink href={withNext(join, "/app/games")}>Find another game</ButtonLink>
         ) : (
           <>
-            <ButtonLink href={withNext(join, detail)}>Request a spot</ButtonLink>
+            <ButtonLink href={withNext(join, detail)}>
+              {state === "full" ? "Join the waitlist" : "Request a spot"}
+            </ButtonLink>
             {viewer === "visitor" && (
               <>
                 <ButtonLink href={withNext("/signin", detail)} variant="outline">

@@ -52,7 +52,7 @@ const GAME: GameSummary = {
   started: false,
   organizer: { id: "o", name: "Elvin" },
   going: [{ id: "o", name: "Elvin" }],
-  viewer: { role: "player", participationId: null, status: null, cancelledBy: null },
+  viewer: { role: "player", participationId: null, status: null, cancelledBy: null, change: null },
   pendingCount: null,
 };
 

@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { SkillTag } from "@/components/ui/skill-tag";
 import { Spots } from "@/components/ui/spots";
@@ -55,6 +55,8 @@ export function ManageRequests({
   const confirmed = requests
     .filter((r) => r.status === "approved")
     .sort((a, b) => Number(b.isOrganizer) - Number(a.isOrganizer));
+  // in the order they asked, which is how they are listed anyway
+  const waitlist = !readOnly && full && pending.length > 0;
   const removing = readOnly ? undefined : confirmed.find((r) => r.id === removingId);
 
   async function act(id: string, action: Action) {
@@ -92,9 +94,17 @@ export function ManageRequests({
 
       <div className="hm-sec">
         <h2 ref={pendingHeading} tabIndex={-1} className="hm-sec-title">
-          Pending requests ({pending.length})
+          {waitlist ? "Waitlist" : "Pending requests"} ({pending.length})
         </h2>
       </div>
+      {waitlist && (
+        <div className="v1-waitnote">
+          <p>The game is full. You can approve players when someone leaves or you add spots.</p>
+          <ButtonLink href={`/app/games/${game.id}/edit`} variant="outline" size="sm">
+            Add spots
+          </ButtonLink>
+        </div>
+      )}
       {pending.length === 0 ? (
         <EmptyBlock
           icon="inbox"
@@ -103,7 +113,7 @@ export function ManageRequests({
         />
       ) : (
         <div className="v1-rows">
-          {pending.map((r) => {
+          {pending.map((r, i) => {
             const mine = running?.id === r.id ? running.action : null;
             return (
               <div key={r.id} className="v1-req">
@@ -112,10 +122,17 @@ export function ManageRequests({
                   <div className="v1-req-body">
                     <div className="v1-req-name">{r.player.name}</div>
                     <div className="v1-req-sub">
+                      {waitlist && (
+                        <>
+                          <b>Number {i + 1}</b>
+                          <span className="sep" aria-hidden />
+                        </>
+                      )}
                       <Level row={r} />
                       <span className="sep" aria-hidden />
                       {formatAsked(r.requestedAt, now)}
                     </div>
+                    {!readOnly && <Unseen row={r} />}
                   </div>
                   {readOnly && <StatusBadge kind="participation" status="requested" />}
                 </div>
@@ -153,7 +170,6 @@ export function ManageRequests({
                     </Button>
                   </div>
                 )}
-                {!readOnly && full && <div className="v1-req-hint">Game is full</div>}
               </div>
             );
           })}
@@ -178,6 +194,7 @@ export function ManageRequests({
                   <Level row={r} />
                 )}
               </div>
+              {!readOnly && <Unseen row={r} />}
               <Note row={r} />
             </div>
             {!r.isOrganizer && !readOnly && (
@@ -252,6 +269,15 @@ const Note = ({ row }: { row: RequestRow }) =>
       <span className="sr-only">Note: </span>
       {row.note}
     </p>
+  );
+
+// After a new time or place, so that the organizer knows whom to call.
+const Unseen = ({ row }: { row: RequestRow }) =>
+  row.changeUnseen && (
+    <div className="v1-req-unseen">
+      <Icon name="visibility" size={16} />
+      Hasn&apos;t seen the change yet
+    </div>
   );
 
 const Level = ({ row }: { row: RequestRow }) =>

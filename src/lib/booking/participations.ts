@@ -3,14 +3,14 @@
 // game row (lockGameFacts), then re-reads the participation, applies the pure guard and
 // writes. uq_participation backstops a double tap that slips past the lock.
 import "server-only";
-import { and, asc, eq, isNull, type SQL } from "drizzle-orm";
+import { and, asc, eq, isNull, sql, type SQL } from "drizzle-orm";
 import { ensureClientProfile } from "@/lib/auth/bootstrap";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { clientSportSkills, games, participations, profiles } from "@/lib/db/schema";
 import { BookingError } from "./errors";
-import { lockGameFacts, type Tx } from "./facts";
-import { checkAction, checkRequest, type ParticipationFacts } from "./rules";
+import { lockGameFacts, pendingInOrder, type Tx } from "./facts";
+import { checkAction, checkRequest, spotsLeft, type ParticipationFacts } from "./rules";
 import type { Actor, ParticipationAction, ParticipationStatus, RequestRow } from "./types";
 
 function isUniqueViolation(err: unknown): boolean {
@@ -35,15 +35,22 @@ async function readParticipation(
   return p;
 }
 
+// On a full game the request goes on the waitlist, and the answer has its place there.
 export async function requestSpot(
   playerId: string,
   gameId: string,
   now: Date = new Date(),
   note: string | null = null,
-): Promise<{ id: string; status: "requested" }> {
+): Promise<{ id: string; status: "requested"; waitlistPosition: number | null }> {
   await ensureClientProfile(playerId);
   try {
     return await db.transaction(async (tx) => {
+      const requested = async (id: string) => ({
+        id,
+        status: "requested" as const,
+        waitlistPosition:
+          spotsLeft(game) === 0 ? (await pendingInOrder(tx, gameId)).indexOf(id) + 1 : null,
+      });
       const game = await lockGameFacts(tx, gameId);
       const existing = await readParticipation(
         tx,
@@ -59,18 +66,19 @@ export async function requestSpot(
             status: "requested",
             cancelledBy: null,
             note,
+            changedFrom: null,
             requestedAt: now,
             decidedAt: null,
             updatedAt: now,
           })
           .where(eq(participations.id, existing.id));
-        return { id: existing.id, status: "requested" as const };
+        return requested(existing.id);
       }
       const id = newId();
       await tx
         .insert(participations)
         .values({ id, gameId, playerId, status: "requested", note, requestedAt: now });
-      return { id, status: "requested" as const };
+      return requested(id);
     });
   } catch (err) {
     if (isUniqueViolation(err)) throw new BookingError("ALREADY_REQUESTED");
@@ -94,10 +102,45 @@ export async function actOnParticipation(
     const decided = action !== "cancel";
     await tx
       .update(participations)
-      .set({ ...next, updatedAt: now, ...(decided ? { decidedAt: now } : {}) })
+      .set({
+        ...next,
+        updatedAt: now,
+        ...(decided ? { decidedAt: now } : {}),
+        // whoever is out has nothing left to be shown
+        ...(action === "approve" ? {} : { changedFrom: null }),
+      })
       .where(eq(participations.id, participationId));
     return { id: participationId, ...next };
   });
+}
+
+// The player saw the new time or place. Only the change they name: a newer one, made while
+// they were reading, stays to be shown.
+export async function markChangeSeen(
+  actorId: string,
+  participationId: string,
+  changedAt: string,
+): Promise<{ id: string; status: ParticipationStatus; cancelledBy: Actor | null }> {
+  const [p] = await db
+    .select({
+      playerId: participations.playerId,
+      status: participations.status,
+      cancelledBy: participations.cancelledBy,
+    })
+    .from(participations)
+    .where(eq(participations.id, participationId));
+  if (!p) throw new BookingError("NOT_FOUND");
+  if (p.playerId !== actorId) throw new BookingError("FORBIDDEN");
+  await db
+    .update(participations)
+    .set({ changedFrom: null })
+    .where(
+      and(
+        eq(participations.id, participationId),
+        sql`${participations.changedFrom} ->> 'at' = ${changedAt}`,
+      ),
+    );
+  return { id: participationId, status: p.status, cancelledBy: p.cancelledBy };
 }
 
 export async function listRequestsForOrganizer(
@@ -117,6 +160,7 @@ export async function listRequestsForOrganizer(
       playerId: participations.playerId,
       status: participations.status,
       note: participations.note,
+      changedFrom: participations.changedFrom,
       cancelledBy: participations.cancelledBy,
       requestedAt: participations.requestedAt,
       decidedAt: participations.decidedAt,
@@ -144,6 +188,7 @@ export async function listRequestsForOrganizer(
     cancelledBy: r.cancelledBy,
     level: r.level,
     note: r.note,
+    changeUnseen: r.changedFrom !== null,
     requestedAt: r.requestedAt.toISOString(),
     decidedAt: r.decidedAt?.toISOString() ?? null,
   }));

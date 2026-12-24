@@ -20,11 +20,18 @@ const game: GameDetail = {
   started: true,
   organizer: { id: "o", name: "Elvin" },
   going: [],
-  viewer: { role: "organizer", participationId: null, status: "approved", cancelledBy: null },
+  viewer: {
+    role: "organizer",
+    participationId: null,
+    status: "approved",
+    cancelledBy: null,
+    change: null,
+  },
   pendingCount: 0,
   notes: "Bring water",
   roster: [],
   viewerLevel: null,
+  waitlist: null,
 };
 
 describe("copyGame", () => {

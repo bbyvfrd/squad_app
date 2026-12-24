@@ -58,7 +58,7 @@ export default async function NewGamePage({
         cities={cities}
         // a copied place keeps its own city, also when it had none
         initialCity={again?.locationText && !again.venue ? again.city : city}
-        copy={again ? copyGame(again, now) : undefined}
+        fields={again ? copyGame(again, now) : undefined}
       />
     </div>
   );

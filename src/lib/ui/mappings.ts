@@ -50,7 +50,8 @@ export const SKILL_LABEL: Record<SkillLevel, string> = {
 type BadgeSpec = { className: string; label: string };
 
 // participation_status → .sq-badge variant. Copy per docs/design/design-system.md:
-// requested uses the warning-wash class but NEVER the word "Waitlist" (out of v1 scope).
+// A request in a full game is on its waitlist, which only VIEWER_BADGE says: the status
+// alone doesn't know that the game is full.
 export type ParticipationStatus = "requested" | "approved" | "declined" | "cancelled";
 export const PARTICIPATION_BADGE: Record<ParticipationStatus, BadgeSpec> = {
   requested: { className: "is-waiting", label: "Pending" },
@@ -72,8 +73,12 @@ export const GAME_BADGE: Record<GameStatus, BadgeSpec> = {
 export const VIEWER_BADGE: Record<ViewerBadgeKey, BadgeSpec> = {
   hosting: { className: "is-host", label: "Hosting" },
   pending: { className: "is-waiting", label: "Pending" },
+  waitlisted: { className: "is-waiting", label: "Waitlist" },
   confirmed: { className: "is-open", label: "Confirmed" },
   declined: { className: "is-full", label: "Declined" },
   cancelled: { className: "is-cancelled", label: "Cancelled" },
   removed: { className: "is-full", label: "Removed" },
 };
+
+// The time or place of a game changed, and its player hasn't seen it yet.
+export const CHANGED_BADGE: BadgeSpec = { className: "is-info", label: "Changed" };

@@ -35,6 +35,7 @@ import { savedPlace } from "@/lib/venues/format";
 import type { City } from "@/lib/venues/types";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { BookingError } from "./errors";
+import { pendingInOrder, type Tx } from "./facts";
 import { displayStatus, hasStarted, spotsLeft } from "./rules";
 import type { GameFilters } from "./schemas";
 import { APP_TIME_ZONE, bakuDayBounds, bakuDays, TIME_HOURS } from "./time";
@@ -44,11 +45,13 @@ import {
   type GameDetail,
   type GameInvite,
   type GameSummary,
+  type GameTerms,
   type Page,
   type Person,
   type SportKey,
   type Viewer,
 } from "./types";
+import { placeLine } from "./view";
 
 export const nameOf = (r: { fullName: string; displayName: string | null }): string =>
   r.displayName?.trim() || r.fullName;
@@ -78,6 +81,16 @@ const liveVenue = and(eq(venues.id, games.venueId), isNull(venues.deletedAt));
 // liveVenue joined.
 const gameCityId = sql`coalesce(${venues.cityId}, ${games.cityId})`;
 
+// A listed venue is shown as it is now; without one a game has its saved text.
+function withPlace<C extends City>(r: {
+  venue: { id: string; name: string; address: string } | null;
+  city: C | null;
+  locationText: string | null;
+}) {
+  const venue = r.venue && r.city ? { ...r.venue, city: r.city } : null;
+  return { venue, city: r.city, locationText: venue ? savedPlace(venue) : r.locationText };
+}
+
 function selectGames(where: SQL | undefined) {
   return (
     db
@@ -90,6 +103,28 @@ function selectGames(where: SQL | undefined) {
       .leftJoin(cities, eq(cities.id, gameCityId))
       .where(where)
   );
+}
+
+// When and where a game is now, for an edit that has to know what it changes.
+export async function readTerms(q: Pick<Tx, "select">, gameId: string): Promise<GameTerms> {
+  const [r] = await q
+    .select({
+      startsAt: games.startsAt,
+      endsAt: games.endsAt,
+      locationText: games.locationText,
+      venue: gameColumns.venue,
+      city: gameColumns.city,
+    })
+    .from(games)
+    .leftJoin(venues, liveVenue)
+    .leftJoin(cities, eq(cities.id, gameCityId))
+    .where(eq(games.id, gameId));
+  if (!r) throw new BookingError("NOT_FOUND");
+  return {
+    startsAt: r.startsAt.toISOString(),
+    endsAt: r.endsAt?.toISOString() ?? null,
+    place: placeLine(withPlace(r)),
+  };
 }
 type GameRow = Awaited<ReturnType<typeof selectGames>>[number];
 
@@ -121,6 +156,7 @@ async function buildSummaries(
         id: participations.id,
         status: participations.status,
         cancelledBy: participations.cancelledBy,
+        changedFrom: participations.changedFrom,
       })
       .from(participations)
       .where(and(inArray(participations.gameId, ids), eq(participations.playerId, viewerId))),
@@ -154,17 +190,15 @@ async function buildSummaries(
       participationId: own?.id ?? null,
       status: own?.status ?? null,
       cancelledBy: own?.cancelledBy ?? null,
+      change: own?.changedFrom ?? null,
     };
-    const venue = r.venue && r.city ? { ...r.venue, city: r.city } : null;
     return {
       id: r.id,
       sport: r.sport as SportKey,
       title: r.title,
       startsAt: r.startsAt.toISOString(),
       endsAt: r.endsAt?.toISOString() ?? null,
-      locationText: venue ? savedPlace(venue) : r.locationText,
-      venue,
-      city: r.city,
+      ...withPlace(r),
       skillLevel: r.skillLevel,
       capacity: r.capacity,
       confirmedCount,
@@ -191,17 +225,24 @@ export async function getGameDetail(
   const [row] = await selectGames(and(eq(games.id, gameId), isNull(games.deletedAt)));
   if (!row) throw new BookingError("NOT_FOUND");
   const { summaries, rosters } = await buildSummaries(viewerId, [row], now);
-  const [skill] = await db
-    .select({ level: clientSportSkills.skillLevel })
-    .from(clientSportSkills)
-    .where(
-      and(eq(clientSportSkills.profileId, viewerId), eq(clientSportSkills.sportId, row.sportId)),
-    );
+  const [game] = summaries;
+  const [[skill], waiting] = await Promise.all([
+    db
+      .select({ level: clientSportSkills.skillLevel })
+      .from(clientSportSkills)
+      .where(
+        and(eq(clientSportSkills.profileId, viewerId), eq(clientSportSkills.sportId, row.sportId)),
+      ),
+    game.status === "full" ? pendingInOrder(db, gameId) : null,
+  ]);
+  const place =
+    waiting && game.viewer.participationId ? waiting.indexOf(game.viewer.participationId) : -1;
   return {
-    ...summaries[0],
+    ...game,
     notes: row.notes,
     roster: rosters.get(row.id) ?? [],
     viewerLevel: skill?.level ?? null,
+    waitlist: waiting && { count: waiting.length, position: place < 0 ? null : place + 1 },
   };
 }
 
@@ -216,7 +257,6 @@ export async function getGameInvite(gameId: string, now: Date = new Date()): Pro
     .select({ n: count() })
     .from(participations)
     .where(and(eq(participations.gameId, gameId), eq(participations.status, "approved")));
-  const venue = row.venue && row.city ? { ...row.venue, city: row.city } : null;
   const organizer = nameOf({
     fullName: row.organizerFullName,
     displayName: row.organizerDisplayName,
@@ -227,9 +267,7 @@ export async function getGameInvite(gameId: string, now: Date = new Date()): Pro
     title: row.title,
     startsAt: row.startsAt.toISOString(),
     endsAt: row.endsAt?.toISOString() ?? null,
-    locationText: venue ? savedPlace(venue) : row.locationText,
-    venue,
-    city: row.city,
+    ...withPlace(row),
     skillLevel: row.skillLevel,
     capacity: row.capacity,
     confirmedCount,

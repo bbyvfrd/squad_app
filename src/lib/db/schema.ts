@@ -5,6 +5,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgPolicy,
   pgTable,
@@ -17,6 +18,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { authenticatedRole, authUsers } from "drizzle-orm/supabase";
+import type { GameChange } from "@/lib/booking/types";
 
 // ── Enums ────────────────────────────────────────────────────────────────────
 export const participationStatus = pgEnum("participation_status", [
@@ -344,6 +346,8 @@ export const participations = pgTable(
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     cancelledBy: participationActor("cancelled_by"),
     note: text("note"), // the player to the organizer, sent with the request
+    // the time and place this player last knew; null when they know the current ones
+    changedFrom: jsonb("changed_from").$type<GameChange>(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },

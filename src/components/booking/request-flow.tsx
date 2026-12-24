@@ -55,6 +55,7 @@ export function RequestFlow({
   // Send is live at once for a player who never saw the level step.
   const held = answered !== null && !armed;
   const organizer = game.organizer.name;
+  const waitlist = game.waitlist; // the game is full
 
   // The button that had focus is gone with the level step.
   useEffect(() => {
@@ -88,11 +89,16 @@ export function RequestFlow({
   async function send() {
     if (held) return;
     setSending(true);
-    const result = await attemptWrite(() => bookingClient.requestSpot(game.id, note));
+    let sent = "Request sent";
+    const result = await attemptWrite(async () => {
+      // the answer decides, because the game can fill up or free a spot while this is open
+      const { waitlistPosition } = await bookingClient.requestSpot(game.id, note);
+      if (waitlistPosition !== null) sent = "You're on the waitlist";
+    });
     toast(
       result.error
         ? { message: result.error, variant: "error" }
-        : { message: "Request sent", variant: "info" },
+        : { message: sent, variant: "info" },
     );
     setSending(false);
     if (!result.error) setNote("");
@@ -104,11 +110,19 @@ export function RequestFlow({
     <Sheet
       open={open}
       onClose={close}
-      title={asking ? `Set your ${sportInSentence(game.sport)} level` : "Request a spot"}
+      title={
+        asking
+          ? `Set your ${sportInSentence(game.sport)} level`
+          : waitlist
+            ? "Join the waitlist"
+            : "Request a spot"
+      }
       sub={
         asking
           ? `It helps ${organizer} balance the game. It never blocks your request.`
-          : `${organizer} approves requests. You'll see the answer here.`
+          : waitlist
+            ? `When a spot opens, ${organizer} decides who gets it. You'll see the answer here.`
+            : `${organizer} approves requests. You'll see the answer here.`
       }
       foot={
         asking ? (
@@ -129,7 +143,7 @@ export function RequestFlow({
           // aria-disabled, so holding it does not flash the disabled look
           <Button disabled={sending} aria-disabled={held || undefined} onClick={send}>
             <Icon name="send" size={20} />
-            Send request
+            {waitlist ? "Join waitlist" : "Send request"}
           </Button>
         )
       }
@@ -174,7 +188,9 @@ export function RequestFlow({
                 </span>
                 <span className="v1-summary-line">
                   <Icon name="groups" size={16} className="v1-summary-ic" />
-                  {game.spotsLeft} {game.spotsLeft === 1 ? "spot" : "spots"} left
+                  {waitlist
+                    ? `Full · ${waitlist.count} on the waitlist`
+                    : `${game.spotsLeft} ${game.spotsLeft === 1 ? "spot" : "spots"} left`}
                 </span>
               </div>
             </div>

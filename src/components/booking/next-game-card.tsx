@@ -8,14 +8,14 @@ import { SkeletonSpots, Spots } from "@/components/ui/spots";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { bakuToday, formatDayHeading, formatTimeRange } from "@/lib/booking/time";
 import type { GameSummary } from "@/lib/booking/types";
-import { placeLine, viewerBadge } from "@/lib/booking/view";
-import { PARTICIPATION_BADGE } from "@/lib/ui/mappings";
+import { hasUnseenChange, placeLine, viewerBadge, waitingCount } from "@/lib/booking/view";
+import { CHANGED_BADGE, PARTICIPATION_BADGE } from "@/lib/ui/mappings";
 
 // Home's lead card: the soonest game the viewer has a spot in. It grows out of hm-upcoming
 // on the older Home board, with the hero band of game detail, so that the day and the time
 // are the first thing read. The whole card is one link.
 export function NextGameCard({ game, now }: { game: GameSummary; now: string }) {
-  const badge = viewerBadge(game.viewer);
+  const badge = viewerBadge(game);
   const pending = game.pendingCount ?? 0;
   const day = bakuToday(new Date(game.startsAt));
   return (
@@ -47,9 +47,12 @@ export function NextGameCard({ game, now }: { game: GameSummary; now: string }) 
             </span>
           </div>
           <div className="v1-badges">
+            {hasUnseenChange(game) && (
+              <Badge variant={CHANGED_BADGE.className}>{CHANGED_BADGE.label}</Badge>
+            )}
             {badge && <StatusBadge kind="viewer" status={badge} />}
             {pending > 0 && (
-              <Badge variant={PARTICIPATION_BADGE.requested.className}>{pending} pending</Badge>
+              <Badge variant={PARTICIPATION_BADGE.requested.className}>{waitingCount(game)}</Badge>
             )}
           </div>
         </div>

@@ -10,10 +10,6 @@ describe("StatusBadge", () => {
     const el = screen.getByText("Pending");
     expect(el).toHaveClass("sq-badge", "is-waiting");
   });
-  it("never renders the word Waitlist", () => {
-    render(<StatusBadge kind="participation" status="requested" />);
-    expect(screen.queryByText(/waitlist/i)).toBeNull();
-  });
   it("renders a viewer badge from the viewer's relationship to the game", () => {
     render(<StatusBadge kind="viewer" status="removed" />);
     expect(screen.getByText("Removed")).toBeInTheDocument();

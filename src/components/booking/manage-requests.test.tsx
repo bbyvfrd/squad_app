@@ -38,6 +38,7 @@ const row = (over: Partial<RequestRow>): RequestRow => ({
   cancelledBy: null,
   level: null,
   note: null,
+  changeUnseen: false,
   requestedAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
   decidedAt: null,
   ...over,
@@ -70,7 +71,14 @@ const game = (over: Partial<GameDetail> = {}): GameDetail => ({
   notes: null,
   roster: [],
   viewerLevel: null,
-  viewer: { role: "organizer", participationId: "r0", status: "approved", cancelledBy: null },
+  waitlist: null,
+  viewer: {
+    role: "organizer",
+    participationId: "r0",
+    status: "approved",
+    cancelledBy: null,
+    change: null,
+  },
   ...over,
 });
 const screenFor = (g: GameDetail = game(), rows: RequestRow[] = requests) => (
@@ -100,12 +108,25 @@ describe("ManageRequests", () => {
     expect(screen.getByText(/14 of 14/)).toBeInTheDocument();
     expect(screen.getByText("No level set")).toBeInTheDocument();
     for (const b of screen.getAllByRole("button", { name: /approve/i })) expect(b).toBeDisabled();
-    expect(screen.getAllByText("Game is full").length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: "Waitlist (2)" })).toBeInTheDocument();
+    expect(screen.getByText("Number 1")).toBeInTheDocument();
+    expect(screen.getByText("Number 2")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add spots" })).toHaveAttribute(
+      "href",
+      `/app/games/${game().id}/edit`,
+    );
     expect(screen.getAllByRole("button", { name: /remove/i })).toHaveLength(1);
     // only approving waits for a free spot
     for (const b of screen.getAllByRole("button", { name: /^(decline|remove) /i }))
       expect(b).toBeEnabled();
     expect(screen.getByText("Organizer")).toBeInTheDocument();
+  });
+  it("names the players who haven't seen a change, while it matters", () => {
+    const list = requests.map((r) => ({ ...r, changeUnseen: r.id === "r1" }));
+    const { rerender } = render(screenFor(game(), list));
+    expect(screen.getAllByText("Hasn't seen the change yet")).toHaveLength(1);
+    rerender(screenFor(game({ started: true }), list));
+    expect(screen.queryByText("Hasn't seen the change yet")).toBeNull();
   });
   it("is read only once the game has started", () => {
     render(screenFor(game({ started: true })));

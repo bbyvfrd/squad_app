@@ -127,11 +127,18 @@ describe("NewGamePage", () => {
       started: true,
       organizer: { id: "u1", name: "Elvin" },
       going: [],
-      viewer: { role: "organizer", participationId: null, status: "approved", cancelledBy: null },
+      viewer: {
+        role: "organizer",
+        participationId: null,
+        status: "approved",
+        cancelledBy: null,
+        change: null,
+      },
       pendingCount: 0,
       notes: "Bring water",
       roster: [],
       viewerLevel: null,
+      waitlist: null,
     };
     const again = async (over: Partial<GameDetail> = {}) => {
       vi.mocked(getGameDetail).mockResolvedValue({ ...played, ...over });

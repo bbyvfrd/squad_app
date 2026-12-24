@@ -1031,6 +1031,43 @@ button.v1-reqrow {
   margin: 16px 22px 0;
 }
 
+/* the organizer moved the game (game-change.tsx): information, so the info colors */
+.v1-change {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  margin: 16px 22px 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--info-50);
+  font-family: var(--font-body);
+}
+.v1-change-ic {
+  color: var(--info-700);
+}
+.v1-change-body {
+  display: grid;
+  gap: 4px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--fg-body);
+  overflow-wrap: anywhere;
+}
+.v1-change-body p {
+  margin: 0;
+}
+.v1-change-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--info-700);
+}
+.v1-change > button {
+  grid-column: 2;
+  justify-self: start;
+}
+
 /* ===== REQUEST SHEETS · LEVEL PICKER + SUMMARY ===================== */
 .gd-skill-list {
   display: flex;
@@ -1402,12 +1439,31 @@ button.v1-opt:disabled {
 .v1-req-actions > * {
   flex: 1;
 }
-.v1-req-hint {
+.v1-req-unseen {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
   font-family: var(--font-body);
   font-size: 12.5px;
-  /* design: --fg-caption, under 4.5:1 on the light card (axe color-contrast) */
+  color: var(--info-700);
+}
+.v1-waitnote {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.45;
   color: var(--fg-body);
-  text-align: center;
+}
+.v1-waitnote p {
+  flex: 1;
+  margin: 0;
+}
+.v1-waitnote a {
+  flex: 0 0 auto;
 }
 .v1-conf {
   display: flex;
@@ -1555,6 +1611,27 @@ button.v1-opt:disabled {
 }
 [data-theme="dark"] .v1-hint.is-error {
   color: var(--error-700);
+}
+/* a value that can't be changed: the look of a field without its box */
+.v1-fixed {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--fg-primary);
+}
+.v1-formnote {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--fg-body);
+  text-align: center;
+}
+.v1-formnote:not(:empty) {
+  margin-bottom: 12px;
 }
 .v1-two {
   display: grid;
