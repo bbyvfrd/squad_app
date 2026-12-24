@@ -232,7 +232,9 @@ Primary keys are auto-indexed; FK columns that aren't already index-leading get 
 
 **Authorization is enforced in the app layer; RLS is not a backstop on the `/api/v1` path.** The app `lib/booking` module + route guards (`getCurrentUser`/`requireUser` + explicit ownership checks) are the **sole real authorization guard** for `/api/v1`. RLS backstops only the **PostgREST / Data-API / Storage / Realtime** path — it is **inert over the Drizzle/postgres-js owner connection** used by `/api/v1`: `lib/db/client.ts` connects as the owning `postgres` role (which bypasses RLS unless `FORCE ROW LEVEL SECURITY` is set — migrations only `ENABLE`), and even ignoring ownership, `auth.uid()` reads `request.jwt.claims`, a GUC the postgres-js session never sets (→ `NULL`). So there is **no** "RLS holds even if app code has a bug" on this path: a missing ownership check is an open door. The executable proof is `src/lib/db/rls.integration.test.ts` — policies bite only inside the `asUser` transaction that sets `role` + `request.jwt.claims`; plain Drizzle writes bypass them. `auth.uid()` = `profiles.id` (used by the policies that _do_ run, i.e. the Data-API path). Keep RLS enabled as cheap insurance against an accidental Data-API exposure only — do **not** make it load-bearing (making it real needs a non-owner `authenticated` role + per-txn `SET LOCAL request.jwt.claims`, which would couple the portable DB seam to Supabase's `auth.uid()` convention — a deliberate non-goal in v1).
 
-**No direct writes (migration 0007).** `anon` and `authenticated` hold no INSERT, UPDATE, DELETE or TRUNCATE on any table in `public`, and later tables start without them (default privileges). Before this, a signed-in player could call the Data API and set their own request to `approved`, because `part_update` lets a player edit their own row and RLS cannot check which status change is allowed. All writes go through `/api/v1`. The write policies below stay as a second layer; never grant writes to these roles without first moving the transition rules into the database. SELECT is unchanged. Proof: `src/lib/db/rls.integration.test.ts`.
+**No direct writes (migration 0007).** `anon` and `authenticated` hold no INSERT, UPDATE, DELETE or TRUNCATE on any table in `public`, and later tables start without them (default privileges). Before this, a signed-in player could call the Data API and set their own request to `approved`, because `part_update` lets a player edit their own row and RLS cannot check which status change is allowed. All writes go through `/api/v1`. The write policies below stay as a second layer; never grant writes to these roles without first moving the transition rules into the database. Proof: `src/lib/db/rls.integration.test.ts`.
+
+**Who can read a profile (migration 0010).** Both roles keep SELECT on every table, narrowed by the policies below, except on `profiles`. There they may read every column but `city_id`: a player's home city is shown only to that player, and a policy hides rows, not columns. The table-wide SELECT had to go for this, because Postgres ignores a column REVOKE while it exists. The other columns are granted by name, so a column added later is hidden until its migration grants it. Never grant SELECT on all of `profiles`, or on all tables, to these roles again. The app reads as the owner and needs none of these grants.
 
 ### AuthZ matrix
 
@@ -240,7 +242,7 @@ This is who may do what. Create and Update happen only through `/api/v1`; the wr
 
 | Resource                      | Read                                                 | Create                                              | Update                                            |
 | ----------------------------- | ---------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------- |
-| profiles                      | authenticated (display fields)                       | trigger (on signup)                                 | self                                              |
+| profiles                      | authenticated, all but `city_id`; self: all          | trigger (on signup)                                 | self                                              |
 | client / venue_owner profiles | self                                                 | self                                                | self                                              |
 | client_sport_skills           | authenticated (organizers need requesters' levels)   | self                                                | self                                              |
 | sports                        | authenticated                                        | — seeded                                            | — service-role                                    |
@@ -257,9 +259,9 @@ This is who may do what. Create and Update happen only through `/api/v1`; the wr
 RLS is enabled on **every** table — a table with RLS on and _no_ policy denies all access, so each one gets explicit policies. All policies use `TO authenticated` and wrap helper calls as `(select auth.uid())`, so they run **once per query, not per row** (Supabase advisor `0003_auth_rls_initplan`).
 
 ```sql
--- profiles — created by trigger (below); self-update; display fields readable to all signed-in users.
--- Holds ONLY display fields, so a broad SELECT is safe. If a sensitive column is ever added, move it
--- to a private table OR expose a view WITH (security_invoker = true) — plain views bypass RLS.
+-- profiles — created by trigger (below); self-update; every row readable to all signed-in users.
+-- Not every column: city_id is private, so migration 0010 grants SELECT on the others by name
+-- (see "Who can read a profile" above). A new column is hidden until a migration grants it.
 -- NOTE: phone is NOT on profiles — it lives in auth.users only (privacy; native Supabase Auth phone OTP).
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 CREATE POLICY profiles_select ON profiles FOR SELECT TO authenticated USING (true);
