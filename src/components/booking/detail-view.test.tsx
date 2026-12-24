@@ -102,6 +102,19 @@ describe("DetailView actions", () => {
     render(<DetailView now={NOW} game={g} />);
     expect(screen.getByRole("button", { name })).toBeEnabled();
   });
+  it("offers Play again to the organizer once a game has started or was cancelled", () => {
+    const hosted = { viewer: viewer({ role: "organizer" }) };
+    const again = () => screen.queryByRole("link", { name: /^Play again/ });
+    const { rerender } = render(<DetailView now={NOW} game={game(hosted)} />);
+    expect(again()).toBeNull();
+    const to = `/app/games/new?again=${game().id}`;
+    rerender(<DetailView now={NOW} game={game({ ...hosted, started: true })} />);
+    expect(again()).toHaveAttribute("href", to);
+    rerender(<DetailView now={NOW} game={game({ ...hosted, status: "cancelled" })} />);
+    expect(again()).toHaveAttribute("href", to);
+    rerender(<DetailView now={NOW} game={game({ started: true })} />); // a player's
+    expect(again()).toBeNull();
+  });
   it("disables Request spot when full and shows read only banners", () => {
     const { rerender } = render(
       <DetailView now={NOW} game={game({ status: "full", spotsLeft: 0 })} />,

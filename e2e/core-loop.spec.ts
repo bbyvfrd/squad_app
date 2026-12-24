@@ -145,6 +145,30 @@ test("organizer creates, player requests, organizer approves, player is confirme
     await expect(player.getByRole("heading", { name: "My games" })).toBeVisible();
     await back.click();
     await expect(player).toHaveURL(/\/app$/);
+
+    // The organizer plays it again: one tap copies it to next week, and Back undoes the tap.
+    const past = "/app/my-games?role=hosting&when=past";
+    await organizer.setViewportSize({ width: 390, height: 844 });
+    await organizer.goto(past);
+    const again = organizer.getByRole("link", { name: /^Play again/ });
+    await expect(again).toHaveCount(1); // tomorrow's game is not past
+    await arrived(organizer);
+    await expectAccessible(organizer, "past hosted games");
+    await again.click();
+    await expect(organizer.getByLabel("Title")).toHaveValue(played.title);
+    const nextWeek = new Date(startsAt + (7 * 24 + 4) * 3_600_000).toISOString();
+    await expect(organizer.getByLabel("Date")).toHaveValue(nextWeek.slice(0, 10));
+    await expect(organizer.getByLabel("Start time")).toHaveValue(nextWeek.slice(11, 16));
+    await arrived(organizer);
+    await expectAccessible(organizer, "Create game, copied");
+    expect(await overflowing(organizer)).toEqual([]);
+    await organizer.getByRole("link", { name: "Back" }).click();
+    await expect(organizer).toHaveURL(new RegExp(`${past.replace("?", "\\?")}$`));
+    await again.click();
+    await organizer.getByRole("button", { name: /create game/i }).click();
+    await expect(organizer).toHaveURL(/\/app\/games\/[0-9a-f-]{36}$/);
+    expect(organizer.url()).not.toContain(played.id);
+    await expect(organizer.getByRole("heading", { name: played.title })).toBeVisible();
   });
 });
 
