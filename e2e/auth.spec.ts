@@ -19,7 +19,7 @@ test.describe("auth screens render", () => {
 
   test("welcome shows the first onboarding slide", async ({ page }) => {
     await page.goto("/welcome");
-    await expect(page.getByRole("heading", { name: "Find games near you" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Find games in your city" })).toBeVisible();
   });
 
   test("signup shows the create-account title", async ({ page }) => {

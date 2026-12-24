@@ -94,6 +94,23 @@ describe("proxy", () => {
     expect(url.searchParams.get("next")).toBe("/app");
   });
 
+  it.each(["/nope", "/games/123", "/apps", "/venues"])(
+    "lets an anonymous visitor to the unknown page %s reach the 404",
+    async (path) => {
+      anonymousSession();
+      expect(passedThrough(await proxy(req(path)))).toBe(true);
+    },
+  );
+
+  it.each(["/app/nope", "/venue", "/venue/listings/new"])(
+    "still asks an anonymous visitor to %s to sign in",
+    async (path) => {
+      anonymousSession();
+      const res = await proxy(req(path));
+      expect(new URL(res.headers.get("location")!).pathname).toBe("/signin");
+    },
+  );
+
   it("preserves the original path (with query) in the next param", async () => {
     vi.mocked(updateSession).mockResolvedValue({
       userId: null,

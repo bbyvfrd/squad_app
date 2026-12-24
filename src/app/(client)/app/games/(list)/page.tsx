@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Link } from "@/components/ui/link";
 import { EmptyBlock } from "@/components/booking/empty-block";
 import { GameCard } from "@/components/booking/game-card";
@@ -16,6 +17,7 @@ import { toSearchParams, type PageParams } from "@/lib/ui/list-url";
 import { listCities } from "@/lib/venues/reads";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Games" };
 
 // Port of GamesScreen (design/screens/core-loop/screens-games.jsx), with the filters of the
 // discovery spec. This lives in the (list) group so loading.tsx and error.tsx cover the list
