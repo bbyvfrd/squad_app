@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { EmptyBlock } from "@/components/booking/empty-block";
 import { GameCard } from "@/components/booking/game-card";
 import {
@@ -12,6 +13,7 @@ import { requirePlayer } from "@/lib/auth/guards";
 import { listMyGames } from "@/lib/booking/reads";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "My games" };
 
 // listMyGames has no cursor: read one more than is shown, to say when the list is cut.
 const SHOWN = 50;
