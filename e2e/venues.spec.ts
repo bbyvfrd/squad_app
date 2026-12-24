@@ -89,8 +89,6 @@ test("an owner lists a venue, a player creates a game there, and it keeps its pl
     await expect(link(player, name)).toHaveAttribute("href", venuePath);
 
     const gameUrl = player.url();
-    await findByFilters(player, venuePath.split("/").pop()!);
-    await findBySearch(player, { id: venuePath.split("/").pop()!, name });
 
     // The owner removes it.
     await link(owner, `Edit ${name}`).click();
@@ -105,8 +103,43 @@ test("an owner lists a venue, a player creates a game there, and it keeps its pl
     await expect(link(player, name)).toHaveCount(0);
     await player.goto(venuePath);
     await expect(heading(player, "This venue is not available")).toBeVisible();
+    await player.goto(`/app/venues?${new URLSearchParams({ q: name })}`);
+    await expect(heading(player, "No venues match")).toBeVisible();
+  });
+});
 
-    await narrowVenues(owner, player, draft);
+// Three tests and not one: each page takes about a second on a deployed app, and together they
+// ran into the time limit there.
+test("a player filters the games, opens one and comes back to the same list", async ({
+  browser,
+  baseURL,
+}) => {
+  test.slow(); // many screens
+  await withUsers(browser, baseURL, 2, async (owner, player) => {
+    await setUpVenue(owner);
+    await findByFilters(player, (await listVenue(owner)).id);
+  });
+});
+
+test("a player searches from Home, opens what was found and comes back to it", async ({
+  browser,
+  baseURL,
+}) => {
+  test.slow(); // many screens
+  await withUsers(browser, baseURL, 2, async (owner, player) => {
+    await setUpVenue(owner);
+    await findBySearch(player, await listVenue(owner));
+  });
+});
+
+test("a player narrows the venues, opens one and comes back to the same list", async ({
+  browser,
+  baseURL,
+}) => {
+  test.slow(); // many screens
+  await withUsers(browser, baseURL, 2, async (owner, player) => {
+    await setUpVenue(owner);
+    await narrowVenues(owner, player, venueName());
   });
 });
 
@@ -356,7 +389,7 @@ async function findByFilters(player: Page, venueId: string) {
 
 // Finds the venue and its games from Home, opens both and comes back to the same results.
 async function findBySearch(player: Page, venue: { id: string; name: string }) {
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 7; i++) {
     const startsAt = `${dayInBaku(12)}T1${i}:00:00+04:00`;
     await createGame(player, { venueId: venue.id, startsAt });
   }
