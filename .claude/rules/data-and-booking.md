@@ -4,6 +4,7 @@ paths:
   - "src/lib/venues/**/*"
   - "src/lib/profile/**/*"
   - "src/lib/chat/**/*"
+  - "src/lib/safety/**/*"
   - "src/lib/db/**/*"
   - "src/app/api/v1/**/*"
   - "src/components/booking/**/*"
@@ -49,6 +50,12 @@ paths:
 - The text of a removed message stays in the table for reports. Never return it to anyone in the chat.
 - What someone the reader blocked wrote is left out: `seenBy` in `reads.ts` for messages and counts, `blockersOf` for notifications. The organizer sees everything in their own game.
 - The three tables have no policy and no grant. Keep them out of the Data API.
+
+## Blocking and reports
+
+- Logic is in `src/lib/safety/`; the browser writes through `safetyClient`. `PersonSheet` is the one way to report or block someone.
+- A block works both ways: a list of games, or a way to join one, must leave out people blocked either way, with `notBlockedFrom` or `isBlockedBetween` from `src/lib/safety/blocked.ts`. The refusal is `NOT_FOUND`, never that there is a block.
+- Someone who already has a place in a game still sees it.
 
 ## Schema
 

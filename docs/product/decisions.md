@@ -118,3 +118,4 @@ Older notes disagreed on these points. The founder's rule was that the built app
 Ask the founder. Don't answer these in code.
 
 1. What does an organizer share to invite players? See [invite link](../ideas/invite-link.md). A first version was built on 2026-12-24: a link to a public game page with a picture of the match. The [spec](../engineering/specs/2026-12-24-invite-link-and-sports-design.md) lists what needs confirming, above all that the page shows a game's place to people who aren't signed in.
+2. How should account safety work? Password reset, changing the email or password, deleting an account, and reporting and blocking players were built on 2026-12-24, when the founder asked for the features this kind of app needs. The [spec](../engineering/specs/2026-12-24-account-safety-design.md) lists what needs confirming, above all what deleting an account does to games, and who reads the reports.

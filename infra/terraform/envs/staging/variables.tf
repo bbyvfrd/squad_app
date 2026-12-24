@@ -28,3 +28,16 @@ variable "app_domain" {
   type    = string
   default = ""
 }
+
+variable "smtp" {
+  type = object({
+    host         = string
+    port         = number
+    user         = string
+    password     = string
+    sender_email = string
+  })
+  default     = null
+  sensitive   = true
+  description = "The email service that sends password reset and email change codes. Without it they reach only the Supabase project's own team."
+}

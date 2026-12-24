@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 vi.mock("@/lib/auth/update-session", () => ({ updateSession: vi.fn() }));
 import { updateSession } from "@/lib/auth/update-session";
-import { proxy } from "./proxy";
+import { config, proxy } from "./proxy";
 
 function req(path: string, headers?: Record<string, string>): NextRequest {
   return new NextRequest(new URL(`https://squad.test${path}`), { headers });
@@ -135,4 +135,14 @@ describe("proxy", () => {
     expect(res).toBe(refreshed);
     expect(res.headers.get("x-test-marker")).toBe("refreshed");
   });
+});
+
+// Someone who forgot their password has no session, so the proxy must not ask for one.
+it("lets the auth endpoints through without a session, and nothing else of the API", () => {
+  const guarded = (path: string) =>
+    config.matcher.some(({ source }) => path.match(source)?.[0] === path);
+  for (const name of ["signup", "signin", "signout", "session", "forgot", "reset"])
+    expect(guarded(`/api/v1/auth/${name}`), name).toBe(false);
+  for (const path of ["/api/v1/me/password", "/api/v1/me/blocks", "/api/v1/reports"])
+    expect(guarded(path), path).toBe(true);
 });

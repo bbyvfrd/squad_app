@@ -38,8 +38,8 @@ Recreational sports coordination for Azerbaijan. It replaces messy chat/call coo
 
 ## Surfaces & screens
 
-- **Client app** (`/app`): signup/login · organizer dashboard · browse games · game detail · create game · edit game · request management · game chat · venues list · venue detail (read-only) · venue picker in create game · search · profile. One page needs no account: the invite page of a game (`/g/:id`).
-- **Venue owner app** (`/venue`): onboarding · dashboard · create listing · edit listing · listing preview. Sign-up and login are shared with the client app.
+- **Client app** (`/app`): signup/login · organizer dashboard · browse games · game detail · create game · edit game · request management · game chat · venues list · venue detail (read-only) · venue picker in create game · search · profile · account and security. One page needs no account: the invite page of a game (`/g/:id`).
+- **Venue owner app** (`/venue`): onboarding · dashboard · create listing · edit listing · listing preview · account and security. Sign-up, login and password reset are shared with the client app.
 
 ## Domain model (product objects — authoritative schema: `../engineering/db-schema-and-backend-design.md`)
 

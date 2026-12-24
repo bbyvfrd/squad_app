@@ -7,6 +7,7 @@ module "data" {
   region            = var.supabase_region
   instance_size     = var.supabase_instance_size
   site_url          = var.app_site_url
+  smtp              = var.smtp
 }
 
 locals {
