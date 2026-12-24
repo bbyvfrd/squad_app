@@ -55,6 +55,7 @@ test("Create game keeps its two time boxes inside the page gutter", async ({ pag
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/app/games/new");
     const end = page.locator(".v1-input", { has: page.getByLabel(/^End time/) });
+    await expect(end).toBeVisible(); // the form can still be streaming in
     const box = (await end.boundingBox())!;
     expect(box.x + box.width, `${width}px`).toBeLessThanOrEqual(width - 22);
   }
