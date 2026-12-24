@@ -10,7 +10,7 @@
 
 **In:** browse open upcoming games filtered by sport; game detail for players and organizers; create game; request a spot (with an optional, skippable level prompt); approve, decline, remove (organizer); cancel own request or leave (player); cancel a game (organizer); My games (hosting and playing, upcoming and past); Home dashboard; account sheet (theme, sign out); confirm sheets and toasts; loading, empty and error states.
 
-**Out:** editing a game, invite or share links (open question #2 stays open; `games.share_token` stays null), venue pages and venue picking (`games.venue_id` stays null), notifications, search, city, date or skill filters, a note on the request, payments, waitlists, chat, ratings, OpenAPI generation, `GET /sports`, rate limiting, realtime updates.
+**Out:** editing a game (added by the [editing and waitlist spec](2026-12-24-edit-game-and-waitlist-design.md)), invite or share links (open question #2 stays open; `games.share_token` stays null), venue pages and venue picking (`games.venue_id` stays null), notifications, search, city, date or skill filters, a note on the request, payments, waitlists (added by the same spec), chat, ratings, OpenAPI generation, `GET /sports`, rate limiting, realtime updates.
 
 ## 2. Decisions
 
@@ -18,7 +18,7 @@
 |---|---|---|---|
 | D1 | Scope | Section 1 above | Founder, 2026-10-02 |
 | D2 | Discovery filter | Sport only (All plus 8 sports), soonest first. The [discovery spec](2026-12-23-discovery-and-profile-design.md) adds city, day, time, level, spots left and search | Founder, 2026-10-02 |
-| D3 | Full game | New requests blocked; the game shows Full | Founder, 2026-10-02 |
+| D3 | Full game | New requests blocked; the game shows Full. Replaced by the [editing and waitlist spec](2026-12-24-edit-game-and-waitlist-design.md): a request on a full game joins its waitlist | Founder, 2026-10-02 |
 | D4 | Request again | Allowed after the player's own cancel; never after a decline or a removal | Founder, 2026-10-02 and 2026-10-05 |
 | D5 | Remove player | The organizer can remove an approved player; removal is final for that game | Founder, 2026-10-02 and 2026-10-05 |
 | D6 | Cancel game | Sets `games.status = 'cancelled'` only; participations keep their status as history | Founder, 2026-10-02 |

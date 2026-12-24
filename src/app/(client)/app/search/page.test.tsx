@@ -25,15 +25,16 @@ const game = (n: number): GameSummary => ({
   locationText: null,
   venue: null,
   city: null,
+  point: null,
   skillLevel: null,
   capacity: 14,
   confirmedCount: 1,
   spotsLeft: 13,
   status: "open",
   started: false,
-  organizer: { id: "o", name: "Elvin" },
-  going: [{ id: "o", name: "Elvin" }],
-  viewer: { role: "player", participationId: null, status: null, cancelledBy: null },
+  organizer: { id: "o", name: "Elvin", picture: "/avatars/any-1.svg" },
+  going: [{ id: "o", name: "Elvin", picture: "/avatars/any-1.svg" }],
+  viewer: { role: "player", participationId: null, status: null, cancelledBy: null, change: null },
   pendingCount: null,
 });
 const venue = (n: number): VenueSummary => ({
@@ -43,6 +44,8 @@ const venue = (n: number): VenueSummary => ({
   city: { key: "baku", name: "Baku" },
   address: "12 Shore Street",
   price: null,
+  photo: null,
+  point: null,
 });
 const some = <T,>(make: (n: number) => T, n: number) =>
   Array.from({ length: n }, (_, i) => make(i));

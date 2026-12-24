@@ -72,6 +72,25 @@ export async function send<T>(
     headers: { "content-type": "application/json", "x-squad-csrf": "1", ...headers },
     body: JSON.stringify(body),
   });
+  return readResult(res, key);
+}
+
+// The same with a file as the body.
+export async function sendFile<T>(
+  path: string,
+  file: Blob,
+  key: string,
+): Promise<{ result: T; status: number }> {
+  const res = await fetch(path, {
+    method: "PUT",
+    credentials: "same-origin",
+    headers: { "content-type": file.type, "x-squad-csrf": "1" },
+    body: file,
+  });
+  return readResult(res, key);
+}
+
+async function readResult<T>(res: Response, key: string): Promise<{ result: T; status: number }> {
   const data = await readBody(res);
   const result = data?.[key];
   if (typeof result !== "object" || result === null) throw new Error("Unexpected response");

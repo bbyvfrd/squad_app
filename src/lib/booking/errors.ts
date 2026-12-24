@@ -13,6 +13,10 @@ export const BOOKING_ERRORS = {
   ALREADY_REQUESTED: { status: 409, message: "You already requested a spot." },
   REQUEST_CLOSED: { status: 409, message: "You can't request this game again." },
   INVALID_TRANSITION: { status: 409, message: "That request was already handled." },
+  SPOTS_TAKEN: {
+    status: 409,
+    message: "More players are confirmed than that. Remove a player first.",
+  },
   VENUE_GONE: {
     status: 409,
     message: "That venue was removed. Pick another or type a place.",

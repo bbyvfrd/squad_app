@@ -78,6 +78,69 @@
       "when": 1798105024434,
       "tag": "0010_hide_profile_city",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798139264796,
+      "tag": "0011_client_sports",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798139265796,
+      "tag": "0012_venue_photos",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798139266796,
+      "tag": "0013_participation_note",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798144600815,
+      "tag": "0014_place_points",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798144690720,
+      "tag": "0015_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798145000000,
+      "tag": "0016_game_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798145001000,
+      "tag": "0017_game_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798145002000,
+      "tag": "0018_account_safety",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798146368329,
+      "tag": "0019_profile_pictures",
+      "breakpoints": true
     }
   ]
 }

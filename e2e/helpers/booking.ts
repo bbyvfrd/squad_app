@@ -141,6 +141,7 @@ export async function createGame(
     startsAt?: string;
     title?: string;
     locationText?: string;
+    point?: { lat: number; lng: number };
     city?: string;
     venueId?: string;
     notes?: string;

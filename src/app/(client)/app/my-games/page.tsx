@@ -7,6 +7,7 @@ import {
   type MyGamesQuery,
 } from "@/components/booking/my-games-tabs";
 import { PageTopbar } from "@/components/booking/page-topbar";
+import { PlayAgainCard } from "@/components/booking/play-again";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { requirePlayer } from "@/lib/auth/guards";
@@ -39,9 +40,15 @@ export default async function MyGamesPage({
         <Empty {...query} />
       ) : (
         <div className="v1-list">
-          {games.slice(0, SHOWN).map((g) => (
-            <GameCard key={g.id} game={g} past={past} requests now={now} />
-          ))}
+          {games
+            .slice(0, SHOWN)
+            .map((g) =>
+              past && query.role === "hosting" ? (
+                <PlayAgainCard key={g.id} game={g} now={now} />
+              ) : (
+                <GameCard key={g.id} game={g} past={past} requests now={now} />
+              ),
+            )}
         </div>
       )}
       {games.length > SHOWN && (

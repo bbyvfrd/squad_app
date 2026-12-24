@@ -21,6 +21,12 @@ export function ListingFormSkeleton({ editing }: { editing?: boolean }) {
         <SkeletonField name="city" label="City" required />
         <SkeletonField name="address" label="Address" required hint="Street, number and area." />
         <SkeletonField
+          name="spot"
+          label="Exact spot"
+          hint="Players see your venue on the map and get directions to it."
+          height={56}
+        />
+        <SkeletonField
           name="phone"
           label="Phone"
           required
@@ -32,6 +38,12 @@ export function ListingFormSkeleton({ editing }: { editing?: boolean }) {
           hint="Your lowest price. Players check the exact price with you."
         />
         <SkeletonField name="description" label="Description" height={127.5} />
+        <SkeletonField
+          name="photo"
+          label="Cover photo"
+          hint="Players see it in the list and on your venue's page."
+          height={120}
+        />
       </div>
       <div className="vv-formfoot">
         <Skeleton style={{ height: 52, borderRadius: 14 }} />

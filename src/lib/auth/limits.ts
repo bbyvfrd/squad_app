@@ -1,0 +1,46 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import { eq, lt, sql } from "drizzle-orm";
+import { db } from "@/lib/db/client";
+import { attemptLimits } from "@/lib/db/schema";
+import { AuthError } from "./errors";
+
+// Our own limits, per account or email. Supabase limits by address, and every request of
+// the app reaches it from the server's one, so that alone doesn't stop someone who guesses
+// one account's code.
+const LIMITS = {
+  resetEmail: { max: 5, minutes: 60 }, // emails sent to one address
+  resetCode: { max: 5, minutes: 60 }, // guesses at a six-digit code
+  emailChange: { max: 5, minutes: 60 },
+  emailCode: { max: 5, minutes: 60 },
+  password: { max: 10, minutes: 15 }, // "enter your password" while signed in
+  photo: { max: 30, minutes: 60 }, // each one is decoded and encoded again
+  report: { max: 20, minutes: 24 * 60 },
+} as const;
+export type LimitKind = keyof typeof LIMITS;
+
+export const keyOf = (kind: LimitKind, who: string) =>
+  `${kind}:${createHash("sha256").update(who.trim().toLowerCase()).digest("hex")}`;
+
+// Counts this try and refuses it when there were too many. Call it BEFORE the thing it
+// guards, so that tries sent at the same time are all counted.
+export async function takeAttempt(kind: LimitKind, who: string): Promise<void> {
+  const { max, minutes } = LIMITS[kind];
+  const now = new Date();
+  const resetsAt = new Date(now.getTime() + minutes * 60_000);
+  await db.delete(attemptLimits).where(lt(attemptLimits.resetsAt, now)); // the old ones
+  const [{ tries }] = await db
+    .insert(attemptLimits)
+    .values({ key: keyOf(kind, who), tries: 1, resetsAt })
+    .onConflictDoUpdate({
+      target: attemptLimits.key,
+      set: { tries: sql`${attemptLimits.tries} + 1` },
+    })
+    .returning({ tries: attemptLimits.tries });
+  if (tries > max) throw new AuthError("RATE_LIMITED", 429);
+}
+
+// After a success: the tries before it were the person's own.
+export async function forgetAttempts(kind: LimitKind, who: string): Promise<void> {
+  await db.delete(attemptLimits).where(eq(attemptLimits.key, keyOf(kind, who)));
+}

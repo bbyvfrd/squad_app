@@ -2,16 +2,19 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { PersonSheet } from "@/components/safety/person-sheet";
+import { Avatar } from "@/components/ui/avatar";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { IconButton } from "@/components/ui/icon-button";
 import { SkillTag } from "@/components/ui/skill-tag";
 import { Spots } from "@/components/ui/spots";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { toast } from "@/components/ui/toast";
+import { DELETED_NAME } from "@/lib/account/types";
 import { attemptWrite, bookingClient } from "@/lib/booking/client";
 import { formatAsked, formatDayShort, formatTime } from "@/lib/booking/time";
-import type { GameDetail, RequestRow } from "@/lib/booking/types";
-import { initials } from "@/lib/ui/initials";
+import type { GameDetail, Person, RequestRow } from "@/lib/booking/types";
 import { Banner } from "./banner";
 import { ConfirmSheet } from "./confirm-sheet";
 import { EmptyBlock } from "./empty-block";
@@ -42,6 +45,7 @@ export function ManageRequests({
   const [running, setRunning] = useState<{ id: string; action: Action } | null>(null);
   const [refreshing, startRefresh] = useTransition();
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [person, setPerson] = useState<Person | null>(null); // whose options are open
   // The old rows stay on screen until the refreshed data lands, so hold them all.
   const held = running !== null || refreshing;
   const pendingHeading = useRef<HTMLHeadingElement>(null);
@@ -55,6 +59,8 @@ export function ManageRequests({
   const confirmed = requests
     .filter((r) => r.status === "approved")
     .sort((a, b) => Number(b.isOrganizer) - Number(a.isOrganizer));
+  // in the order they asked, which is how they are listed anyway
+  const waitlist = !readOnly && full && pending.length > 0;
   const removing = readOnly ? undefined : confirmed.find((r) => r.id === removingId);
 
   async function act(id: string, action: Action) {
@@ -92,9 +98,17 @@ export function ManageRequests({
 
       <div className="hm-sec">
         <h2 ref={pendingHeading} tabIndex={-1} className="hm-sec-title">
-          Pending requests ({pending.length})
+          {waitlist ? "Waitlist" : "Pending requests"} ({pending.length})
         </h2>
       </div>
+      {waitlist && (
+        <div className="v1-waitnote">
+          <p>The game is full. You can approve players when someone leaves or you add spots.</p>
+          <ButtonLink href={`/app/games/${game.id}/edit`} variant="outline" size="sm">
+            Add spots
+          </ButtonLink>
+        </div>
+      )}
       {pending.length === 0 ? (
         <EmptyBlock
           icon="inbox"
@@ -103,22 +117,31 @@ export function ManageRequests({
         />
       ) : (
         <div className="v1-rows">
-          {pending.map((r) => {
+          {pending.map((r, i) => {
             const mine = running?.id === r.id ? running.action : null;
             return (
               <div key={r.id} className="v1-req">
                 <div className="v1-req-head">
-                  <Avatar name={r.player.name} />
+                  <Avatar picture={r.player.picture} className="v1-req-av" />
                   <div className="v1-req-body">
                     <div className="v1-req-name">{r.player.name}</div>
                     <div className="v1-req-sub">
+                      {waitlist && (
+                        <>
+                          <b>Number {i + 1}</b>
+                          <span className="sep" aria-hidden />
+                        </>
+                      )}
                       <Level row={r} />
                       <span className="sep" aria-hidden />
                       {formatAsked(r.requestedAt, now)}
                     </div>
+                    {!readOnly && <Unseen row={r} />}
                   </div>
                   {readOnly && <StatusBadge kind="participation" status="requested" />}
+                  <PersonOptions person={r.player} onOpen={setPerson} />
                 </div>
+                <Note row={r} />
                 {!readOnly && (
                   <div className="v1-req-actions">
                     <Button
@@ -152,7 +175,6 @@ export function ManageRequests({
                     </Button>
                   </div>
                 )}
-                {!readOnly && full && <div className="v1-req-hint">Game is full</div>}
               </div>
             );
           })}
@@ -167,7 +189,7 @@ export function ManageRequests({
       <div className="v1-rows">
         {confirmed.map((r) => (
           <div key={r.id} className="v1-conf">
-            <Avatar name={r.player.name} />
+            <Avatar picture={r.player.picture} className="v1-req-av" />
             <div className="v1-req-body">
               <div className="v1-req-name">{r.player.name}</div>
               <div className="v1-req-sub">
@@ -177,6 +199,8 @@ export function ManageRequests({
                   <Level row={r} />
                 )}
               </div>
+              {!readOnly && <Unseen row={r} />}
+              <Note row={r} />
             </div>
             {!r.isOrganizer && !readOnly && (
               <Button
@@ -191,10 +215,20 @@ export function ManageRequests({
                 {running?.id === r.id ? "Removing" : "Remove"}
               </Button>
             )}
+            {!r.isOrganizer && <PersonOptions person={r.player} onOpen={setPerson} />}
           </div>
         ))}
       </div>
 
+      {person && (
+        <PersonSheet
+          person={person}
+          about={{ gameId: game.id }}
+          open
+          onClose={() => setPerson(null)}
+          onBlocked={() => startRefresh(() => router.refresh())}
+        />
+      )}
       {/* stays mounted so closing it hands focus back to Remove */}
       <ConfirmSheet
         kind="remove"
@@ -236,11 +270,38 @@ function Summary({ game }: { game: GameDetail }) {
   );
 }
 
-const Avatar = ({ name }: { name: string }) => (
-  <span className="v1-req-av" aria-hidden>
-    {initials(name)}
-  </span>
-);
+function PersonOptions({ person, onOpen }: { person: Person; onOpen: (p: Person) => void }) {
+  if (person.name === DELETED_NAME) return null;
+  return (
+    <IconButton
+      icon="more_horiz"
+      label={`Report or block ${person.name}`}
+      ghost
+      className="sf-more"
+      aria-haspopup="dialog"
+      onClick={() => onOpen(person)}
+    />
+  );
+}
+
+// What the player wrote with the request. It stays with a confirmed player: it can say when
+// they arrive.
+const Note = ({ row }: { row: RequestRow }) =>
+  row.note && (
+    <p className="v1-req-note">
+      <span className="sr-only">Note: </span>
+      {row.note}
+    </p>
+  );
+
+// After a new time or place, so that the organizer knows whom to call.
+const Unseen = ({ row }: { row: RequestRow }) =>
+  row.changeUnseen && (
+    <div className="v1-req-unseen">
+      <Icon name="visibility" size={16} />
+      Hasn&apos;t seen the change
+    </div>
+  );
 
 const Level = ({ row }: { row: RequestRow }) =>
   row.level ? <SkillTag level={row.level} /> : <span>No level set</span>;

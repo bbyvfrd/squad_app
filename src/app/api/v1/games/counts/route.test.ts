@@ -38,7 +38,7 @@ describe("GET /api/v1/games/counts", () => {
     const res = await GET(url(query));
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual(COUNTS);
-    expect(countOpenGames).toHaveBeenCalledWith(asked);
+    expect(countOpenGames).toHaveBeenCalledWith("u1", asked);
     await LIST(url(query));
     expect(listOpenGames).toHaveBeenCalledWith("u1", asked);
   });

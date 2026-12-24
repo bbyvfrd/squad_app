@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 // When PLAYWRIGHT_BASE_URL is set (deploy.yml smoke), target that deployment
 // and skip the local webServer. Unset (local dev / ci.yml), boot `pnpm start`.
+const deployed = !!process.env.PLAYWRIGHT_BASE_URL;
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000";
 
 export default defineConfig({
@@ -10,6 +11,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: "html",
+  // A deployed app is further away than the one ci.yml boots, and so may take longer to answer.
+  timeout: deployed ? 90_000 : 30_000,
+  expect: { timeout: deployed ? 15_000 : 5_000 },
   use: {
     baseURL,
     trace: "on-first-retry",
@@ -20,7 +24,7 @@ export default defineConfig({
     launchOptions: { args: ["--disable-3d-apis"] },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: process.env.PLAYWRIGHT_BASE_URL
+  webServer: deployed
     ? undefined
     : {
         command: "pnpm start",

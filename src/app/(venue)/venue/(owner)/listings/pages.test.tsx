@@ -30,7 +30,7 @@ const edit = (id: string, view?: string) =>
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubGlobal("scrollTo", vi.fn());
-  vi.mocked(listCities).mockResolvedValue([{ key: "baku", name: "Baku" }]);
+  vi.mocked(listCities).mockResolvedValue([{ key: "baku", name: "Baku", center: null }]);
   vi.mocked(getVenueProfile).mockResolvedValue({
     businessName: "Sahil Sports",
     contactPhone: "+994005550101",
@@ -43,6 +43,8 @@ beforeEach(() => {
     address: "12 Shore Street, Sabail",
     phone: "+994005550102",
     price: null,
+    photo: null,
+    point: null,
     description: null,
     updatedAt: "2026-05-28T09:00:00.000Z",
   });

@@ -11,6 +11,7 @@ import { setSportSkill } from "@/lib/booking/skills";
 import type { SportKey } from "@/lib/booking/types";
 import { client, db } from "@/lib/db/client";
 import { cities, clientProfiles, profiles } from "@/lib/db/schema";
+import { avatarOf, avatarUrl } from "./avatars";
 import { getProfile } from "./reads";
 
 afterAll(async () => {
@@ -47,10 +48,15 @@ const NONE = {
 describe("getProfile details", () => {
   it("is a normal, empty profile for a new player", async () => {
     const id = await createUser("New Player");
+    const avatar = avatarOf(id, null);
     expect(await read(id)).toEqual({
       name: "New Player",
       email: `${id}@example.com`,
+      picture: avatarUrl(avatar),
+      avatar,
+      hasPhoto: false,
       city: null,
+      sports: [],
       levels: NONE,
       stats: { played: 0, hosted: 0, mostPlayed: null },
     });

@@ -23,6 +23,7 @@ type SignUpInput = {
   fullName: string;
   displayName?: string | null;
 };
+type ResetInput = { email: string; code: string; password: string };
 type SignInInput = { email: string; password: string; remember: boolean };
 
 async function post<T>(path: string, body: unknown): Promise<T> {
@@ -51,6 +52,15 @@ export const authClient = {
   },
   async signIn(input: SignInInput): Promise<SessionUser> {
     const { user } = await post<{ user: SessionUser }>("/api/v1/auth/signin", input);
+    return user;
+  },
+  // Emails a code, if an account has this address. The answer doesn't say.
+  async forgotPassword(email: string): Promise<void> {
+    await post<{ ok: true }>("/api/v1/auth/forgot", { email });
+  },
+  // Saves the new password and signs in.
+  async resetPassword(input: ResetInput): Promise<SessionUser> {
+    const { user } = await post<{ user: SessionUser }>("/api/v1/auth/reset", input);
     return user;
   },
   async signOut(): Promise<void> {

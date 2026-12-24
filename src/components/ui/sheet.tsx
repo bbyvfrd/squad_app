@@ -12,6 +12,7 @@ export function Sheet({
   onClose,
   title,
   sub,
+  lead,
   foot,
   children,
 }: {
@@ -19,6 +20,7 @@ export function Sheet({
   onClose: () => void;
   title: string;
   sub?: string;
+  lead?: React.ReactNode; // before the title, such as whose sheet it is
   foot?: React.ReactNode;
   children: React.ReactNode;
 }) {
@@ -36,7 +38,8 @@ export function Sheet({
           <div className="sq-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="sq-sheet-grip" />
             <div className="sq-sheet-head">
-              <div>
+              {lead}
+              <div className="flex-1">
                 <div className="sq-sheet-title">{title}</div>
                 {sub && <div className="sq-sheet-sub">{sub}</div>}
               </div>

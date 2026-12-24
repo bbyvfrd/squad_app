@@ -5,8 +5,14 @@ import { SportChip } from "@/components/ui/sport-chip";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatWhen } from "@/lib/booking/time";
 import type { GameSummary } from "@/lib/booking/types";
-import { nothingPending, placeLine, viewerBadge } from "@/lib/booking/view";
-import { PARTICIPATION_BADGE } from "@/lib/ui/mappings";
+import {
+  hasUnseenChange,
+  nothingPending,
+  placeLine,
+  viewerBadge,
+  waitingCount,
+} from "@/lib/booking/view";
+import { CHANGED_BADGE, PARTICIPATION_BADGE } from "@/lib/ui/mappings";
 
 // Port of GameRow (design/screens/core-loop/v1-shared.jsx): Home's Hosting and
 // Playing rows. A cancelled game says so, whatever the viewer's own status was.
@@ -33,17 +39,21 @@ export function GameRow({ game, now }: { game: GameSummary; now: string }) {
 }
 
 function RowBadges({ game }: { game: GameSummary }) {
-  const badge = viewerBadge(game.viewer);
+  const badge = viewerBadge(game);
   const hosting = game.viewer.role === "organizer";
   const cancelled = game.status === "cancelled";
   const pending = game.pendingCount ?? 0;
   return (
     <>
       {badge && (hosting || !cancelled) && <StatusBadge kind="viewer" status={badge} />}
+      {hasUnseenChange(game) && (
+        <Badge variant={CHANGED_BADGE.className}>{CHANGED_BADGE.label}</Badge>
+      )}
       {cancelled && <StatusBadge kind="game" status="cancelled" />}
       {hosting && !cancelled && pending > 0 && (
         <Badge variant={PARTICIPATION_BADGE.requested.className}>
-          {pending} pending {pending === 1 ? "request" : "requests"}
+          {waitingCount(game)}
+          {game.status !== "full" && (pending === 1 ? " request" : " requests")}
         </Badge>
       )}
       {hosting && !cancelled && pending === 0 && (

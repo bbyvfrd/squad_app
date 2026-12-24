@@ -10,7 +10,7 @@ import { getDisplayName, getGameDetail } from "@/lib/booking/reads";
 import { setSportSkill } from "@/lib/booking/skills";
 import { client, db } from "@/lib/db/client";
 import { profiles } from "@/lib/db/schema";
-import { getProfile } from "./reads";
+import { getMySports, getProfile } from "./reads";
 import { updateProfile } from "./writes";
 
 afterAll(async () => {
@@ -73,6 +73,40 @@ describe("updateProfile city", () => {
       { code: "INVALID_INPUT", status: 400 },
     );
     expect(await read(id)).toMatchObject({ name: "Lost Player", city: { key: "ganja" } });
+  });
+});
+
+describe("updateProfile sports", () => {
+  it("replaces, keeps and clears them", async () => {
+    const id = await createUser("Sporty Player");
+    const other = await createUser("Other Player");
+    await updateProfile(other, { sports: ["gym"] });
+    await updateProfile(id, { sports: ["football", "padel"] });
+    expect((await read(id)).sports).toEqual(["football", "padel"]);
+    await updateProfile(id, { sports: ["padel", "swimming"] });
+    expect(await getMySports(id)).toEqual(["padel", "swimming"]);
+    await updateProfile(id, { name: "Renamed Player" });
+    expect(await getMySports(id)).toEqual(["padel", "swimming"]);
+    await updateProfile(id, { sports: [] });
+    expect(await getMySports(id)).toEqual([]);
+    expect(await getMySports(other)).toEqual(["gym"]);
+  });
+
+  it("two saves at once leave one of them, not a mix", async () => {
+    const id = await createUser("Double Tap");
+    await Promise.all([
+      updateProfile(id, { sports: ["football", "tennis"] }),
+      updateProfile(id, { sports: ["gym"] }),
+    ]);
+    expect([["football", "tennis"], ["gym"]]).toContainEqual(await getMySports(id));
+  });
+
+  it("saves nothing when the city sent along is refused", async () => {
+    const id = await createUser("Half Player");
+    await expect(updateProfile(id, { sports: ["gym"], city: "atlantis" })).rejects.toMatchObject({
+      code: "INVALID_INPUT",
+    });
+    expect(await getMySports(id)).toEqual([]);
   });
 });
 

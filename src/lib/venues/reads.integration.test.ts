@@ -32,7 +32,7 @@ describe("getVenueProfile", () => {
 });
 
 describe("listCities", () => {
-  it("lists every city in display order, as key and name only", async () => {
+  it("lists every city in display order, with the centre its map starts at", async () => {
     const items = await listCities();
     expect(items.map((c) => c.key)).toEqual([
       "baku",
@@ -46,7 +46,12 @@ describe("listCities", () => {
       "shirvan",
       "khirdalan",
     ]);
-    expect(items[0]).toEqual({ key: "baku", name: "Baku" });
+    expect(items[0]).toEqual({
+      key: "baku",
+      name: "Baku",
+      center: { lat: 40.3797, lng: 49.8486 },
+    });
+    expect(items.every((c) => c.center)).toBe(true);
   });
 });
 
@@ -70,6 +75,8 @@ describe("getVenue", () => {
       phone: "+994005550101",
       description: "Two pitches.",
       price: { amount: 80, unit: "hour" },
+      photo: null,
+      point: null,
       updatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/),
     });
   });
@@ -189,6 +196,8 @@ describe("listVenues", () => {
         city: { key: "ganja", name: "Ganja" },
         address: "12 Shore Street, Sabail",
         price: { amount: 12, unit: "visit" },
+        photo: null,
+        point: null,
       },
     ]);
   });

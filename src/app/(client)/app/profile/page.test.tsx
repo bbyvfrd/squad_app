@@ -25,7 +25,11 @@ vi.mock("@/components/booking/account-settings", () => ({
 const fresh: Profile = {
   name: "Leyla Aliyeva",
   email: "viewer@example.com",
+  picture: "/avatars/any-1.svg",
+  avatar: "any-1",
+  hasPhoto: false,
   city: null,
+  sports: [],
   levels: {
     football: null,
     basketball: null,
@@ -96,5 +100,18 @@ describe("Profile", () => {
       "/app/my-games?role=playing&when=past",
     );
     expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+  });
+});
+
+describe("Profile, sports", () => {
+  it("lists the picked sports, or says there are none", async () => {
+    await show({ sports: ["padel", "gym"] });
+    expect(screen.getByRole("button", { name: /^Your sports/ })).toHaveTextContent(
+      "Padel, Gym / Fitness",
+    );
+  });
+  it("says when none are picked", async () => {
+    await show();
+    expect(screen.getByRole("button", { name: /^Your sports/ })).toHaveTextContent("Not set");
   });
 });

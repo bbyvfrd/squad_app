@@ -1,28 +1,22 @@
+import type { Person } from "@/lib/booking/types";
 import { cn } from "@/lib/ui/cn";
+import { Avatar } from "./avatar";
 
 export function AvatarStack({
-  names,
+  people,
   max = 4,
   className,
 }: {
-  names: string[];
+  people: Person[];
   max?: number;
   className?: string;
 }) {
-  const shown = names.slice(0, max);
-  const extra = names.length - shown.length;
+  const shown = people.slice(0, max);
+  const extra = people.length - shown.length;
   return (
-    <div className={cn("sq-avatars", className)} aria-label={`${names.length} going`}>
-      {shown.map((n, i) => (
-        // two players can share a name; the list never reorders in place
-        <div key={`${i}-${n}`} className="sq-av" title={n}>
-          {n
-            .split(/\s+/)
-            .map((p) => p[0])
-            .join("")
-            .slice(0, 2)
-            .toUpperCase()}
-        </div>
+    <div className={cn("sq-avatars", className)} aria-label={`${people.length} going`}>
+      {shown.map((p) => (
+        <Avatar key={p.id} picture={p.picture} className="sq-av" />
       ))}
       {extra > 0 && <div className="sq-av">+{extra}</div>}
     </div>

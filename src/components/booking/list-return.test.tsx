@@ -7,7 +7,7 @@ import { BackToList, ReturnHere } from "./list-return";
 const GAME = "/app/games/0197a000-0000-7000-8000-000000000001";
 const OTHER_GAME = "/app/games/0197a000-0000-7000-8000-000000000002";
 const VENUE = "/app/venues/0197a000-0000-7000-8000-000000000003";
-const LISTS = /^\/app(\/(games|venues|search|profile))?(\?|$)/;
+const LISTS = /^\/app(\/(games|venues|search|profile|notifications))?(\?|$)/;
 
 let path = GAME;
 vi.mock("next/navigation", () => ({ usePathname: () => path }));
@@ -51,7 +51,7 @@ describe("Back on an item opened from a list", () => {
     openFrom("/app/games?city=baku", OTHER_GAME);
     expect(back()).toBe("/app/games");
   });
-  it.each(["/app/search?q=sahil&games=10", "/app/profile", "/app"])(
+  it.each(["/app/search?q=sahil&games=10", "/app/profile", "/app/notifications", "/app"])(
     "returns to %s as well",
     (screenAddress) => {
       openFrom(screenAddress);

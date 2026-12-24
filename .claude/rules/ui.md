@@ -31,8 +31,8 @@ The design source is `docs/design/system/colors_and_type.css`, summarized in `do
 
 ## Copy
 
-- Use: Create game, Request spot, Approve, Decline, Spots left, Pending requests, Confirmed, Cancelled, Venue details.
-- Avoid: Book now, Checkout, Pay, Deposit, Wallet, Ticket, Reserve court, League, Tournament, Waitlist.
+- Use: Create game, Request spot, Approve, Decline, Spots left, Pending requests, Waitlist, Confirmed, Cancelled, Venue details.
+- Avoid: Book now, Checkout, Pay, Deposit, Wallet, Ticket, Reserve court, League, Tournament.
 - Short present-tense verbs, one per button. Display text, labels and buttons are uppercase; titles and below are mixed case. No emoji, em dashes or exclamation marks.
 
 ## Generated files

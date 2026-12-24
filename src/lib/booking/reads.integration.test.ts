@@ -10,7 +10,15 @@ import { encodeCursor } from "./cursor";
 import { createUser, gameInput } from "./booking.fixtures";
 import { BookingError } from "./errors";
 import { cancelGame, createGame } from "./games";
-import { getDisplayName, getGameDetail, listMyGames, listOpenGames } from "./reads";
+import { actOnParticipation, requestSpot } from "./participations";
+import {
+  getDisplayName,
+  getGameDetail,
+  getGameInvite,
+  getNextGame,
+  listMyGames,
+  listOpenGames,
+} from "./reads";
 
 afterAll(async () => {
   await client.end();
@@ -49,6 +57,7 @@ describe("getGameDetail", () => {
       participationId: null,
       status: null,
       cancelledBy: null,
+      change: null,
     });
     expect(asPlayer.pendingCount).toBeNull();
     expect(asPlayer.viewerLevel).toBeNull();
@@ -70,6 +79,7 @@ describe("getGameDetail", () => {
       participationId: requestId,
       status: "requested",
       cancelledBy: null,
+      change: null,
     });
     expect(asA.pendingCount).toBeNull();
 
@@ -80,6 +90,7 @@ describe("getGameDetail", () => {
       participationId: null,
       status: null,
       cancelledBy: null,
+      change: null,
     });
     expect(asB.pendingCount).toBeNull();
 
@@ -113,7 +124,75 @@ describe("getGameDetail", () => {
   });
 });
 
+describe("getGameInvite", () => {
+  it("shows a stranger the game, and nothing about the people in it", async () => {
+    const organizer = await createUser("Elvin Secretname");
+    const player = await createUser("Leyla Hiddenname");
+    const { id } = await createGame(
+      organizer,
+      gameInput({ city: "ganja", notes: "Call me on 050", capacity: 3 }),
+    );
+    await db
+      .insert(participations)
+      .values({ id: newId(), gameId: id, playerId: player, status: "approved" });
+
+    const invite = await getGameInvite(id);
+    expect(invite).toMatchObject({
+      id,
+      title: "Test Pickup",
+      city: { key: "ganja" },
+      confirmedCount: 2,
+      spotsLeft: 1,
+      status: "open",
+      organizerFirstName: "Elvin",
+    });
+    // The whole list, so that a new field has to be decided on here.
+    expect(Object.keys(invite).sort()).toEqual([
+      "capacity",
+      "city",
+      "confirmedCount",
+      "endsAt",
+      "id",
+      "locationText",
+      "organizerFirstName",
+      "skillLevel",
+      "sport",
+      "spotsLeft",
+      "started",
+      "startsAt",
+      "status",
+      "title",
+      "venue",
+    ]);
+    const text = JSON.stringify(invite);
+    for (const secret of ["Secretname", "Leyla", "050", organizer, player]) {
+      expect(text).not.toContain(secret);
+    }
+  });
+
+  it("is NOT_FOUND for a deleted game", async () => {
+    const organizer = await createUser("Org");
+    const { id } = await createGame(organizer, gameInput());
+    await db.update(games).set({ deletedAt: new Date() }).where(eq(games.id, id));
+    await expect(getGameInvite(id)).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+});
+
 describe("listOpenGames", () => {
+  it("lists the games of several sports", async () => {
+    const org = await createUser("Org");
+    const slot = randomSlot();
+    const make = async (sport: "padel" | "gym" | "tennis", i: number) =>
+      (await createGame(org, gameInput({ sport, startsAt: iso(slot + i) }))).id;
+    const ids = [await make("padel", 0), await make("tennis", 1), await make("gym", 2)];
+    const { items } = await listOpenGames(org, {
+      sports: ["padel", "gym"],
+      cursor: cursorBefore(slot),
+      limit: 2,
+    });
+    expect(items.map((g) => g.id)).toEqual([ids[0], ids[2]]);
+  });
+
   it("pages open upcoming games of the sport by keyset, soonest first", async () => {
     const org = await createUser("Swim Organizer");
     const base = randomSlot();
@@ -271,6 +350,28 @@ describe("listMyGames activeOnly", () => {
 
     expect(await read(true)).toEqual(ids.slice(2));
     expect(await read()).toEqual(ids.slice(0, 2));
+  });
+});
+
+describe("getNextGame", () => {
+  it("is the soonest game with a confirmed spot, hosting or playing", async () => {
+    const org = await createUser("Next Org");
+    const me = await createUser("Next Me");
+    expect(await getNextGame(me)).toBeNull();
+    const at = (hours: number) => gameInput({ startsAt: iso(Date.now() + hours * 3_600_000) });
+
+    const mine = await createGame(me, at(72));
+    const theirs = await createGame(org, at(48));
+    const cancelled = await createGame(me, at(12));
+    await cancelGame(me, cancelled.id);
+    const { id } = await requestSpot(me, theirs.id);
+    expect(await getNextGame(me)).toMatchObject({ id: mine.id, viewer: { role: "organizer" } });
+
+    await actOnParticipation(org, id, "approve");
+    expect(await getNextGame(me)).toMatchObject({ id: theirs.id, viewer: { status: "approved" } });
+    // once that one has started, the next in line
+    const later = new Date(Date.now() + 50 * 3_600_000);
+    expect((await getNextGame(me, later))?.id).toBe(mine.id);
   });
 });
 

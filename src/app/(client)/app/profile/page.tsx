@@ -4,6 +4,7 @@ import { ReturnHere } from "@/components/booking/list-return";
 import { SectionHead } from "@/components/booking/section-head";
 import { DetailsCard } from "@/components/profile/details-card";
 import { LevelRow } from "@/components/profile/level-row";
+import { SportsRow } from "@/components/profile/sports-row";
 import { Icon } from "@/components/ui/icon";
 import { Link } from "@/components/ui/link";
 import { SportGlyph } from "@/components/ui/sport-chip";
@@ -19,10 +20,8 @@ export const metadata: Metadata = { title: "Profile" };
 // Not drawn. Only its owner sees this screen: it reads the signed-in user and takes no id.
 export default async function ProfilePage() {
   const user = await requirePlayer();
-  const [{ name, email, city, levels, stats }, cities] = await Promise.all([
-    getProfile(user),
-    listCities(),
-  ]);
+  const [{ picture, avatar, hasPhoto, name, email, city, sports, levels, stats }, cities] =
+    await Promise.all([getProfile(user), listCities()]);
 
   return (
     <div className="v1-scroll">
@@ -30,7 +29,16 @@ export default async function ProfilePage() {
         <h1>Profile</h1>
       </div>
 
-      <DetailsCard name={name} email={email} city={city} cities={cities} />
+      <DetailsCard
+        picture={{ picture, avatar, hasPhoto }}
+        name={name}
+        email={email}
+        city={city}
+        cities={cities}
+      />
+      <div className="mt-2.5">
+        <SportsRow sports={sports} />
+      </div>
 
       <SectionHead title="Your games" />
       <dl className="pf-stats">
@@ -71,7 +79,7 @@ export default async function ProfilePage() {
 
       <SectionHead title="Settings" />
       <div className="v1-rows">
-        <AccountSettings />
+        <AccountSettings side="/app" />
       </div>
     </div>
   );

@@ -121,6 +121,12 @@ describe("proxy", () => {
     expect(url.searchParams.get("next")).toBe("/app/games?sport=football");
   });
 
+  it("shows the invite page to anyone, with the session refreshed on the way", async () => {
+    anonymousSession();
+    expect(passedThrough(await proxy(req("/g/0198f1b2")))).toBe(true);
+    expect(updateSession).toHaveBeenCalledTimes(1);
+  });
+
   it("returns the refreshed response untouched for an authenticated request", async () => {
     const refreshed = NextResponse.next();
     refreshed.headers.set("x-test-marker", "refreshed");

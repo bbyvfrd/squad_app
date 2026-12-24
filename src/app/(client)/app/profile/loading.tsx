@@ -10,7 +10,7 @@ export default function Loading() {
       </div>
 
       <div className="pf-card pf-who">
-        <Skeleton shape="circle" style={{ width: 64, height: 64 }} />
+        <Skeleton shape="circle" style={{ width: 72, height: 72 }} />
         <div className="flex-1">
           <div className="pf-name">
             <SkeletonText width="58%" />
@@ -23,6 +23,16 @@ export default function Loading() {
           </div>
         </div>
         <Skeleton style={{ width: 44, height: 44, borderRadius: 12 }} />
+      </div>
+
+      <div className="v1-opt mt-2.5">
+        <Skeleton style={{ width: 40, height: 40, borderRadius: 12 }} />
+        <span className="v1-opt-title">
+          Your sports
+          <span className="pf-line block font-normal">
+            <SkeletonText width="56%" />
+          </span>
+        </span>
       </div>
 
       <div className="hm-sec">

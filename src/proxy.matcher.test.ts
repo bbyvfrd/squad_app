@@ -29,6 +29,7 @@ describe("proxy matcher", () => {
     "/api/v1/auth/signin",
     "/api/v1/auth/session",
     "/api/health",
+    "/api/v1/invites/0198f1b2",
     "/logo.svg", // static asset
     "/manifest.webmanifest", // read without cookies when the app is installed
     "/apple-icon.png",
@@ -41,6 +42,7 @@ describe("proxy matcher", () => {
     "/app/games",
     "/venue",
     "/venue/listings/new",
+    "/g/0198f1b2", // public, but its session still has to be refreshed (proxy.ts)
     "/api/v1/games",
     "/api/v1/venues",
     "/api/v1/auth/refresh", // future authed endpoint — correctly guarded (not exempt)

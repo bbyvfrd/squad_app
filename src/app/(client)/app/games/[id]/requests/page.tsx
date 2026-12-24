@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ManageRequests } from "@/components/booking/manage-requests";
 import { requirePlayer } from "@/lib/auth/guards";
@@ -6,6 +7,7 @@ import { listRequestsForOrganizer } from "@/lib/booking/participations";
 import { getGameDetail } from "@/lib/booking/reads";
 import { idSchema } from "@/lib/booking/schemas";
 
+export const metadata: Metadata = { title: "Manage requests" };
 export const dynamic = "force-dynamic";
 
 // Organizer only: a missing game and someone else's game both render not found, so

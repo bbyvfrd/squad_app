@@ -2,7 +2,7 @@
 // Browser-safe booking client: the only lib/booking module client components call for
 // writes. The fetch plumbing is in lib/api/client.ts. Never imports lib/db.
 import { send } from "@/lib/api/client";
-import type { CreateGameBody } from "./schemas";
+import type { CreateGameBody, EditGameBody } from "./schemas";
 import type {
   Actor,
   ParticipationAction,
@@ -36,13 +36,22 @@ export const bookingClient = {
     );
     return { id: result.id, replayed: status === 200 };
   },
+  // Only what is in `changes` changes.
+  async editGame(gameId: string, changes: EditGameBody): Promise<void> {
+    await send("PATCH", `/api/v1/games/${gameId}`, { action: "edit", ...changes }, "game");
+  },
   async cancelGame(gameId: string): Promise<void> {
     await send("PATCH", `/api/v1/games/${gameId}`, { action: "cancel" }, "game");
   },
-  async requestSpot(gameId: string): Promise<{ id: string; status: "requested" }> {
+  // `waitlistPosition`: the game was full, so the request waits in line.
+  async requestSpot(
+    gameId: string,
+    note = "",
+  ): Promise<{ id: string; status: "requested"; waitlistPosition: number | null }> {
     const path = `/api/v1/games/${gameId}/participations`;
-    return (await send<{ id: string; status: "requested" }>("POST", path, {}, "participation"))
-      .result;
+    const body = note.trim() ? { note } : {};
+    type Result = { id: string; status: "requested"; waitlistPosition: number | null };
+    return (await send<Result>("POST", path, body, "participation")).result;
   },
   async act(
     participationId: string,
@@ -51,6 +60,11 @@ export const bookingClient = {
     const path = `/api/v1/participations/${participationId}`;
     type Result = { id: string; status: ParticipationStatus; cancelledBy: Actor | null };
     return (await send<Result>("PATCH", path, { action }, "participation")).result;
+  },
+  // The player saw the change made at `changedAt`.
+  async seeChange(participationId: string, changedAt: string): Promise<void> {
+    const body = { action: "seen", changedAt };
+    await send("PATCH", `/api/v1/participations/${participationId}`, body, "participation");
   },
   async setSportSkill(sport: SportKey, level: SkillLevel): Promise<void> {
     await send("PUT", `/api/v1/me/sport-skills/${sport}`, { level }, "skill");

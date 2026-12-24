@@ -8,9 +8,15 @@ import { Spots } from "@/components/ui/spots";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatWhen } from "@/lib/booking/time";
 import type { GameSummary } from "@/lib/booking/types";
-import { nothingPending, placeLine, viewerBadge } from "@/lib/booking/view";
+import {
+  hasUnseenChange,
+  nothingPending,
+  placeLine,
+  viewerBadge,
+  waitingCount,
+} from "@/lib/booking/view";
 import { cn } from "@/lib/ui/cn";
-import { PARTICIPATION_BADGE } from "@/lib/ui/mappings";
+import { CHANGED_BADGE, PARTICIPATION_BADGE } from "@/lib/ui/mappings";
 
 // Port of GameCard (design/screens/core-loop/v1-shared.jsx): the Games list, Home's
 // open games and My games. The whole card is one link, so nothing inside it may be
@@ -27,10 +33,10 @@ export function GameCard({
   requests?: boolean;
   now: string; // the server's render time, ISO 8601
 }) {
-  const viewer = viewerBadge(game.viewer);
+  const viewer = viewerBadge(game);
   const hidden =
     (game.viewer.role === "player" && game.status === "cancelled") ||
-    (past && viewer === "pending"); // never answered
+    (past && (viewer === "pending" || viewer === "waitlisted")); // never answered
   const badge = hidden ? null : viewer;
   const actionable = !past && game.status !== "cancelled";
   const pending = actionable ? (game.pendingCount ?? 0) : 0;
@@ -61,16 +67,19 @@ export function GameCard({
         <div className="v1-going">
           {/* going is only the first 3, so the stack would announce its own count */}
           <span aria-hidden>
-            <AvatarStack names={game.going.map((p) => p.name)} />
+            <AvatarStack people={game.going} />
           </span>
           <span className="v1-going-n">
             <b>{game.confirmedCount}</b> going
           </span>
         </div>
         <div className="v1-badges">
+          {hasUnseenChange(game) && (
+            <Badge variant={CHANGED_BADGE.className}>{CHANGED_BADGE.label}</Badge>
+          )}
           {badge && <StatusBadge kind="viewer" status={badge} />}
           {pending > 0 && (
-            <Badge variant={PARTICIPATION_BADGE.requested.className}>{pending} pending</Badge>
+            <Badge variant={PARTICIPATION_BADGE.requested.className}>{waitingCount(game)}</Badge>
           )}
           {requests && actionable && game.viewer.role === "organizer" && pending === 0 && (
             <span className="v1-going-n">{nothingPending(game)}</span>

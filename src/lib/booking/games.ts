@@ -1,16 +1,20 @@
 // src/lib/booking/games.ts
 import "server-only";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { ensureClientProfile } from "@/lib/auth/bootstrap";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { games, participations, sports, venues } from "@/lib/db/schema";
+import { pointColumns, toPoint } from "@/lib/map/point";
+import { notify } from "@/lib/notifications/notify";
 import { findCityId } from "@/lib/venues/cities";
 import { savedPlace } from "@/lib/venues/format";
 import { BookingError } from "./errors";
 import { lockGameFacts, type Tx } from "./facts";
-import { checkCancelGame, checkSchedule } from "./rules";
-import type { CreateGameInput } from "./schemas";
+import { readTerms } from "./reads";
+import { checkCancelGame, checkEditGame, checkSchedule } from "./rules";
+import type { CreateGameInput, EditGameInput, PlaceInput } from "./schemas";
+import type { GameTerms, ParticipationStatus } from "./types";
 
 // The game a key already made, or null. Someone else's key gets the plain bad input
 // error: it reveals none of that game's details (ids are readable by signed in users
@@ -29,15 +33,34 @@ async function replayOf(
   return { id, existing: true };
 }
 
-// The listed venue a new game is at. FOR SHARE: removing it waits until the game is in.
+// The listed venue a game is put at. FOR SHARE: removing it waits until the game is in.
 async function liveVenue(tx: Tx, id: string) {
   const [venue] = await tx
-    .select({ name: venues.name, address: venues.address, cityId: venues.cityId })
+    .select({
+      name: venues.name,
+      address: venues.address,
+      cityId: venues.cityId,
+      lat: venues.lat,
+      lng: venues.lng,
+    })
     .from(venues)
     .where(and(eq(venues.id, id), isNull(venues.deletedAt)))
     .for("share");
   if (!venue) throw new BookingError("VENUE_GONE");
   return venue;
+}
+
+// Where a game is, as its columns. All of them, so that nothing of an earlier place stays.
+async function placeColumns(tx: Tx, place: PlaceInput) {
+  const venue = place.venueId ? await liveVenue(tx, place.venueId) : null;
+  const typedCityId = place.city ? await findCityId(tx, place.city) : null;
+  if (place.city && typedCityId === null) throw new BookingError("INVALID_INPUT");
+  return {
+    venueId: place.venueId,
+    cityId: venue ? venue.cityId : typedCityId,
+    locationText: venue ? savedPlace(venue) : place.locationText,
+    ...pointColumns(venue ? toPoint(venue) : place.point),
+  };
 }
 
 // `idempotencyKey` (a UUID the caller keeps across retries) becomes the game's primary
@@ -65,9 +88,7 @@ export async function createGame(
   if (!sport) throw new BookingError("INVALID_INPUT");
 
   return db.transaction(async (tx) => {
-    const venue = input.venueId ? await liveVenue(tx, input.venueId) : null;
-    const typedCityId = input.city ? await findCityId(tx, input.city) : null;
-    if (input.city && typedCityId === null) throw new BookingError("INVALID_INPUT");
+    const place = await placeColumns(tx, input);
     const inserted = await tx
       .insert(games)
       .values({
@@ -78,9 +99,7 @@ export async function createGame(
         startsAt,
         endsAt,
         capacity: input.capacity,
-        venueId: input.venueId,
-        cityId: venue ? venue.cityId : typedCityId,
-        locationText: venue ? savedPlace(venue) : input.locationText,
+        ...place,
         skillLevel: input.skillLevel,
         notes: input.notes,
       })
@@ -105,6 +124,81 @@ export async function createGame(
   });
 }
 
+// The ids of a game's players in these states, organizer included. For notify().
+export async function playersOf(
+  tx: Tx,
+  gameId: string,
+  statuses: ParticipationStatus[],
+): Promise<string[]> {
+  const rows = await tx
+    .select({ id: participations.playerId })
+    .from(participations)
+    .where(and(eq(participations.gameId, gameId), inArray(participations.status, statuses)));
+  return rows.map((r) => r.id);
+}
+
+const sameTerms = (a: GameTerms, b: GameTerms) =>
+  a.startsAt === b.startsAt && a.endsAt === b.endsAt && a.place === b.place;
+
+// Everyone who has a spot or waits for one keeps it, and is shown what changed until they say
+// they saw it. After several changes that is still the time and place they last knew, and
+// after a change back there is nothing left to show.
+async function noteChange(tx: Tx, gameId: string, was: GameTerms, is: GameTerms, now: Date) {
+  const known = sql`coalesce(${participations.changedFrom}, ${JSON.stringify(was)}::jsonb) - 'at'`;
+  const at = JSON.stringify({ at: now.toISOString() });
+  await tx
+    .update(participations)
+    .set({
+      changedFrom: sql`case when ${known} = ${JSON.stringify(is)}::jsonb then null else (${known}) || ${at}::jsonb end`,
+    })
+    .where(
+      and(
+        eq(participations.gameId, gameId),
+        inArray(participations.status, ["requested", "approved"]),
+        ne(
+          participations.playerId,
+          tx.select({ id: games.organizerId }).from(games).where(eq(games.id, gameId)),
+        ),
+      ),
+    );
+}
+
+// Changes only the fields in `input`. Sending the same edit again changes nothing more.
+export async function updateGame(
+  actorId: string,
+  gameId: string,
+  input: EditGameInput,
+  now: Date = new Date(),
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const game = await lockGameFacts(tx, gameId);
+    checkEditGame(game, input, actorId, now);
+    const was = await readTerms(tx, gameId);
+    const startsAt = new Date(input.startsAt ?? was.startsAt);
+    const endsAt = input.endsAt === undefined ? was.endsAt : input.endsAt;
+    checkSchedule(startsAt, endsAt ? new Date(endsAt) : null, now);
+    await tx
+      .update(games)
+      .set({
+        // drizzle leaves out a column that is undefined
+        title: input.title,
+        capacity: input.capacity,
+        skillLevel: input.skillLevel,
+        notes: input.notes,
+        startsAt,
+        endsAt: endsAt ? new Date(endsAt) : null,
+        ...(input.place ? await placeColumns(tx, input.place) : {}),
+        updatedAt: now,
+      })
+      .where(eq(games.id, gameId));
+    const is = await readTerms(tx, gameId);
+    if (sameTerms(was, is)) return;
+    await noteChange(tx, gameId, was, is, now);
+    const to = await playersOf(tx, gameId, ["requested", "approved"]);
+    await notify(tx, { kind: "game_changed", to, gameId, actorId, now });
+  });
+}
+
 export async function cancelGame(
   actorId: string,
   gameId: string,
@@ -114,5 +208,7 @@ export async function cancelGame(
     const game = await lockGameFacts(tx, gameId);
     checkCancelGame(game, actorId, now);
     await tx.update(games).set({ status: "cancelled", updatedAt: now }).where(eq(games.id, gameId));
+    const players = await playersOf(tx, gameId, ["requested", "approved"]);
+    await notify(tx, { kind: "game_cancelled", to: players, gameId, actorId, now });
   });
 }

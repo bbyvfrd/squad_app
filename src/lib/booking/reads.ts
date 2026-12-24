@@ -20,6 +20,7 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
+import { DELETED_NAME } from "@/lib/account/types";
 import { db } from "@/lib/db/client";
 import {
   cities,
@@ -30,27 +31,51 @@ import {
   sports,
   venues,
 } from "@/lib/db/schema";
+import { toPoint } from "@/lib/map/point";
+import { pictureOf, type PictureRow } from "@/lib/profile/avatars";
+import { isBlockedBetween, notBlockedFrom } from "@/lib/safety/blocked";
 import { hasText } from "@/lib/search/sql";
 import { savedPlace } from "@/lib/venues/format";
 import type { City } from "@/lib/venues/types";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { BookingError } from "./errors";
+import { pendingInOrder, type Tx } from "./facts";
 import { displayStatus, hasStarted, spotsLeft } from "./rules";
 import type { GameFilters } from "./schemas";
 import { APP_TIME_ZONE, bakuDayBounds, bakuDays, TIME_HOURS } from "./time";
 import {
+  MAP_MAX,
   PAGE_SIZE,
   type GameCounts,
   type GameDetail,
+  type GameInvite,
   type GameSummary,
+  type GameTerms,
+  type GameVenue,
   type Page,
   type Person,
   type SportKey,
   type Viewer,
 } from "./types";
+import { placeLine } from "./view";
 
 export const nameOf = (r: { fullName: string; displayName: string | null }): string =>
   r.displayName?.trim() || r.fullName;
+
+// What toPerson needs of a profile, for any select that joins `profiles`.
+export const personColumns = {
+  fullName: profiles.fullName,
+  displayName: profiles.displayName,
+  avatar: profiles.avatar,
+  photoId: profiles.photoId,
+};
+type PersonRow = { fullName: string; displayName: string | null } & PictureRow;
+
+export const toPerson = (id: string, r: PersonRow): Person => ({
+  id,
+  name: nameOf(r),
+  picture: pictureOf(id, r),
+});
 
 const gameColumns = {
   id: games.id,
@@ -65,9 +90,16 @@ const gameColumns = {
   capacity: games.capacity,
   status: games.status,
   notes: games.notes,
-  organizerFullName: profiles.fullName,
-  organizerDisplayName: profiles.displayName,
-  venue: { id: venues.id, name: venues.name, address: venues.address },
+  organizer: personColumns,
+  lat: games.lat,
+  lng: games.lng,
+  venue: {
+    id: venues.id,
+    name: venues.name,
+    address: venues.address,
+    lat: venues.lat,
+    lng: venues.lng,
+  },
   city: { key: cities.key, name: cities.name },
 };
 
@@ -76,6 +108,18 @@ const liveVenue = and(eq(venues.id, games.venueId), isNull(venues.deletedAt));
 // A game's city: the venue's current one, or the saved one without a listing. Needs
 // liveVenue joined.
 const gameCityId = sql`coalesce(${venues.cityId}, ${games.cityId})`;
+
+type PlaceRow = {
+  venue: { id: string; name: string; address: string } | null;
+  city: City | null;
+  locationText: string | null;
+};
+
+// Where a game is, as the app sees it: a live venue as it is now, or else the saved text.
+function placeOf({ venue: v, city, locationText }: PlaceRow) {
+  const venue: GameVenue = v && city ? { id: v.id, name: v.name, address: v.address, city } : null;
+  return { venue, city, locationText: venue ? savedPlace(venue) : locationText };
+}
 
 function selectGames(where: SQL | undefined) {
   return (
@@ -89,6 +133,28 @@ function selectGames(where: SQL | undefined) {
       .leftJoin(cities, eq(cities.id, gameCityId))
       .where(where)
   );
+}
+
+// When and where a game is now, for an edit that has to know what it changes.
+export async function readTerms(q: Pick<Tx, "select">, gameId: string): Promise<GameTerms> {
+  const [r] = await q
+    .select({
+      startsAt: games.startsAt,
+      endsAt: games.endsAt,
+      locationText: games.locationText,
+      venue: gameColumns.venue,
+      city: gameColumns.city,
+    })
+    .from(games)
+    .leftJoin(venues, liveVenue)
+    .leftJoin(cities, eq(cities.id, gameCityId))
+    .where(eq(games.id, gameId));
+  if (!r) throw new BookingError("NOT_FOUND");
+  return {
+    startsAt: r.startsAt.toISOString(),
+    endsAt: r.endsAt?.toISOString() ?? null,
+    place: placeLine(placeOf(r)),
+  };
 }
 type GameRow = Awaited<ReturnType<typeof selectGames>>[number];
 
@@ -107,8 +173,7 @@ async function buildSummaries(
       .select({
         gameId: participations.gameId,
         playerId: participations.playerId,
-        fullName: profiles.fullName,
-        displayName: profiles.displayName,
+        ...personColumns,
       })
       .from(participations)
       .innerJoin(profiles, eq(profiles.id, participations.playerId))
@@ -120,6 +185,7 @@ async function buildSummaries(
         id: participations.id,
         status: participations.status,
         cancelledBy: participations.cancelledBy,
+        changedFrom: participations.changedFrom,
       })
       .from(participations)
       .where(and(inArray(participations.gameId, ids), eq(participations.playerId, viewerId))),
@@ -134,7 +200,7 @@ async function buildSummaries(
       : [],
   ]);
 
-  for (const a of approved) rosters.get(a.gameId)?.push({ id: a.playerId, name: nameOf(a) });
+  for (const a of approved) rosters.get(a.gameId)?.push(toPerson(a.playerId, a));
   for (const r of rows) {
     const list = rosters.get(r.id)!;
     const i = list.findIndex((p) => p.id === r.organizerId);
@@ -153,27 +219,23 @@ async function buildSummaries(
       participationId: own?.id ?? null,
       status: own?.status ?? null,
       cancelledBy: own?.cancelledBy ?? null,
+      change: own?.changedFrom ?? null,
     };
-    const venue = r.venue && r.city ? { ...r.venue, city: r.city } : null;
     return {
       id: r.id,
       sport: r.sport as SportKey,
       title: r.title,
       startsAt: r.startsAt.toISOString(),
       endsAt: r.endsAt?.toISOString() ?? null,
-      locationText: venue ? savedPlace(venue) : r.locationText,
-      venue,
-      city: r.city,
+      ...placeOf(r),
+      point: toPoint(r.venue ?? r), // a live venue without a spot: the game has none either
       skillLevel: r.skillLevel,
       capacity: r.capacity,
       confirmedCount,
       spotsLeft: spotsLeft({ capacity: r.capacity, confirmedCount }),
       status: displayStatus({ status: r.status, capacity: r.capacity, confirmedCount }),
       started: hasStarted(r.startsAt, now),
-      organizer: {
-        id: r.organizerId,
-        name: nameOf({ fullName: r.organizerFullName, displayName: r.organizerDisplayName }),
-      },
+      organizer: toPerson(r.organizerId, r.organizer),
       going: roster.slice(0, 3),
       viewer,
       pendingCount: isOrganizer ? (pendingBy.get(r.id) ?? 0) : null,
@@ -190,17 +252,58 @@ export async function getGameDetail(
   const [row] = await selectGames(and(eq(games.id, gameId), isNull(games.deletedAt)));
   if (!row) throw new BookingError("NOT_FOUND");
   const { summaries, rosters } = await buildSummaries(viewerId, [row], now);
-  const [skill] = await db
-    .select({ level: clientSportSkills.skillLevel })
-    .from(clientSportSkills)
-    .where(
-      and(eq(clientSportSkills.profileId, viewerId), eq(clientSportSkills.sportId, row.sportId)),
-    );
+  const [game] = summaries;
+  // Kept apart from the organizer, it is not there. Someone who asked for a spot before that
+  // still sees what became of it.
+  if (!game.viewer.participationId && (await isBlockedBetween(db, viewerId, row.organizerId))) {
+    throw new BookingError("NOT_FOUND");
+  }
+  const [[skill], waiting] = await Promise.all([
+    db
+      .select({ level: clientSportSkills.skillLevel })
+      .from(clientSportSkills)
+      .where(
+        and(eq(clientSportSkills.profileId, viewerId), eq(clientSportSkills.sportId, row.sportId)),
+      ),
+    game.status === "full" ? pendingInOrder(db, gameId) : null,
+  ]);
+  const place =
+    waiting && game.viewer.participationId ? waiting.indexOf(game.viewer.participationId) : -1;
   return {
-    ...summaries[0],
+    ...game,
     notes: row.notes,
     roster: rosters.get(row.id) ?? [],
     viewerLevel: skill?.level ?? null,
+    waitlist: waiting && { count: waiting.length, position: place < 0 ? null : place + 1 },
+  };
+}
+
+// The game behind an invite link (invite link spec). PUBLIC: anyone with the link reads it,
+// signed in or not. So every field is named here one by one, and none may be added without
+// deciding that a stranger can see it: no players, no notes, no ids of people, and of the
+// organizer only the first name.
+export async function getGameInvite(gameId: string, now: Date = new Date()): Promise<GameInvite> {
+  const [row] = await selectGames(and(eq(games.id, gameId), isNull(games.deletedAt)));
+  if (!row) throw new BookingError("NOT_FOUND");
+  const [{ n: confirmedCount }] = await db
+    .select({ n: count() })
+    .from(participations)
+    .where(and(eq(participations.gameId, gameId), eq(participations.status, "approved")));
+  const organizer = nameOf(row.organizer);
+  return {
+    id: row.id,
+    sport: row.sport as SportKey,
+    title: row.title,
+    startsAt: row.startsAt.toISOString(),
+    endsAt: row.endsAt?.toISOString() ?? null,
+    ...placeOf(row),
+    skillLevel: row.skillLevel,
+    capacity: row.capacity,
+    confirmedCount,
+    spotsLeft: spotsLeft({ capacity: row.capacity, confirmedCount }),
+    status: displayStatus({ status: row.status, capacity: row.capacity, confirmedCount }),
+    started: hasStarted(row.startsAt, now),
+    organizerFirstName: organizer === DELETED_NAME ? organizer : organizer.trim().split(/\s+/)[0],
   };
 }
 
@@ -209,11 +312,13 @@ export async function getGameDetail(
 const startInBaku = sql`${games.startsAt} at time zone ${sql.raw(`'${APP_TIME_ZONE}'`)}`;
 
 // The open games that haven't started, narrowed by the filters that are on. The list and
-// the counts share it, so they can't disagree. Needs sports joined, and liveVenue too for a
+// the counts share it, so they can't disagree. Both also leave out the games of people the
+// viewer is kept apart from. Needs sports joined, and liveVenue too for a
 // city or a text.
-function openGames(q: GameFilters, now: Date): SQL[] {
+function openGames(q: GameFilters & { sports?: SportKey[] }, now: Date): SQL[] {
   const conds: SQL[] = [eq(games.status, "open"), isNull(games.deletedAt), gt(games.startsAt, now)];
   if (q.sport) conds.push(eq(sports.key, q.sport));
+  if (q.sports) conds.push(inArray(sports.key, q.sports));
   if (q.venue) conds.push(eq(games.venueId, q.venue));
   if (q.city) {
     const city = db.select({ id: cities.id }).from(cities).where(eq(cities.key, q.city));
@@ -259,11 +364,12 @@ export const venuesWithOpenGames = (sport: SportKey | undefined, now: Date) =>
 
 export async function listOpenGames(
   viewerId: string,
-  q: GameFilters & { cursor?: string; limit?: number },
+  // `sports`: any of several, for Home. The Games screen filters by one.
+  q: GameFilters & { sports?: SportKey[]; cursor?: string; limit?: number },
   now: Date = new Date(),
 ): Promise<Page<GameSummary>> {
   const limit = q.limit ?? PAGE_SIZE;
-  const conds = openGames(q, now);
+  const conds = [...openGames(q, now), notBlockedFrom(viewerId, games.organizerId)];
   if (q.cursor) {
     const c = decodeCursor(q.cursor);
     if (!c) throw new BookingError("INVALID_INPUT");
@@ -281,9 +387,26 @@ export async function listOpenGames(
   return { items: (await buildSummaries(viewerId, page, now)).summaries, nextCursor };
 }
 
+// Every open game the filters leave whose spot is known, for the map (maps spec). Soonest
+// first, and cut at MAP_MAX.
+export async function listOpenGamesOnMap(
+  viewerId: string,
+  q: GameFilters,
+  now: Date = new Date(),
+): Promise<GameSummary[]> {
+  // as GameSummary.point has it: a live venue's own spot, or else the one saved with the game
+  const spot = or(isNotNull(venues.lat), and(isNull(venues.id), isNotNull(games.lat)));
+  const seen = notBlockedFrom(viewerId, games.organizerId);
+  const rows = await selectGames(and(spot, seen, ...openGames(q, now)))
+    .orderBy(asc(games.startsAt), asc(games.id))
+    .limit(MAP_MAX);
+  return (await buildSummaries(viewerId, rows, now)).summaries;
+}
+
 // How many games the filters leave: in all (on the chosen day, if there is one), and on each
 // day of the slider. The day numbers leave the chosen day out, so the slider keeps its shape.
 export async function countOpenGames(
+  viewerId: string,
   { day, ...q }: GameFilters,
   now: Date = new Date(),
 ): Promise<GameCounts> {
@@ -293,7 +416,7 @@ export async function countOpenGames(
     .from(games)
     .innerJoin(sports, eq(sports.id, games.sportId))
     .leftJoin(venues, liveVenue)
-    .where(and(...openGames(q, now)))
+    .where(and(...openGames(q, now), notBlockedFrom(viewerId, games.organizerId)))
     .groupBy(startDay);
   const on = new Map(rows.map((r) => [r.date, r.n]));
   return {
@@ -343,6 +466,29 @@ export async function listMyGames(
   return (await buildSummaries(viewerId, rows, now)).summaries;
 }
 
+// The soonest game the viewer has a spot in, hosting or playing. An organizer holds an
+// approved participation too, so one condition covers both.
+export async function getNextGame(
+  viewerId: string,
+  now: Date = new Date(),
+): Promise<GameSummary | null> {
+  const confirmed = db
+    .select({ id: participations.gameId })
+    .from(participations)
+    .where(and(eq(participations.playerId, viewerId), eq(participations.status, "approved")));
+  const rows = await selectGames(
+    and(
+      inArray(games.id, confirmed),
+      eq(games.status, "open"),
+      isNull(games.deletedAt),
+      gt(games.startsAt, now),
+    ),
+  )
+    .orderBy(asc(games.startsAt), asc(games.id))
+    .limit(1);
+  return (await buildSummaries(viewerId, rows, now)).summaries[0] ?? null;
+}
+
 // Where Create game starts for a typed place: the profile's city, or else the city of the
 // organizer's last created game that had one.
 export async function getStartingCity(profileId: string): Promise<City | null> {
@@ -362,6 +508,13 @@ export async function getStartingCity(profileId: string): Promise<City | null> {
     .orderBy(desc(games.createdAt), desc(games.id))
     .limit(1);
   return last ?? null;
+}
+
+// Someone as the others see them.
+export async function getPerson(profileId: string): Promise<Person> {
+  const [p] = await db.select(personColumns).from(profiles).where(eq(profiles.id, profileId));
+  if (!p) throw new BookingError("NOT_FOUND");
+  return toPerson(profileId, p);
 }
 
 export async function getDisplayName(profileId: string): Promise<string> {

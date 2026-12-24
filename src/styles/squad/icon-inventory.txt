@@ -1,8 +1,10 @@
 add
 arrow_back
 arrow_forward
+block
 bolt
 call
+chat
 check
 checklist
 chevron_right
@@ -10,6 +12,7 @@ close
 cloud_off
 dark_mode
 delete
+directions
 directions_run
 distance
 edit
@@ -18,6 +21,7 @@ event
 event_busy
 expand_more
 fitness_center
+flag
 group
 groups
 home
@@ -25,12 +29,18 @@ image
 inbox
 info
 light_mode
+list
 location_city
 location_on
 lock
 lock_open
 logout
 mail
+map
+more_horiz
+more_vert
+my_location
+notifications
 open_in_new
 payments
 person
@@ -41,6 +51,7 @@ schedule
 search
 search_off
 send
+share
 signal_cellular_alt
 smartphone
 sports

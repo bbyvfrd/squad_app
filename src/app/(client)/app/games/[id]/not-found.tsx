@@ -1,20 +1,23 @@
-import { Link } from "@/components/ui/link";
-import { Icon } from "@/components/ui/icon";
+import { EmptyBlock } from "@/components/booking/empty-block";
+import { PageTopbar } from "@/components/booking/page-topbar";
+import { ButtonLink } from "@/components/ui/button";
 
-// A malformed id, a deleted game, or someone else's manage page: the design's
-// EmptyBlock (design/screens/core-loop/v1-shared.jsx) with a way back to Games.
+// A malformed id, a deleted game, or someone else's manage page. The look of VenueGone
+// (components/venues/venue-gone.tsx).
 export default function GameNotFound() {
   return (
-    <div className="v1-scroll">
-      <div className="hm-empty">
-        <div className="hm-empty-ic">
-          <Icon name="event_busy" size={32} />
-        </div>
-        <h1 className="hm-empty-title">This game is not available.</h1>
-        <Link href="/app/games" className="v1-sec-link mt-s4">
-          Browse games
-          <Icon name="chevron_right" size={16} />
-        </Link>
+    <div className="v1-scroll is-flush">
+      <PageTopbar title="Game" backHref="/app/games" />
+      <div className="vv-gone">
+        <EmptyBlock
+          icon="event_busy"
+          title="This game is not available"
+          sub="It may have been removed."
+        >
+          <ButtonLink variant="outline" href="/app/games">
+            Browse games
+          </ButtonLink>
+        </EmptyBlock>
       </div>
     </div>
   );

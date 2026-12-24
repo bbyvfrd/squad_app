@@ -31,7 +31,7 @@ All in `colors_and_type.css`, all role-token based (they theme for free):
 | In-app status badge | `.sq-badge .is-open/.is-filling/.is-waiting/.is-cancelled/.is-full/.is-host/.is-terra` |
 | Card surface (tappable) | `.sq-card` (+ `.is-interactive`) |
 | Capacity / roster bar | `.sq-spots .is-open/.is-filling/.is-full` |
-| Avatar stack | `.sq-avatars` / `.sq-av` |
+| Avatar stack | `.sq-avatars` / `.sq-av`. A person is always shown with `Avatar` (`src/components/ui/avatar.tsx`): their photo, or one of the [SQUAD avatars](../engineering/specs/2026-12-24-profile-photos-and-avatars-design.md#the-avatars), never initials |
 | Skill tag (5 tiers) | `.sq-skill .lv-1…lv-5` |
 | Filter pill / sport tile | `.sq-chip` / `.sq-sportchip` + `.sq-sport-*` |
 | Alert / status / dot | `.sq-alert.is-*` / `.sq-status(-soft).is-*` / `.sq-dot.is-*` |
@@ -51,9 +51,9 @@ Icons: **Material Symbols Outlined**, self-hosted, ligature markup — `<span cl
 
 ## v1 scope vs the system (important)
 
-SQUAD designs a **superset** of v1. The kit and CSS carry vocabulary for **waitlists** (`.sq-badge.is-waiting`), payments glyphs, ratings, win/leaderboard patterns. **v1 uses only the subset product scope allows** (see `scope.md` / `decisions.md`): no payments, waitlists, ratings, scores, teams, or live-match. A component existing in the system is **not** permission to ship that feature.
+SQUAD designs a **superset** of v1. The kit and CSS carry vocabulary for payments glyphs, ratings, win/leaderboard patterns. **v1 uses only the subset product scope allows** (see `scope.md` / `decisions.md`): no payments, ratings, scores, teams, or live-match. A component existing in the system is **not** permission to ship that feature.
 
-- The v1 voice-avoid list (no "Pay / Checkout / Book now / Waitlist") still holds, even though the design system's general vocabulary permits them.
+- The v1 voice-avoid list (no "Pay / Checkout / Book now") still holds, even though the design system's general vocabulary permits them.
 
 ## Status mapping (v1)
 

@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { toast } from "@/components/ui/toast";
 import { DetailsCard } from "./details-card";
 import { LevelRow } from "./level-row";
+import { SportsRow } from "./sports-row";
 
 const router = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -47,7 +48,13 @@ const cities = [
 ];
 const card = (city: (typeof cities)[number] | null = null) =>
   render(
-    <DetailsCard name="Leyla Aliyeva" email="leyla@example.com" city={city} cities={cities} />,
+    <DetailsCard
+      name="Leyla Aliyeva"
+      email="leyla@example.com"
+      city={city}
+      cities={cities}
+      picture={{ picture: "/avatars/any-1.svg", avatar: "any-1", hasPhoto: false }}
+    />,
   );
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
@@ -236,5 +243,35 @@ describe("changing a level", () => {
     await screen.findByRole("alert");
     expect(levels().getByRole("radio", { checked: true })).toHaveAccessibleName(/Advanced/);
     expect(router.refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("changing the sports", () => {
+  it("starts from what is saved, and sends the whole new list", async () => {
+    render(<SportsRow sports={["football", "padel"]} />);
+    tap(/^Your sports/);
+    expect(button("Padel")).toHaveAttribute("aria-pressed", "true");
+    tap("Padel");
+    tap("Basketball");
+    tap("Swimming");
+    saved();
+    tap("Save");
+    await waitFor(closed);
+    expect(sent()).toEqual([
+      "PATCH",
+      "/api/v1/me/profile",
+      { sports: ["football", "basketball", "swimming"] },
+    ]);
+    expect(toast).toHaveBeenCalledWith({ message: "Sports saved", variant: "success" });
+  });
+
+  it("can clear them all", async () => {
+    render(<SportsRow sports={["football"]} />);
+    tap(/^Your sports/);
+    tap("Football");
+    saved();
+    tap("Save");
+    await waitFor(closed);
+    expect(sent()[2]).toEqual({ sports: [] });
   });
 });

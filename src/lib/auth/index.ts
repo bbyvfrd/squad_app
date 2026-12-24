@@ -1,9 +1,15 @@
 import { config } from "@/lib/config";
-import type { AuthProvider } from "./types";
-import { SupabaseAuthProvider } from "./supabase";
+import { AuthError } from "./errors";
+import type { AccountAdmin, AuthProvider } from "./types";
+import { SupabaseAccountAdmin, SupabaseAuthProvider } from "./supabase";
 
-export type { AuthProvider, AuthUser, SignUpMeta } from "./types";
+export type { AccountAdmin, AuthProvider, AuthUser, SignUpMeta } from "./types";
 
 export function getAuthProvider(): AuthProvider {
   return SupabaseAuthProvider.fromConfig(config.supabaseUrl, config.supabaseAnonKey);
+}
+
+export function getAccountAdmin(): AccountAdmin {
+  if (!config.supabaseServiceRoleKey) throw new AuthError("NOT_CONFIGURED", 503);
+  return SupabaseAccountAdmin.fromConfig(config.supabaseUrl, config.supabaseServiceRoleKey);
 }

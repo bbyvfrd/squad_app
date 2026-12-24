@@ -7,17 +7,20 @@ import { IconButton } from "@/components/ui/icon-button";
 import { CityField } from "@/components/venues/city-field";
 import { profileClient } from "@/lib/profile/client";
 import { profileChangeSchema } from "@/lib/profile/schemas";
-import { initials } from "@/lib/ui/initials";
+import type { Profile } from "@/lib/profile/types";
 import type { City } from "@/lib/venues/types";
 import { EditSheet, useEdit } from "./edit-sheet";
+import { PictureEdit } from "./picture-edit";
 
-// Who the player is, and the sheet to change their name and city. The email can't be changed.
+// Who the player is, and the sheets to change their picture, name and city. The email can't be changed.
 export function DetailsCard({
+  picture,
   name,
   email,
   city,
   cities,
 }: {
+  picture: Pick<Profile, "picture" | "avatar" | "hasPhoto">;
   name: string;
   email: string;
   city: City | null;
@@ -41,9 +44,7 @@ export function DetailsCard({
   return (
     <>
       <div className="pf-card pf-who">
-        <span className="pf-av" aria-hidden>
-          {initials(shown.name)}
-        </span>
+        <PictureEdit {...picture} />
         <div>
           <p className="pf-name">{shown.name}</p>
           <p className="pf-line">{email}</p>

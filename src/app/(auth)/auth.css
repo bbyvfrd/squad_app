@@ -711,6 +711,14 @@
   color: var(--terra-600);
   margin-left: -2px;
 }
+.chip.is-face {
+  padding: 5px 18px 5px 5px;
+  gap: 10px;
+}
+.chip-face {
+  width: 40px;
+  height: 40px;
+}
 .chip-skip {
   font-family: var(--font-sans);
   font-weight: 700;
@@ -921,4 +929,19 @@
   .au-success-in {
     animation: none;
   }
+}
+
+/* Touch areas of at least 44px for the small controls, without moving anything. */
+.au-link {
+  padding-block: 14px; /* inline, so the line keeps its height */
+}
+.au-reveal,
+.au-toggle {
+  position: relative;
+}
+.au-reveal::after,
+.au-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -12px;
 }

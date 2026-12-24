@@ -11,6 +11,25 @@ import { CreateGameForm } from "./create-game-form";
 
 const replace = vi.fn();
 const refresh = vi.fn();
+const { SPOT } = vi.hoisted(() => ({ SPOT: { lat: 40.4, lng: 49.85 } }));
+vi.mock("@/components/map/spot-picker", () => ({
+  // the map itself has its own tests
+  SpotPicker: ({
+    open,
+    near,
+    onPick,
+  }: {
+    open: boolean;
+    near: unknown;
+    onPick: (spot: typeof SPOT) => void;
+  }) =>
+    open && (
+      <button data-near={JSON.stringify(near)} onClick={() => onPick(SPOT)}>
+        Pick
+      </button>
+    ),
+}));
+vi.mock("@/components/map/place-map", () => ({ StillMap: () => "a map" }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, refresh }) }));
 vi.mock("@/components/ui/toast", () => ({ toast: vi.fn() }));
 vi.mock("@/lib/venues/client", () => ({ venuesClient: { list: vi.fn() } }));
@@ -359,6 +378,8 @@ describe("CreateGameForm with listed venues", () => {
     city: { key: "baku", name: "Baku" },
     address: "12 Shore Street, Sabail",
     price: null,
+    photo: null,
+    point: null,
   };
   const sent = () => vi.mocked(bookingClient.createGame).mock.calls[0]![0];
   const gone = "That venue was removed. Pick another or type a place.";
@@ -446,10 +467,43 @@ describe("CreateGameForm with listed venues", () => {
   });
 });
 
+describe("CreateGameForm's exact spot", () => {
+  const CITIES = [{ key: "baku", name: "Baku", center: { lat: 40.4093, lng: 49.8671 } }];
+  const sent = () => create().mock.lastCall![0];
+  const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  const set = () => screen.queryByRole("button", { name: "Set on the map" });
+  beforeEach(() => create().mockResolvedValue({ id: "g1", replayed: false }));
+
+  it("is asked for a typed place only, near its city, and sent with it", async () => {
+    render(<CreateGameForm venues={false} cities={CITIES} initialCity={CITIES[0]} />);
+    fillValid();
+    expect(set()).toBeNull();
+    change(/location/i, "School yard");
+    click("Set on the map");
+    const pick = screen.getByRole("button", { name: "Pick" });
+    expect(pick.dataset.near).toBe(JSON.stringify(CITIES[0]!.center));
+    click("Pick");
+    await act(async () => submit());
+    expect(sent()).toMatchObject({ locationText: "School yard", point: SPOT });
+  });
+  it("goes with the place it was for", async () => {
+    render(<CreateGameForm venues={false} cities={CITIES} />);
+    fillValid();
+    change(/location/i, "School yard");
+    click("Set on the map");
+    click("Pick");
+    change(/location/i, "");
+    change(/location/i, "Another yard");
+    expect(set()).toBeInTheDocument();
+    await act(async () => submit());
+    expect(sent()).toMatchObject({ locationText: "Another yard", point: null });
+  });
+});
+
 describe("CreateGameForm's city", () => {
   const CITIES = [
-    { key: "baku", name: "Baku" },
-    { key: "ganja", name: "Ganja" },
+    { key: "baku", name: "Baku", center: { lat: 40.4093, lng: 49.8671 } },
+    { key: "ganja", name: "Ganja", center: null },
   ];
   const [BAKU, GANJA] = CITIES;
   const SAHIL: VenueSummary = {
@@ -459,6 +513,8 @@ describe("CreateGameForm's city", () => {
     city: BAKU!,
     address: "12 Shore Street, Sabail",
     price: null,
+    photo: null,
+    point: null,
   };
   const city = () => screen.queryByRole("combobox", { name: /^City/ });
   const sent = () => create().mock.calls[0]![0];

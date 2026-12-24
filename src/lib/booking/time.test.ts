@@ -11,6 +11,7 @@ import {
   formatTime,
   formatTimeRange,
   formatWhen,
+  sameDayNextWeek,
 } from "./time";
 
 const START = "2026-06-02T15:30:00.000Z"; // 19:30 in Baku
@@ -127,5 +128,22 @@ describe("formatDayHeading", () => {
     ["2027-01-02", "Saturday, 2 January 2027"],
   ])("calls %s %s", (day, name) => {
     expect(formatDayHeading(day, now)).toBe(name);
+  });
+});
+
+describe("sameDayNextWeek", () => {
+  const tuesday = "2026-06-02T15:30:00.000Z"; // 19:30 in Baku
+  it.each([
+    ["an hour later", "2026-06-02T16:30:00Z", "2026-06-09"],
+    ["six days later", "2026-06-08T08:00:00Z", "2026-06-09"],
+    ["a week later, not that same day", "2026-06-09T08:00:00Z", "2026-06-16"],
+    ["months later", "2026-12-24T08:00:00Z", "2026-12-29"],
+    ["before it starts", "2026-05-20T08:00:00Z", "2026-06-09"],
+  ])("keeps the weekday %s", (_, now, date) => {
+    expect(sameDayNextWeek(tuesday, new Date(now))).toBe(date);
+  });
+  it("goes by the date in Baku, not in UTC", () => {
+    const night = "2026-06-02T20:30:00.000Z"; // 00:30 on Wednesday the 3rd
+    expect(sameDayNextWeek(night, new Date("2026-06-09T20:30:00Z"))).toBe("2026-06-17");
   });
 });

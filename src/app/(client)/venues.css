@@ -69,6 +69,44 @@
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
+/* the cover photo: a wide box to tap, or the photo with its two buttons */
+.vv-photo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vv-photo-add,
+.vv-photo-shown {
+  width: 100%;
+  border-radius: 14px;
+}
+.vv-photo-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 120px;
+  border: 1.5px dashed var(--rule-hairline-strong);
+  background: var(--bg-input);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--fg-primary);
+}
+.vv-photo-shown {
+  height: 200px;
+  object-fit: cover;
+}
+.vv-photo-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.vv-photo-actions > * {
+  min-height: 44px;
+}
 .vv-formfoot {
   display: flex;
   flex-direction: column;
@@ -174,6 +212,25 @@ a.vv-card:hover {
   display: grid;
   place-items: center;
 }
+/* the photo over the sport's tint (VenueCover). The tint shows until the photo does */
+.vv-photobox {
+  position: relative;
+  overflow: hidden;
+}
+.vv-photobox-under {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.vv-photobox > img,
+.vv-hero-photo > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .vv-body {
   flex: 1;
   min-width: 0;
@@ -214,6 +271,15 @@ a.vv-card:hover {
 }
 
 /* ===== VENUE PAGE =================================================== */
+/* the back button stays above the photo, on a solid surface: its own lets the photo through
+   in dark. (0,2,0) beats the canonical icon button */
+.vv-hero-photo > .v1-hero-top {
+  position: relative;
+}
+.vv-hero-photo .v1-back {
+  background: var(--bg-page);
+  color: var(--fg-primary);
+}
 .vv-hero-glyphs {
   display: flex;
   align-items: flex-end;
@@ -469,6 +535,7 @@ a.vv-card:focus-visible,
 a.v1-infocard:focus-visible,
 .vv-city:focus-visible,
 .vv-clear:focus-visible,
+.vv-photo-add:focus-visible,
 .vv-pick:focus-visible,
 .vv-cityopt:focus-visible,
 .vv-setup .au-icon-btn:focus-visible,

@@ -4,7 +4,14 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 
-export type ConfirmKind = "cancelRequest" | "leave" | "remove" | "cancelGame" | "removeVenue";
+export type ConfirmKind =
+  | "cancelRequest"
+  | "leaveWaitlist"
+  | "leave"
+  | "remove"
+  | "cancelGame"
+  | "removeVenue"
+  | "removeMessage";
 
 type Copy = {
   title: (subject: string) => string;
@@ -14,13 +21,19 @@ type Copy = {
 };
 
 // CONFIRM in design/screens/core-loop/v1-shared.jsx. `subject` is the organizer for
-// cancelRequest, the removed player for remove and the venue for removeVenue.
+// cancelRequest and leaveWaitlist, the removed player for remove and the venue for removeVenue.
 const COPY: Record<ConfirmKind, Copy> = {
   cancelRequest: {
     title: () => "Cancel your request?",
     sub: (name) => `${name} will no longer see it. You can request again later.`,
     keep: "Keep request",
     go: "Cancel request",
+  },
+  leaveWaitlist: {
+    title: () => "Leave the waitlist?",
+    sub: (name) => `${name} will no longer see your request. If you join again, you start last.`,
+    keep: "Stay on it",
+    go: "Leave waitlist",
   },
   leave: {
     title: () => "Leave this game?",
@@ -47,6 +60,12 @@ const COPY: Record<ConfirmKind, Copy> = {
       "Players can't find it any more. Games already planned here keep its name and address. This cannot be undone.",
     keep: "Keep venue",
     go: "Remove venue",
+  },
+  removeMessage: {
+    title: () => "Remove this message?",
+    sub: () => "Nobody in the chat can read it any more. This cannot be undone.",
+    keep: "Keep message",
+    go: "Remove message",
   },
 };
 

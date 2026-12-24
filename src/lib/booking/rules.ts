@@ -38,6 +38,7 @@ function assertActive(game: GameFacts, now: Date): void {
   if (hasStarted(game.startsAt, now)) throw new BookingError("GAME_STARTED");
 }
 
+// A full game takes requests too: they are its waitlist.
 export function checkRequest(
   game: GameFacts,
   existing: ParticipationFacts | null,
@@ -54,7 +55,6 @@ export function checkRequest(
       throw new BookingError("REQUEST_CLOSED");
     }
   }
-  if (game.confirmedCount >= game.capacity) throw new BookingError("GAME_FULL");
 }
 
 export function checkAction(
@@ -91,6 +91,20 @@ export function checkAction(
 export function checkCancelGame(game: GameFacts, actorId: string, now: Date): void {
   if (actorId !== game.organizerId) throw new BookingError("FORBIDDEN");
   assertActive(game, now);
+}
+
+// Nobody confirmed ever loses a spot to a smaller capacity.
+export function checkEditGame(
+  game: GameFacts,
+  change: { capacity?: number },
+  actorId: string,
+  now: Date,
+): void {
+  if (actorId !== game.organizerId) throw new BookingError("FORBIDDEN");
+  assertActive(game, now);
+  if (change.capacity !== undefined && change.capacity < game.confirmedCount) {
+    throw new BookingError("SPOTS_TAKEN");
+  }
 }
 
 export function checkSchedule(startsAt: Date, endsAt: Date | null, now: Date): void {

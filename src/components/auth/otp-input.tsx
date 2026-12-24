@@ -18,10 +18,12 @@ export function OtpInput({
   value,
   onChange,
   length = LENGTH,
+  label = "Code",
 }: {
   value: string;
   onChange: (value: string) => void;
   length?: number;
+  label?: string;
 }) {
   const refs = useRef<Array<HTMLInputElement | null>>([]);
   const [cells, setCells] = useState<string[]>(() => seed(value, length));
@@ -40,13 +42,22 @@ export function OtpInput({
   }
 
   function setDigit(index: number, raw: string) {
-    const digit = raw.replace(/\D/g, "").slice(-1); // last typed numeric char ("" clears)
+    const digits = raw.replace(/\D/g, "");
+    // the phone filled in the whole code: only a typed digit can be next to the old one
+    if (digits.length > 2) return fill(digits);
+    const digit = digits.slice(-1); // last typed numeric char ("" clears)
     const next = cells.slice();
     next[index] = digit;
     commit(next);
     if (digit && index < length - 1) {
       refs.current[index + 1]?.focus();
     }
+  }
+
+  // A whole code at once, from the clipboard or the phone, always from the first box.
+  function fill(digits: string) {
+    commit(seed(digits.slice(0, length), length));
+    refs.current[Math.min(digits.length, length) - 1]?.focus();
   }
 
   function onKeyDown(index: number, e: React.KeyboardEvent<HTMLInputElement>) {
@@ -59,7 +70,7 @@ export function OtpInput({
   }
 
   return (
-    <div className="otp-row">
+    <div className="otp-row" role="group" aria-label={label}>
       {Array.from({ length }).map((_, i) => (
         <div key={i} className="otp-box">
           <input
@@ -69,11 +80,15 @@ export function OtpInput({
             type="text"
             inputMode="numeric"
             autoComplete={i === 0 ? "one-time-code" : "off"}
-            maxLength={1}
             aria-label={`Digit ${i + 1}`}
             value={cells[i] ?? ""}
             onChange={(e) => setDigit(i, e.target.value)}
             onKeyDown={(e) => onKeyDown(i, e)}
+            onPaste={(e) => {
+              const digits = e.clipboardData.getData("text").replace(/\D/g, "");
+              e.preventDefault();
+              if (digits) fill(digits);
+            }}
             className={cn("otp-cell")}
           />
         </div>

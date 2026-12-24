@@ -1,0 +1,123 @@
+/* ───────────────────────────────────────────────────────────
+   SQUAD — Account page, and the report and block sheet
+   Not drawn: built from the core loop's rows and fields (core-loop.css v1-*). Both sides of
+   the app load it. Role tokens only.
+   ─────────────────────────────────────────────────────────── */
+
+/* what a row is set to now, under its title */
+.ac-value {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 13.5px;
+  color: var(--fg-body);
+  overflow-wrap: anywhere; /* a long email */
+}
+/* the eye of a password field: a 44px target in a 20px place */
+.ac-eye {
+  flex: 0 0 auto;
+  display: flex;
+  padding: 12px;
+  margin: -12px;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  color: var(--fg-body);
+  cursor: pointer;
+}
+.ac-eye:focus-visible {
+  outline: 2px solid var(--fg-primary);
+  outline-offset: -6px;
+}
+.v1-input > input.ac-code {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: 0.3em;
+  font-variant-numeric: tabular-nums;
+}
+.ac-link {
+  display: inline-block;
+  padding: 12px 0;
+  margin-bottom: -12px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--fg-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ac-list {
+  margin: 0;
+  padding-left: 18px;
+  list-style: disc;
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--fg-body);
+}
+.ac-list > li + li {
+  margin-top: 8px;
+}
+.ac-note {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--fg-body);
+}
+.ac-blocked {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* ===== REPORT AND BLOCK ============================================ */
+.sf-av {
+  width: 48px;
+  height: 48px;
+}
+.sf-step {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  outline: none; /* it takes the focus when a step opens, so its text is read */
+}
+.sf-reasons {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.sf-reasons > .v1-label {
+  margin-bottom: 4px;
+}
+/* 44px rows */
+.sf-reasons > label {
+  padding: 11px 0;
+}
+
+/* a player's tile and the organizer's card open that sheet */
+button.v1-person {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+button.v1-person:focus-visible {
+  outline: 2px solid var(--fg-primary);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+.sf-more {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+}

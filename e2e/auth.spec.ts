@@ -49,17 +49,22 @@ test.describe("auth screens render", () => {
   });
 });
 
-// Phone codes, Google, Apple and password reset have no backend yet, so neither screen
-// offers them.
+// Phone codes, Google and Apple have no backend yet, so neither screen offers them.
 for (const path of ["/signup", "/signin"]) {
   test(`${path} offers only email and password`, async ({ page }) => {
     await page.goto(path);
     await expect(page.getByLabel("Email")).toBeVisible();
     await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: /phone|google|apple/i })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: /forgot/i })).toHaveCount(0);
   });
 }
+
+test("/signin leads to the password reset", async ({ page }) => {
+  await page.goto("/signin");
+  await page.getByRole("link", { name: "Forgot password?" }).click();
+  await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
+  await expect(page.getByLabel("Email")).toBeVisible();
+});
 
 // It is unavailable in this browser: see launchOptions in playwright.config.ts.
 test("welcome shows the mark where WebGL is unavailable", async ({ page }) => {
@@ -72,7 +77,7 @@ test("welcome shows the mark where WebGL is unavailable", async ({ page }) => {
 // Short-viewport scroll guard (Plan 07 review fix 1). The screens used to pin each
 // page to the viewport (`position:absolute; inset:0` inside a 100dvh column), so on a
 // phone-height/landscape viewport the bottom CTA clipped and was unreachable. The
-// column now flows and scrolls; /intent is the tallest screen (three chip groups +
+// column now flows and scrolls; /intent is the tallest screen (the sports +
 // venue row + CTA), so it's the worst case. Assert Continue is reachable: not in view
 // at the top of a 360x640 viewport, then in view after scrolling to it.
 test("intent CTA is reachable by scrolling on a short mobile viewport", async ({ page }) => {
@@ -95,9 +100,9 @@ test("intent CTA is reachable by scrolling on a short mobile viewport", async ({
 });
 
 // The zero-serious/critical bar from helpers/axe.ts, run on
-// the four content-heavy auth screens. Light-only, so no theme loop. /boot is excluded
+// the content-heavy auth screens. Light-only, so no theme loop. /boot is excluded
 // (it self-redirects); /verify is covered by the render smoke above.
-for (const path of ["/welcome", "/signup", "/signin", "/intent"]) {
+for (const path of ["/welcome", "/signup", "/signin", "/forgot", "/intent"]) {
   test(`no serious a11y violations on ${path}`, async ({ page }) => {
     // Audit the settled UI. axe measures contrast at an element's current opacity, so
     // a fade-in caught mid-way (/welcome's 320ms ob-enter) reads as a false failure

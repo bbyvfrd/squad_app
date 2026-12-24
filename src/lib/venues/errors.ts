@@ -6,6 +6,8 @@ export const VENUE_ERRORS = {
   INVALID_INPUT: { status: 400, message: "Check your details and try again." },
   NOT_FOUND: { status: 404, message: "This venue is not available." },
   VENUE_LIMIT: { status: 409, message: "You can list up to 10 venues." },
+  PHOTO_INVALID: { status: 400, message: "Choose a JPEG, PNG or WebP photo." },
+  PHOTO_TOO_LARGE: { status: 413, message: "Choose a photo under 4 MB." },
 } as const;
 
 export type VenueErrorCode = keyof typeof VENUE_ERRORS;

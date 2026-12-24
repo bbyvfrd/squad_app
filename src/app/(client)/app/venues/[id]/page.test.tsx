@@ -31,6 +31,8 @@ const VENUE = {
   address: "12 Shore Street, Sabail",
   phone: "+994005550101",
   price: null,
+  photo: null,
+  point: null,
   description: null,
   updatedAt: "2026-05-28T09:00:00.000Z",
 };
@@ -43,15 +45,16 @@ const GAME: GameSummary = {
   locationText: "Sahil Park, 12 Shore Street, Sabail",
   venue: null,
   city: null,
+  point: null,
   skillLevel: null,
   capacity: 14,
   confirmedCount: 1,
   spotsLeft: 13,
   status: "open",
   started: false,
-  organizer: { id: "o", name: "Elvin" },
-  going: [{ id: "o", name: "Elvin" }],
-  viewer: { role: "player", participationId: null, status: null, cancelledBy: null },
+  organizer: { id: "o", name: "Elvin", picture: "/avatars/any-1.svg" },
+  going: [{ id: "o", name: "Elvin", picture: "/avatars/any-1.svg" }],
+  viewer: { role: "player", participationId: null, status: null, cancelledBy: null, change: null },
   pendingCount: null,
 };
 

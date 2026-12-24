@@ -4,6 +4,7 @@
 **Implements:** "Locked: finding games, search and profile" in [decisions.md](../../product/decisions.md)
 **Builds on:** the [core loop spec](2026-10-05-core-loop-design.md) and the [venues spec](2026-12-23-venues-design.md). It replaces D2 (sport is the only filter), D11 (tabs) and the sorting part of V8 (A to Z only).
 **Screens:** not drawn. There is no prototype, by the founder's choice.
+**Changed since:** maps and distance came on 2026-12-24, see the [maps spec](2026-12-24-maps-design.md).
 
 ## Problem Statement
 
@@ -138,7 +139,7 @@ The app also feels dead. After a tap nothing visible happens for a moment, then 
 | F10 | Filters last while someone opens an item and goes back. Tapping the tab clears them |
 | F11 | Search opens from Home on its own screen. It finds upcoming games, venues and sports, never people. The Venues tab keeps its own search |
 | F12 | Profile is a private tab and replaces the Account button on Home |
-| F13 | Name, city and levels can be changed. No photo, email or password change |
+| F13 | Name, city and levels can be changed. No photo, email or password change. Since 2026-12-24 there is a [photo or an avatar](2026-12-24-profile-photos-and-avatars-design.md) |
 | F14 | Played counts a confirmed spot in a game that started and wasn't cancelled, hosted games included |
 | F15 | A typed place takes an optional city. It starts with the profile's city, or the city of the organizer's last game that had one |
 | F16 | My games stays where it is. Profile only links to it |
