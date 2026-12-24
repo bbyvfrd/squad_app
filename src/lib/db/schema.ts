@@ -47,6 +47,9 @@ export const accountType = pgEnum("account_type", ["player", "venue"]);
 
 export const priceUnit = pgEnum("price_unit", ["hour", "visit"]);
 
+// Who took a chat message down.
+export const messageRemover = pgEnum("message_remover", ["author", "organizer"]);
+
 // ── Identity: shared account + split surface profiles ─────────────────────────
 // profiles.id === auth.users.id. Row is created by the handle_new_user trigger
 // (Task 3), so there is NO INSERT policy here.
@@ -370,3 +373,60 @@ export const venueSports = pgTable(
     }),
   ],
 );
+
+// ── Game chat (chat design, 2026-12-24) ──────────────────────────────────────
+// The three tables have RLS on and no policy, and migration 0016 revokes every grant: the
+// Data API sees nothing of a chat. Only lib/chat decides who may read it.
+
+// One row per chat. Raising last_change locks the row, so the changes of one chat commit in
+// the order of their numbers, and "everything after number N" never misses one.
+export const gameChats = pgTable("game_chats", {
+  gameId: uuid("game_id")
+    .primaryKey()
+    .references(() => games.id, { onDelete: "cascade" }),
+  lastChange: integer("last_change").notNull(),
+}).enableRLS();
+
+export const gameMessages = pgTable(
+  "game_messages",
+  {
+    id: uuid("id").primaryKey().notNull(), // the sender's Idempotency-Key, or newId
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    body: text("body").notNull(), // kept after a removal, for reports; never served again
+    seq: integer("seq").notNull(), // its place in the chat: the change that added it
+    change: integer("change").notNull(), // the last change to it: added or removed
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: messageRemover("removed_by"),
+  },
+  (t) => [
+    check("game_messages_body_check", sql`char_length(body) between 1 and 1000`),
+    check("game_messages_removed_check", sql`(removed_at is null) = (removed_by is null)`),
+    uniqueIndex("game_messages_seq_uq").on(t.gameId, t.seq),
+    uniqueIndex("game_messages_change_uq").on(t.gameId, t.change),
+    index("game_messages_author_idx").on(t.authorId),
+  ],
+).enableRLS();
+
+// How far each person has read, for the unread count.
+export const gameChatReads = pgTable(
+  "game_chat_reads",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    lastSeq: integer("last_seq").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.profileId] }),
+    index("game_chat_reads_profile_idx").on(t.profileId),
+  ],
+).enableRLS();

@@ -3,6 +3,7 @@ arrow_back
 arrow_forward
 bolt
 call
+chat
 check
 checklist
 chevron_right
@@ -31,6 +32,7 @@ lock
 lock_open
 logout
 mail
+more_vert
 open_in_new
 payments
 person

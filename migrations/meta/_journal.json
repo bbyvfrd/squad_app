@@ -78,6 +78,13 @@
       "when": 1798105024434,
       "tag": "0010_hide_profile_city",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798144488060,
+      "tag": "0016_game_chat",
+      "breakpoints": true
     }
   ]
 }

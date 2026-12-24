@@ -4,7 +4,13 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 
-export type ConfirmKind = "cancelRequest" | "leave" | "remove" | "cancelGame" | "removeVenue";
+export type ConfirmKind =
+  | "cancelRequest"
+  | "leave"
+  | "remove"
+  | "cancelGame"
+  | "removeVenue"
+  | "removeMessage";
 
 type Copy = {
   title: (subject: string) => string;
@@ -47,6 +53,12 @@ const COPY: Record<ConfirmKind, Copy> = {
       "Players can't find it any more. Games already planned here keep its name and address. This cannot be undone.",
     keep: "Keep venue",
     go: "Remove venue",
+  },
+  removeMessage: {
+    title: () => "Remove this message?",
+    sub: () => "Nobody in the chat can read it any more. This cannot be undone.",
+    keep: "Keep message",
+    go: "Remove message",
   },
 };
 

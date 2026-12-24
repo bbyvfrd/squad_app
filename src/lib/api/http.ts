@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { isAuthError } from "@/lib/auth/errors";
 import { BOOKING_ERRORS, BookingError, isBookingError } from "@/lib/booking/errors";
 import { idSchema } from "@/lib/booking/schemas";
+import { CHAT_ERRORS, isChatError } from "@/lib/chat/errors";
 import { isVenueError, VENUE_ERRORS } from "@/lib/venues/errors";
 
 const AUTH_MESSAGES: Record<string, string> = {
@@ -25,6 +26,10 @@ export function toApiErrorResponse(err: unknown, req?: Request): NextResponse {
     code = err.code;
     status = err.status;
     message = VENUE_ERRORS[err.code].message;
+  } else if (isChatError(err)) {
+    code = err.code;
+    status = err.status;
+    message = CHAT_ERRORS[err.code].message;
   } else if (isAuthError(err)) {
     code = err.code;
     status = err.status;

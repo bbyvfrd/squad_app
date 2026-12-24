@@ -5,6 +5,8 @@ import { isBookingError } from "@/lib/booking/errors";
 import { listRequestsForOrganizer } from "@/lib/booking/participations";
 import { getGameDetail } from "@/lib/booking/reads";
 import { idSchema } from "@/lib/booking/schemas";
+import { countUnread } from "@/lib/chat/reads";
+import { inChat } from "@/lib/chat/rules";
 
 export const dynamic = "force-dynamic";
 
@@ -24,5 +26,13 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
           .filter((r) => r.status === "requested")
           .map((r) => r.player.name)
       : undefined;
-  return <DetailView game={game} pendingNames={pendingNames} now={new Date().toISOString()} />;
+  const unread = inChat(game) ? await countUnread(user.id, id) : 0;
+  return (
+    <DetailView
+      game={game}
+      pendingNames={pendingNames}
+      unread={unread}
+      now={new Date().toISOString()}
+    />
+  );
 }

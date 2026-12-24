@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, useTransition } from "react";
+import { ChatRow } from "@/components/chat/chat-row";
 import { Link } from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ import { RequestFlow } from "./request-flow";
 import { useFocusAfterWrite } from "./use-focus-after-write";
 
 // The destructive action each state offers, and the toast once it is done.
-const CONFIRM_FOR: Partial<Record<DetailState, Exclude<ConfirmKind, "remove" | "removeVenue">>> = {
+const CONFIRM_FOR: Partial<Record<DetailState, keyof typeof DONE>> = {
   pending: "cancelRequest",
   confirmed: "leave",
   orgActive: "cancelGame",
@@ -41,10 +42,12 @@ const DONE = {
 export function DetailView({
   game,
   pendingNames,
+  unread,
   now,
 }: {
   game: GameDetail;
   pendingNames?: string[]; // organizer only: who is waiting for an answer
+  unread?: number; // messages in the chat, for those who are in it
   now: string; // the server's render time, ISO 8601
 }) {
   const router = useRouter();
@@ -279,6 +282,7 @@ export function DetailView({
         <h2 className="hm-sec-title">Who&apos;s going</h2>
       </div>
       <Roster game={game} />
+      <ChatRow game={game} unread={unread} />
 
       {!organizing && (
         <>
