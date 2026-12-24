@@ -41,3 +41,16 @@ describe("My games error state, after a control is followed", () => {
     expect(retry).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("My games loading state", () => {
+  it.each([
+    ["role=hosting&when=past", 3],
+    ["role=hosting", 0],
+    ["role=playing&when=past", 0],
+  ])("has room for Play again only where it will be: %s", (search, buttons) => {
+    query = search;
+    const { container } = render(<Loading />);
+    expect(container.querySelectorAll(".v1-replay-action")).toHaveLength(buttons);
+    expect(container.querySelectorAll(".v1-card")).toHaveLength(3);
+  });
+});

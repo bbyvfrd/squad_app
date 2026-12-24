@@ -43,6 +43,15 @@ export function bakuDays(now: Date = new Date()): string[] {
   );
 }
 
+// The Baku date a game played weekly is on next: the same weekday, one or more whole weeks
+// after it started, and never today.
+export function sameDayNextWeek(iso: string, now: Date = new Date()): string {
+  const today = Date.parse(bakuToday(now));
+  const played = Date.parse(bakuToday(new Date(iso)));
+  const weeks = Math.max(1, Math.floor((today - played) / (7 * DAY_MS)) + 1);
+  return new Date(played + weeks * 7 * DAY_MS).toISOString().slice(0, 10);
+}
+
 // The instants a Baku date starts and ends at, the end not included.
 export function bakuDayBounds(day: string): { from: Date; to: Date } {
   const from = new Date(bakuLocalToIso(day, "00:00"));

@@ -16,6 +16,7 @@ import {
   newIdempotencyKey,
 } from "@/lib/booking/client";
 import { BOOKING_ERRORS } from "@/lib/booking/errors";
+import type { GameCopy } from "@/lib/booking/again";
 import { bakuLocalToIso, bakuToday } from "@/lib/booking/time";
 import {
   CAPACITY_MAX,
@@ -91,26 +92,32 @@ export function CreateGameForm({
   venueGone,
   cities = [],
   initialCity = null,
+  copy,
 }: {
   venues: boolean; // false while no venue is listed: the location is plain text
   initialVenue?: VenueSummary; // from "Create game here" on a venue page
   venueGone?: boolean; // that venue was removed since
   cities?: City[]; // for a typed place; without them the form doesn't ask
   initialCity?: City | null;
+  copy?: GameCopy; // from "Play again" on a past game
 }) {
   const router = useRouter();
-  const [sport, setSport] = useState<SportKey | null>(null);
-  const [title, setTitle] = useState("");
-  const [date, setDate] = useState("");
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
-  const [capacity, setCapacity] = useState(10);
+  const [sport, setSport] = useState<SportKey | null>(copy?.sport ?? null);
+  const [title, setTitle] = useState(copy?.title ?? "");
+  const [date, setDate] = useState(copy?.date ?? "");
+  const [start, setStart] = useState(copy?.start ?? "");
+  const [end, setEnd] = useState(copy?.end ?? "");
+  const [capacity, setCapacity] = useState(copy?.capacity ?? 10);
   const [place, setPlace] = useState<Place>(
-    initialVenue ? { kind: "venue", venue: initialVenue } : null,
+    initialVenue
+      ? { kind: "venue", venue: initialVenue }
+      : copy?.place
+        ? { kind: "typed", text: copy.place }
+        : null,
   );
   const [city, setCity] = useState(initialCity?.key ?? ""); // kept while the place changes
-  const [level, setLevel] = useState<SkillLevel | null>(null);
-  const [notes, setNotes] = useState("");
+  const [level, setLevel] = useState<SkillLevel | null>(copy?.skillLevel ?? null);
+  const [notes, setNotes] = useState(copy?.notes ?? "");
   const [errors, setErrors] = useState<Errors>(
     venueGone ? { location: BOOKING_ERRORS.VENUE_GONE.message } : {},
   );
