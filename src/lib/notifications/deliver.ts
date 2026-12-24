@@ -2,12 +2,13 @@
 // Sends what is in the lists to the phones that asked for it. notify() only saves a row; this
 // runs after the response, and again with every reminder run for what was left behind.
 import "server-only";
-import { asc, inArray, isNull } from "drizzle-orm";
+import { and, asc, inArray, isNull, lte, notInArray, or } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { notifications, pushSubscriptions } from "@/lib/db/schema";
 import { push } from "@/lib/push";
 import { countUnread, readItems } from "./reads";
 import { getPushKeys } from "./subscriptions";
+import { QUIET_KINDS, QUIET_WAIT_MS } from "./types";
 
 const BATCH = 100;
 const AT_ONCE = 20;
@@ -20,7 +21,15 @@ export async function deliverPushes(now: Date = new Date()): Promise<void> {
   const waiting = db
     .select({ id: notifications.id })
     .from(notifications)
-    .where(isNull(notifications.pushedAt))
+    .where(
+      and(
+        isNull(notifications.pushedAt),
+        or(
+          notInArray(notifications.kind, [...QUIET_KINDS]),
+          lte(notifications.createdAt, new Date(now.getTime() - QUIET_WAIT_MS)),
+        ),
+      ),
+    )
     .orderBy(asc(notifications.createdAt))
     .limit(BATCH)
     .for("update", { skipLocked: true });

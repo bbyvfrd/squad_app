@@ -396,7 +396,8 @@ export async function listOpenGamesOnMap(
 ): Promise<GameSummary[]> {
   // as GameSummary.point has it: a live venue's own spot, or else the one saved with the game
   const spot = or(isNotNull(venues.lat), and(isNull(venues.id), isNotNull(games.lat)));
-  const rows = await selectGames(and(spot, ...openGames(q, now)))
+  const seen = notBlockedFrom(viewerId, games.organizerId);
+  const rows = await selectGames(and(spot, seen, ...openGames(q, now)))
     .orderBy(asc(games.startsAt), asc(games.id))
     .limit(MAP_MAX);
   return (await buildSummaries(viewerId, rows, now)).summaries;

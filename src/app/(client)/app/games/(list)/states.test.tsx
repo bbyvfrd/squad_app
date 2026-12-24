@@ -25,6 +25,13 @@ describe.each([
   });
 });
 
+it("has the shape of the map while the map view loads", () => {
+  query = "view=map";
+  const { container } = render(<Loading />);
+  expect(container.querySelector(".mp-stage")).not.toBeNull();
+  expect(container.querySelector(".v1-list")).toBeNull();
+});
+
 // Next resets an error boundary on a pathname change only, and a chip changes just
 // the query, so the error state has to recover by itself.
 describe("Games error state, after a chip is followed", () => {

@@ -38,7 +38,7 @@ Recreational sports coordination for Azerbaijan. It replaces messy chat/call coo
 
 ## Surfaces & screens
 
-- **Client app** (`/app`): signup/login · organizer dashboard · browse games · game detail · create game · edit game · request management · game chat · venues list · venue detail (read-only) · venue picker in create game · search · profile · account and security. One page needs no account: the invite page of a game (`/g/:id`).
+- **Client app** (`/app`): signup/login · organizer dashboard · browse games · game detail · create game · edit game · request management · game chat · venues list · venue detail (read-only) · venue picker in create game · search · profile · account and security · notifications (from the bell on Home), with reminders before a game. One page needs no account: the invite page of a game (`/g/:id`).
 - **Venue owner app** (`/venue`): onboarding · dashboard · create listing · edit listing · listing preview · account and security. Sign-up, login and password reset are shared with the client app.
 
 ## Domain model (product objects — authoritative schema: `../engineering/db-schema-and-backend-design.md`)
@@ -65,11 +65,11 @@ Identity is implemented as **split profiles** (`profiles` + optional `client_pro
 
 ## In scope
 
-Client app (player + organizer), venue owner app (listings only), organizer-first game creation, editing + request management, a waitlist for full games, player browse/detail/request, approval-based participation, basic cancellation status, a group chat for each game, a photo or an avatar for each player, the fixed eight sports, Azerbaijan-wide scope, English UI, read-only venue context.
+Client app (player + organizer), venue owner app (listings only), organizer-first game creation, editing + request management, a waitlist for full games, player browse/detail/request, approval-based participation, basic cancellation status, a group chat for each game, a photo or an avatar for each player, the fixed eight sports, Azerbaijan-wide scope, English UI, read-only venue context, maps of games and venues with directions.
 
 ## Out of scope (v1)
 
-Payments/deposits/refunds/checkout · venue booking calendars or availability · maps · ratings/reviews/reputation · replacement/penalties/fairness rules · admin panel · venue analytics · venue-owner game creation · tournaments/leagues/teams · native mobile (planned next, after the web app).
+Payments/deposits/refunds/checkout · venue booking calendars or availability · ratings/reviews/reputation · replacement/penalties/fairness rules · admin panel · venue analytics · venue-owner game creation · tournaments/leagues/teams · native mobile (planned next, after the web app).
 
 ## Success criteria
 

@@ -1,0 +1,35 @@
+name: Reminders
+
+# Runs the reminder job of a deployed app: a plain request to its public address, so it works
+# with any host. The app itself decides what is due, and sends each reminder once
+# (src/app/api/jobs/reminders/route.ts). GitHub can start a run some minutes late; people who
+# open the app in the meantime get theirs then.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: reminders
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      STAGING_URL: ${{ vars.STAGING_URL }}
+      # production only once it is deployed to (deploy.yml)
+      PROD_URL: ${{ vars.PRODUCTION_DEPLOYS == 'on' && vars.PROD_URL || '' }}
+    steps:
+      # A warning and not a failure: a paused database would otherwise mean a mail every ten
+      # minutes, and the next run catches up.
+      - name: Ask each app to send what is due
+        run: |
+          for url in "$STAGING_URL" "$PROD_URL"; do
+            [ -n "$url" ] || continue
+            curl -fsS --max-time 60 --retry 2 -X POST "$url/api/jobs/reminders" \
+              || echo "::warning::The reminder job did not answer"
+          done

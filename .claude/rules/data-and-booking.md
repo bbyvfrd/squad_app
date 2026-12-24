@@ -5,6 +5,7 @@ paths:
   - "src/lib/profile/**/*"
   - "src/lib/chat/**/*"
   - "src/lib/safety/**/*"
+  - "src/lib/notifications/**/*"
   - "src/lib/db/**/*"
   - "src/app/api/v1/**/*"
   - "src/components/booking/**/*"
@@ -27,7 +28,7 @@ paths:
 
 ## Browser writes
 
-- Components write only through a client: `bookingClient` in `src/lib/booking/client.ts`, `venuesClient` in `src/lib/venues/client.ts`, `profileClient` in `src/lib/profile/client.ts` or `chatClient` in `src/lib/chat/client.ts`. A client must never import `lib/db`.
+- Components write only through a client: `bookingClient` in `src/lib/booking/client.ts`, `venuesClient` in `src/lib/venues/client.ts`, `profileClient` in `src/lib/profile/client.ts`, `chatClient` in `src/lib/chat/client.ts` or `notificationsClient` in `src/lib/notifications/client.ts`. A client must never import `lib/db`.
 - `attemptWrite` asks for `router.refresh()` only when the server answered. Refreshing while offline becomes a hard navigation and loses the user's input.
 - The create form refreshes only after a success: it replaces itself with the new game, then refreshes so Back shows current data.
 
@@ -36,6 +37,7 @@ paths:
 - Venue logic is in `src/lib/venues/`, built like `src/lib/booking/`: pages call its reads, the browser writes through `venuesClient`.
 - Removing a listing sets `deleted_at` and keeps the row, because games still point to it. Every read of a venue filters on it.
 - `games.location_text` is saved with the venue's name and address when the venue is picked. That is what a game shows once the listing is gone.
+- An exact spot is `lat` and `lng` in the database and `point` everywhere else (`src/lib/map/point.ts`). A game at a listed venue shows the venue's spot, and its own copy once the listing is gone. `GameInvite` has none on purpose: strangers can read it.
 - A venue's one photo is written only by `src/lib/venues/photos.ts`. Every upload is encoded again, which drops its location data. The bucket is private, and `/api/v1/venues/:id/photo` serves it to signed-in people.
 
 ## Profile
@@ -59,6 +61,12 @@ paths:
 - Logic is in `src/lib/safety/`; the browser writes through `safetyClient`. `PersonSheet` is the one way to report or block someone.
 - A block works both ways: a list of games, or a way to join one, must leave out people blocked either way, with `notBlockedFrom` or `isBlockedBetween` from `src/lib/safety/blocked.ts`. The refusal is `NOT_FOUND`, never that there is a block.
 - Someone who already has a place in a game still sees it.
+
+## Notifications
+
+- `notify()` in `src/lib/notifications/notify.ts` is the only way to tell someone something. Call it inside the transaction of the change it is about. The [spec](../../docs/engineering/specs/2026-12-24-notifications-design.md) shows how to add a kind.
+- Save no words. `text.ts` makes them from the game as it is now.
+- `/api/jobs/reminders` is public: keep it free of input and of anything it could tell.
 
 ## Schema
 

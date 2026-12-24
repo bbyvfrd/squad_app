@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getNextGame, getStartingCity, listMyGames, listOpenGames } from "@/lib/booking/reads";
 import type { GameSummary } from "@/lib/booking/types";
+import { countForBell } from "@/lib/notifications/reminders";
 import { listVenues } from "@/lib/venues/reads";
 import type { VenueSummary } from "@/lib/venues/types";
 import Home from "./page";
@@ -18,6 +19,7 @@ vi.mock("@/lib/booking/reads", () => ({
   getStartingCity: vi.fn(),
 }));
 vi.mock("@/lib/venues/reads", () => ({ listVenues: vi.fn() }));
+vi.mock("@/lib/notifications/reminders", () => ({ countForBell: vi.fn(async () => 0) }));
 
 const mine = vi.mocked(listMyGames);
 
@@ -72,6 +74,22 @@ describe("Home, head", () => {
     render(await Home());
     expect(screen.getByRole("heading", { level: 1, name: "Hi, Farid" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Account" })).toBeNull();
+  });
+});
+
+describe("Home, bell", () => {
+  const bell = (name: string) => screen.getByRole("link", { name });
+
+  it("leads to the notifications and says how many are new", async () => {
+    playing([]);
+    const { unmount } = render(await Home());
+    expect(bell("Notifications")).toHaveAttribute("href", "/app/notifications");
+    unmount();
+
+    vi.mocked(countForBell).mockResolvedValueOnce(12);
+    render(await Home());
+    expect(bell("Notifications, 12 new")).toBeInTheDocument();
+    expect(screen.getByText("9+")).toBeInTheDocument();
   });
 });
 

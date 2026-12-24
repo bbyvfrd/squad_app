@@ -1,0 +1,119 @@
+/* Notifications: the bell on Home and the list. Not drawn: built from the rows of the core
+   loop (core-loop.css). Role tokens only. */
+
+/* ===== BELL ======================================================== */
+.nt-bell {
+  position: relative;
+  flex: 0 0 auto;
+}
+.nt-bell .nt-bell-link {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+/* the ring of page color sets it off from the button, like the organizer's tick */
+.nt-bell-n {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--fg-primary);
+  color: var(--bg-surface);
+  box-shadow: 0 0 0 2.5px var(--bg-page);
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* ===== LIST ======================================================== */
+.nt-row {
+  align-items: flex-start;
+  text-decoration: none;
+}
+/* seen: the card goes and the text stays, as on a past game's card */
+.nt-row.is-seen {
+  background: transparent;
+}
+.nt-row.is-seen .nt-title {
+  color: var(--fg-body);
+}
+.nt-ic {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  color: var(--fg-body);
+}
+.nt-ic.is-success {
+  background: var(--success-50);
+  box-shadow: none;
+  color: var(--success-700);
+}
+.nt-ic.is-warning {
+  background: var(--warning-50);
+  box-shadow: none;
+  color: var(--warning-700);
+}
+.nt-ic.is-error {
+  background: var(--error-50);
+  box-shadow: none;
+  color: var(--error-700);
+}
+.nt-title {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: var(--fg-primary);
+}
+.nt-ago {
+  margin-top: 6px;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  color: var(--fg-body);
+  font-variant-numeric: tabular-nums;
+}
+.nt-dot {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--fg-primary);
+}
+.nt-end {
+  margin: 18px 0 0;
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--fg-body);
+}
+
+/* ===== THIS DEVICE ================================================= */
+.nt-device {
+  margin-bottom: 18px;
+}
+.nt-device-body {
+  flex: 1;
+  min-width: 0;
+}
+.nt-device-body .v1-row-sub {
+  margin-bottom: 0;
+}
+/* 46 by 26 on screen: its touch area is 44px tall */
+.nt-switch {
+  min-height: 44px;
+  gap: 0;
+}

@@ -13,15 +13,15 @@ ALTER TABLE "venues" ADD CONSTRAINT "venues_point_check" CHECK ((lat is null) = 
 -- A city added later without a centre is fine: its maps start with the whole country.
 UPDATE "cities" SET "lat" = c.lat, "lng" = c.lng
 FROM (VALUES
-  ('baku',        40.4093, 49.8671),
+  ('baku',        40.3797, 49.8486),
   ('ganja',       40.6828, 46.3606),
   ('sumqayit',    40.5897, 49.6686),
   ('mingachevir', 40.7703, 47.0489),
   ('lankaran',    38.7529, 48.8475),
-  ('shaki',       41.1975, 47.1571),
+  ('shaki',       41.2000, 47.1760),
   ('yevlakh',     40.6172, 47.1500),
   ('nakhchivan',  39.2090, 45.4122),
-  ('shirvan',     39.9319, 48.9290),
+  ('shirvan',     39.9450, 48.9380),
   ('khirdalan',   40.4481, 49.7550)
 ) AS c(key, lat, lng)
 WHERE "cities"."key" = c.key;

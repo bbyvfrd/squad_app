@@ -770,3 +770,27 @@ test("every player venue screen passes axe in light and dark, and fits 390px wit
     });
   });
 });
+
+// The browser of this spec has no WebGL (playwright.config.ts); maps.spec.ts has it.
+test("a browser that can't draw maps gets the list instead", async ({ browser, baseURL }) => {
+  await withUsers(browser, baseURL, 2, async (owner, player) => {
+    await setUpVenue(owner);
+    const name = venueName();
+    const point = { lat: 40.3776, lng: 49.854 };
+    const { url } = await listVenue(owner, { name, point });
+    const errors: string[] = [];
+    player.on("pageerror", (e) => errors.push(e.message));
+    await player.goto(`/app/venues?${new URLSearchParams({ q: name, view: "map" })}`);
+    const notice = player.locator(".mp-notice");
+    await expect(notice.getByText("No map here")).toBeVisible();
+    await expectAccessible(player, "/app/venues, no map");
+    await notice.getByRole("link", { name: "Show list" }).click();
+    await expect(player).not.toHaveURL(/view=map/);
+    await link(player, name).click();
+    await expect(player).toHaveURL(url);
+    // the way there needs no map
+    await button(player, "Directions").click();
+    await expect(link(player, "Google Maps")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});

@@ -4,16 +4,24 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { requirePlayer } from "@/lib/auth/guards";
 import { pageBehind } from "@/lib/ui/list-return";
 import { VenueError } from "@/lib/venues/errors";
-import { countVenues, listVenues } from "@/lib/venues/reads";
+import { countVenues, listVenues, listVenuesOnMap } from "@/lib/venues/reads";
 import type { VenueSummary } from "@/lib/venues/types";
 import VenuesPage from "./page";
 
 vi.mock("@/lib/auth/guards", () => ({ requirePlayer: vi.fn(async () => ({ id: "viewer" })) }));
 vi.mock("@/lib/venues/reads", () => ({
   listVenues: vi.fn(),
+  listVenuesOnMap: vi.fn(),
   countVenues: vi.fn(),
-  listCities: vi.fn(async () => [{ key: "baku", name: "Baku" }]),
+  listCities: vi.fn(async () => [
+    { key: "baku", name: "Baku", center: { lat: 40.4093, lng: 49.8671 } },
+  ]),
 }));
+vi.mock("@/lib/booking/reads", () => ({
+  getStartingCity: vi.fn(async () => ({ key: "baku", name: "Baku" })),
+}));
+const { VenuesMap } = vi.hoisted(() => ({ VenuesMap: vi.fn(() => "the map") })); // has its own tests
+vi.mock("@/components/map/venues-map", () => ({ VenuesMap }));
 
 const list = vi.mocked(listVenues);
 const total = vi.mocked(countVenues);
@@ -109,6 +117,44 @@ it("remembers the list for the venue that is opened from it", async () => {
   link.addEventListener("click", (e) => e.preventDefault());
   fireEvent.click(link);
   expect(pageBehind("/app/venues/v3")).toBe("/app/venues?unit=hour&sort=price");
+});
+
+describe("VenuesPage on the map", () => {
+  const onMap = vi.mocked(listVenuesOnMap);
+  const hrefOf = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+  beforeEach(() => {
+    onMap.mockReset();
+    onMap.mockResolvedValue(venues(3));
+    VenuesMap.mockClear();
+  });
+
+  it("is one tap from the list, with the same filters", async () => {
+    await show({ sport: "padel", sort: "price", cursor: "abc" });
+    expect(hrefOf("Show map")).toBe("/app/venues?sport=padel&sort=price&view=map");
+  });
+  it("shows what the filters leave, from the player's city", async () => {
+    await show({ view: "map", sport: "padel", q: "sah" });
+    expect(list).not.toHaveBeenCalled();
+    expect(onMap).toHaveBeenCalledExactlyOnceWith({ sport: "padel", q: "sah" });
+    expect(VenuesMap).toHaveBeenCalledWith(
+      {
+        venues: venues(3),
+        href: "/app/venues?sport=padel&q=sah&view=map",
+        listHref: "/app/venues?sport=padel&q=sah",
+        home: { lat: 40.4093, lng: 49.8671 },
+      },
+      undefined,
+    );
+    expect(heading()).toBe("10 venues");
+    expect(screen.getByText("3 of 10 on the map")).toBeInTheDocument();
+    expect(hrefOf("Show list")).toBe("/app/venues?sport=padel&q=sah");
+  });
+  it("says so when none of them has a spot", async () => {
+    onMap.mockResolvedValue([]);
+    await show({ view: "map" });
+    expect(screen.getByRole("heading", { name: "Not on the map yet" })).toBeInTheDocument();
+    expect(VenuesMap).not.toHaveBeenCalled();
+  });
 });
 
 describe("VenuesPage without a venue to show", () => {

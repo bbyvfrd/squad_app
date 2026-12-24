@@ -25,11 +25,30 @@ vi.mock("@/lib/venues/client", () => ({
   },
 }));
 vi.mock("@/lib/ui/shrink-photo", () => ({ shrinkPhoto: vi.fn() }));
+const { SPOT } = vi.hoisted(() => ({ SPOT: { lat: 40.4, lng: 49.85 } }));
+vi.mock("@/components/map/spot-picker", () => ({
+  // the map itself has its own tests
+  SpotPicker: ({
+    open,
+    near,
+    onPick,
+  }: {
+    open: boolean;
+    near: unknown;
+    onPick: (spot: typeof SPOT) => void;
+  }) =>
+    open && (
+      <button data-near={JSON.stringify(near)} onClick={() => onPick(SPOT)}>
+        Pick
+      </button>
+    ),
+}));
+vi.mock("@/components/map/place-map", () => ({ StillMap: () => "a map", PlaceMap: () => null }));
 const { create, update, remove, setPhoto, removePhoto } = vi.mocked(venuesClient);
 
 const CITIES = [
-  { key: "baku", name: "Baku" },
-  { key: "ganja", name: "Ganja" },
+  { key: "baku", name: "Baku", center: { lat: 40.4093, lng: 49.8671 } },
+  { key: "ganja", name: "Ganja", center: null },
 ];
 const VENUE: VenueDetail = {
   id: "v1",
@@ -94,6 +113,34 @@ beforeEach(() => {
   create.mockResolvedValue({ id: "v1", replayed: false });
   update.mockResolvedValue(undefined);
   remove.mockResolvedValue(undefined);
+});
+
+describe("the exact spot", () => {
+  it("is chosen near the city, and saved", async () => {
+    showNew();
+    fillValid();
+    click("Set on the map");
+    expect(button("Pick").dataset.near).toBe(JSON.stringify(CITIES[0].center));
+    click("Pick");
+    click("Publish venue");
+    await waitFor(() => expect(create).toHaveBeenCalled());
+    expect(create.mock.calls[0]![0]).toEqual({ ...BODY, point: SPOT });
+  });
+  it("shows in the preview, as an unsaved change", () => {
+    showEdit();
+    click("Set on the map");
+    click("Pick");
+    click("Preview");
+    expect(screen.getByText("a map")).toBeInTheDocument();
+    expect(button("Save changes")).toBeInTheDocument();
+  });
+  it("can be taken away again", async () => {
+    render(<ListingForm cities={CITIES} phone="+994005550101" venue={{ ...VENUE, point: SPOT }} />);
+    click("Remove the spot");
+    click("Save changes");
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    expect(update.mock.calls[0]![1]).toMatchObject({ point: null });
+  });
 });
 
 describe("a new listing", () => {

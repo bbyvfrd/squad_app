@@ -267,6 +267,39 @@ describe("DetailView content", () => {
   });
 });
 
+describe("the way there", () => {
+  const SPOT = { lat: 40.4, lng: 49.85 };
+  const way = () => screen.queryByRole("button", { name: /^(Directions|Find on a map)$/ });
+  beforeEach(() => {
+    // jsdom has none, so the small map never loads here
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+  });
+
+  it("is a map and directions for an exact spot", () => {
+    render(<DetailView now={NOW} game={game({ locationText: "School yard", point: SPOT })} />);
+    expect(screen.getByRole("button", { name: "Open the map of School yard" })).toBeInTheDocument();
+    expect(way()).toHaveTextContent("Directions");
+  });
+  it("is a search for the words without one, and nothing without a place", () => {
+    const { rerender } = render(<DetailView now={NOW} game={game({ locationText: "Yard" })} />);
+    expect(way()).toHaveTextContent("Find on a map");
+    rerender(<DetailView now={NOW} game={game({ locationText: null })} />);
+    expect(way()).toBeNull();
+  });
+  it("is gone when the game is cancelled", () => {
+    const off = game({ locationText: "School yard", point: SPOT, status: "cancelled" });
+    render(<DetailView now={NOW} game={off} />);
+    expect(way()).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Open the map/ })).toBeNull();
+  });
+});
+
 describe("request flow", () => {
   it("asks for a level first, saves it, then sends the request", async () => {
     render(<DetailView now={NOW} game={game()} />);

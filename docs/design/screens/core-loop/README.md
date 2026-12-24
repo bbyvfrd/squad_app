@@ -67,6 +67,7 @@ Out of scope here: `screens-venues.jsx` / `venues.css` (a later plan), and the a
 - Long links and words wrap anywhere on every screen and sheet, so a pasted map link never widens the phone.
 - Dates show the year when it is not the current year in Baku ("Wed 2 Jun 2027"), so a mistyped year is visible.
 - With players confirmed and nothing pending, a host reads "No pending requests." on game detail, Home rows, My games cards and Manage requests; "No requests yet" means only the organizer is in.
+- Not drawn: the bell on Home and the Notifications screen. The bell is a round 44px icon button beside the avatar, and its count is in ink, because terracotta is Create game's. The list uses the My games rows. A line's icon takes a status color only where it is that status: green for a confirmed spot, ochre for a request that waits, red for a cancelled game. A seen line loses its card fill, like a past game.
 - Not drawn: the error screen for the other app pages ("This screen didn't load"), and the error alert inside the account sheet when sign out fails ("You're still signed in").
 - Pushed screens: the back button starts at the same 22px gutter as the content (drawn at 14px, and 16px on the hero band).
 - A game card's title takes up to two lines before it is cut (drawn as one), and stacked avatars overlap by 3px, not 10px, so the initials stay readable.
@@ -79,7 +80,7 @@ These parts are drawn on the older Home and game detail boards of the live proje
 - Home, venues (`VenuesNear`): a sideways row of up to six, in the player's city, or in every city when theirs is unknown or has none. "Near you" is dropped, because location is by city.
 - Home, entrance (`hm-reveal`): the parts under the sport row fade in and rise 10px, 60ms apart. It is CSS only, so nothing can stay hidden, and it is off for reduced motion. The parts above it stay still, because the placeholder already shows them.
 - Request a spot, note (`JoinSheet`): an optional note of up to 200 characters, on the confirm step instead of a step of its own. The organizer reads it in Manage requests, before and after approving. Nobody else sees it, and there is no reply.
-- Not taken: the city button, Explore tiles, trainers, distance, prices, ratings, messages and map. They are out of scope for v1.
+- Not taken: the city button, Explore tiles, trainers, distance, prices, ratings, messages and map. Maps were built later on 2026-12-24, see below.
 
 ## Not drawn: editing and the waitlist (2026-12-24)
 
@@ -90,3 +91,13 @@ Built from the parts above, for the [editing and waitlist spec](../../../enginee
 - Game detail, changed: an info banner says what the time or place was, with a "Got it" button. Until then the game's cards carry an info badge, "Changed".
 - Game detail, full: "Join waitlist" takes the place of the "This game is full" note, and opens the request sheet. Someone waiting has the `is-waiting` badge labelled Waitlist, and their number.
 - Manage requests, full: the heading is "Waitlist", each row has its number, and "Add spots" opens Edit game.
+
+## Maps (2026-12-24)
+
+Not drawn. The [maps spec](../../../engineering/specs/2026-12-24-maps-design.md) has what they do.
+
+- Games: the line above the list has the order under the count, and a 44px Map or List button at its end. The map takes the rest of the screen, without the Create game button. A pin is the sport's tile with a tip, and a tap opens the same game cards in a panel over the map.
+- Game detail: under the place, a small map and a Directions button. Without an exact spot the button says "Find on a map".
+- Create game and Edit game: "Exact spot" under a typed place, optional.
+- The one terracotta element of a map view is the dot that says where you are.
+- Pins in dark have a grey edge (`--fg-caption`), because the land has the colour of a surface.

@@ -116,16 +116,20 @@ export function formatWhen(startsAt: string, endsAt: string | null, now: string)
   return `${formatDayShort(startsAt, now)} · ${formatTimeRange(startsAt, endsAt)}`;
 }
 
-// How long ago a request was made (Manage requests). `now` is the server's render time,
-// so the server and the browser print the same words. Under a day it counts the time
-// passed; after that it goes by the Baku calendar.
-export function formatAsked(requestedAt: string, now: string): string {
+// How long ago something happened. `now` is the server's render time, so the server and the
+// browser print the same words. Under a day it counts the time passed; after that it goes by
+// the Baku calendar.
+export function formatAgo(at: string, now: string): string {
   const nowMs = Date.parse(now);
-  const minutes = Math.floor((nowMs - Date.parse(requestedAt)) / 60_000);
-  if (minutes < 1) return "Asked just now";
-  if (minutes < 60) return `Asked ${minutes} min ago`;
-  if (minutes < 24 * 60) return `Asked ${Math.floor(minutes / 60)} h ago`;
+  const minutes = Math.floor((nowMs - Date.parse(at)) / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} h ago`;
   const yesterday = bakuToday(new Date(nowMs - 24 * 3_600_000));
-  if (bakuToday(new Date(requestedAt)) === yesterday) return "Asked yesterday";
-  return `Asked ${formatDayShort(requestedAt, now)}`;
+  if (bakuToday(new Date(at)) === yesterday) return "yesterday";
+  return formatDayShort(at, now);
 }
+
+// When a request was made (Manage requests).
+export const formatAsked = (requestedAt: string, now: string): string =>
+  `Asked ${formatAgo(requestedAt, now)}`;

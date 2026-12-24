@@ -5,6 +5,7 @@ import { ChatRow } from "@/components/chat/chat-row";
 import { Link } from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { InviteRow, ShareButton } from "@/components/invite/share-game";
+import { PlaceMap } from "@/components/map/place-map";
 import { PersonSheet } from "@/components/safety/person-sheet";
 import { Avatar } from "@/components/ui/avatar";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -19,7 +20,7 @@ import { DELETED_NAME } from "@/lib/account/types";
 import { attemptWrite, bookingClient } from "@/lib/booking/client";
 import { formatDayLong, formatTimeRange } from "@/lib/booking/time";
 import type { GameDetail, Person } from "@/lib/booking/types";
-import { detailState, type DetailState, nothingPending } from "@/lib/booking/view";
+import { detailState, type DetailState, nothingPending, placeLine } from "@/lib/booking/view";
 import { cn } from "@/lib/ui/cn";
 import { venuePlace } from "@/lib/venues/format";
 import { sportLabel } from "@/lib/ui/mappings";
@@ -333,6 +334,7 @@ export function DetailView({
         </div>
         <Place game={game} />
       </ReturnHere>
+      <GameMap game={game} />
 
       {organizing && <PendingRow game={game} names={pendingNames} />}
       {organizing && inviting && <InviteRow game={game} now={now} />}
@@ -455,6 +457,21 @@ function Place({ game: { venue, locationText, city } }: { game: GameDetail }) {
         {locationText && city && <div className="v1-info-sub">{city.name}</div>}
       </div>
     </div>
+  );
+}
+
+// Where the place is, while there is a game to go to.
+function GameMap({ game }: { game: GameDetail }) {
+  const { venue, locationText, point, sport, status } = game;
+  if (!locationText || status === "cancelled") return null;
+  return (
+    <PlaceMap
+      className="is-page"
+      name={venue?.name ?? locationText}
+      address={venue ? `${venue.name}, ${venuePlace(venue)}` : (placeLine(game) ?? locationText)}
+      point={point}
+      sport={sport}
+    />
   );
 }
 

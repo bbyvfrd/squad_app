@@ -40,7 +40,7 @@ Decided by the founder on 2026-12-23. Built the same day, not released yet. The 
 
 Decided by the founder on 2026-12-23. Built by 2026-12-24, not released yet. The details are in the [spec](../engineering/specs/2026-12-23-discovery-and-profile-design.md).
 
-- Location is by city. There is no distance and no "near you".
+- Filters are by city. There is no filter or order by distance. Maps came later, see below.
 - Games opens on all upcoming games, soonest first, with a slider for the next 14 days. Its filters are sport, city, time of day, skill level and spots left. A chosen level also shows games for all levels.
 - Venues adds filters for price and upcoming games, and can be sorted A to Z or by lowest price.
 - Filters stay while someone opens a game or venue and goes back. Tapping the tab clears them.
@@ -83,6 +83,17 @@ On 2026-12-24 the founder asked for profile photos, and for our own avatars in t
 - Everyone signed in sees a player's picture next to their name. The public invite page shows none.
 - Nobody checks a photo before others see it. It can be reported like a player.
 
+## Maps
+
+The founder asked for maps "where it is needed" on 2026-12-24, which reverses the earlier "no maps or distance in v1". Built the same day, not released yet. The founder decided on having maps; the choices below were made while building, and are not locked. The details are in the [spec](../engineering/specs/2026-12-24-maps-design.md).
+
+- Games and Venues each have a map view beside the list, with the same filters.
+- A game's page and a venue's page show the place on a map, with directions in Google Maps, Waze or Apple Maps.
+- An exact spot is optional. A venue's owner sets it for the venue, and an organizer for a place they typed.
+- The app asks for a player's location only when they tap "My location". It stays in their browser.
+- The map is free and needs no account: MapLibre with OpenFreeMap.
+- The public invite page has no map and no coordinates.
+
 ## Locked: implementation
 
 - One Next.js app with two route groups and one backend. The web app is responsive.
@@ -120,7 +131,7 @@ Older notes disagreed on these points. The founder's rule was that the built app
 | --- | --- | --- |
 | Payments | The need is unproven | Evidence that deposits or payments matter at launch |
 | How SQUAD makes money | No local evidence on who would pay | Evidence of willingness to pay. See [revenue](../growth/revenue.md) |
-| Maps and distance | v1 uses a text location and a city | A feature that needs real distance |
+| Address search on the map, and order by distance | The free address services limit use and know few places here | Many venues close together, or a paid service |
 | Real venues added by SQUAD | A demo doesn't need them | Before public launch: 20 to 30 checked venues marked "Added by SQUAD", an "Is this your venue?" line, a handover script and a public contact address |
 
 ## Open questions

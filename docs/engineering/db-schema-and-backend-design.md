@@ -39,6 +39,8 @@ These were settled before this design and are cited, not re-decided:
 
 Fourteen tables carry the core of the app, and three more hold the chat of each game (see "Game chat" in §3). Identity uses the shared-account + split-profile model; `sports` and `cities` are lookup tables (not enums) so their sets can grow without a migration; spots-remaining is **derived** (count of `approved` participations), never stored. A person's phone lives in `auth.users` only — it is never mirrored onto `profiles` (privacy; see §3). A venue's phone is in `venues`: the owner publishes it for players to call.
 
+Migration 0015 adds three more for [notifications](specs/2026-12-24-notifications-design.md): `notifications`, `push_subscriptions` and `push_keys`. They are at the end of §3.
+
 **Live diagram (Miro):** https://miro.com/app/board/uXjVHMLmYbQ=/ — the interactive ERD/board version of this schema.
 
 ```mermaid
@@ -65,6 +67,9 @@ erDiagram
   CITIES     ||--o{ PROFILES : "home city"
   CITIES     ||--o{ GAMES : ""
   CITIES     ||--o{ VENUES : ""
+  PROFILES   ||--o{ NOTIFICATIONS : "is told"
+  GAMES      ||--o{ NOTIFICATIONS : about
+  PROFILES   ||--o{ PUSH_SUBSCRIPTIONS : "gets them on"
 ```
 
 **Deferred-with-seams (intentionally absent in v1):** teams/groups, a real `bookings`/slots table, ratings/reviews, recurring-game model. Each has a documented seam in the foundation plan; none is modeled now.
@@ -85,7 +90,9 @@ CREATE TABLE cities (
   key            text NOT NULL UNIQUE,        -- 'baku', 'ganja', ...
   name           text NOT NULL,
   display_order  smallint NOT NULL DEFAULT 0,
-  is_active      boolean NOT NULL DEFAULT true
+  is_active      boolean NOT NULL DEFAULT true,
+  lat            double precision,            -- the centre, where a map starts
+  lng            double precision             -- CONSTRAINT cities_point_check: both or neither
 );   -- seeded with major Azerbaijani cities via migration
 
 -- Identity (Option B: shared account + split surface profiles)
@@ -163,6 +170,8 @@ CREATE TABLE venues (
   description   text,
   price_amount  integer,            -- whole manat, 1 to 10000
   price_unit    price_unit,         -- 'hour' | 'visit'; set only together with the amount
+  lat           double precision,   -- the exact spot, for the map; null = not set
+  lng           double precision,   -- CONSTRAINT venues_point_check: both or neither
   photo_id      uuid,               -- names the cover photo's files in storage; null = none
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now(),
@@ -184,6 +193,8 @@ CREATE TABLE games (
   city_id       smallint REFERENCES cities(id) ON DELETE SET NULL,
   capacity      smallint NOT NULL CHECK (capacity > 0),
   location_text text,                          -- nullable in v1 (validation later)
+  lat           double precision,              -- the spot of location_text; CONSTRAINT games_point_check
+  lng           double precision,
   notes         text,
   status        game_status NOT NULL DEFAULT 'open',
   share_token   text,                          -- ★ invite/share seam
@@ -249,6 +260,40 @@ CREATE TABLE attempt_limits (    -- how often something was tried, see lib/auth/
 );
 ```
 
+```sql
+-- Notifications (migration 0015). One row for each thing a person was told.
+CREATE TABLE notifications (
+  id            uuid PRIMARY KEY,
+  profile_id    uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,  -- who is told
+  kind          text NOT NULL,                -- no enum: a new kind needs no migration
+  game_id       uuid NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+  actor_id      uuid REFERENCES profiles(id) ON DELETE SET NULL,          -- who did it
+  key           text NOT NULL,                -- the same thing again updates the same row
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  read_at       timestamptz,
+  pushed_at     timestamptz,                  -- empty = still to be sent to the phone
+  CONSTRAINT uq_notification UNIQUE (profile_id, key)
+);
+
+-- The browsers that get them on the phone.
+CREATE TABLE push_subscriptions (
+  endpoint      text PRIMARY KEY,
+  profile_id    uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  p256dh        text NOT NULL,
+  auth          text NOT NULL,
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+
+-- The server's own key pair for signing them. One row, made on first use.
+CREATE TABLE push_keys (
+  id            smallint PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  public_key    text NOT NULL,
+  private_key   text NOT NULL,
+  subject       text NOT NULL,
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+```
+
 **Confirmed decisions:** `games.organizer_id` is `ON DELETE CASCADE`, but nothing in the app deletes a profile row, see "Deleting an account" below; `location_text` is nullable for v1. **UUID PKs are UUIDv7 generated in `lib/booking`** (time-ordered — avoids the random-v4 B-tree index fragmentation flagged in Database Schema Design), so PK columns carry **no** `gen_random_uuid()` default and the app always supplies the id. One exception: a game or venue created with an `Idempotency-Key` header takes that UUID as its id (§6).
 
 **Account type.** An account is a player or a venue, never both, and `profiles.account_type` is the one source of truth. `claimAccountType` in `src/lib/auth/account.ts` is the only app code that sets it, with an update that applies only while it is null. The first `/app` visit or core-loop write makes a player; saving venue setup makes a venue. Only the founder can switch it, with `scripts/set-account-type.mjs`. Details: [venues spec](specs/2026-12-23-venues-design.md), section 3.
@@ -283,6 +328,16 @@ Driven by the real query patterns, not speculative:
 | `game_messages(author_id)` · `game_chat_reads(profile_id)`              | Deleting an account                                         |
 | `client_sport_skills(sport_id)`                                         | "All players with a level for sport X"                      |
 
+For notifications (migration 0015):
+
+| Index                                                               | Serves                                      |
+| ------------------------------------------------------------------- | ------------------------------------------- |
+| `notifications(profile_id, created_at)`                             | A person's list, newest first               |
+| `notifications(profile_id) WHERE read_at IS NULL` (partial)         | The count on the bell                       |
+| `notifications(created_at) WHERE pushed_at IS NULL` (partial)       | What is still to be sent                    |
+| `notifications(game_id)` · `notifications(actor_id)` (partial)      | Deleting a game or an account               |
+| `push_subscriptions(profile_id, created_at)`                        | A person's devices, and dropping the oldest |
+
 The filters added in Plan 11 needed no new index. The numbers are in the [discovery spec](specs/2026-12-23-discovery-and-profile-design.md), under Schema.
 
 Primary keys are auto-indexed; FK columns that aren't already index-leading get their own index above.
@@ -294,6 +349,8 @@ Primary keys are auto-indexed; FK columns that aren't already index-leading get 
 **No direct writes (migration 0007).** `anon` and `authenticated` hold no INSERT, UPDATE, DELETE or TRUNCATE on any table in `public`, and later tables start without them (default privileges). Before this, a signed-in player could call the Data API and set their own request to `approved`, because `part_update` lets a player edit their own row and RLS cannot check which status change is allowed. All writes go through `/api/v1`. The write policies below stay as a second layer; never grant writes to these roles without first moving the transition rules into the database. Proof: `src/lib/db/rls.integration.test.ts`.
 
 **Who can read a profile (migration 0010).** Both roles keep SELECT on every table, narrowed by the policies below, except on `profiles`. There they may read every column but `city_id`: a player's home city is shown only to that player, and a policy hides rows, not columns. The table-wide SELECT had to go for this, because Postgres ignores a column REVOKE while it exists. The other columns are granted by name, so a column added later is hidden until its migration grants it. Never grant SELECT on all of `profiles`, or on all tables, to these roles again. The app reads as the owner and needs none of these grants.
+
+**Closed to both roles (migration 0015).** `notifications`, `push_subscriptions` and `push_keys` have RLS on, no policy, and no grant at all, SELECT included. `push_keys` holds a private key. Only the app reads them, and it shows a list to its owner alone.
 
 ### AuthZ matrix
 
@@ -437,6 +494,7 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `GET /sports`                                        | Reference list                                           | any                | not built                                     |
 | `GET /games`                                         | Browse, filter and search open upcoming games            | any auth           | shipped; filters below                        |
 | `GET /games/counts`                                  | How many games the same filters leave, in all and by day | any auth           | shipped                                       |
+| `GET /games/map`                                     | Every game the same filters leave that has a spot        | any auth           | shipped                                       |
 | `POST /games`                                        | Create game                                              | organizer          | shipped                                       |
 | `GET /games/:id`                                     | Detail + venue context + spots-remaining + viewer status | client             | shipped                                       |
 | `PATCH /games/:id`                                   | Edit / cancel                                            | owning organizer   | shipped: `{action: cancel}` or `{action: edit, ...}` |
@@ -456,6 +514,7 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `PUT /me/sport-skills/:sport`                        | Save own level for a sport                               | self               | shipped                                       |
 | `GET /venues`                                        | Browse, filter, search and sort live venues              | any auth           | shipped; filters below                        |
 | `GET /venues/count`                                  | How many venues the same filters leave                   | any auth           | shipped                                       |
+| `GET /venues/map`                                    | Every venue the same filters leave that has a spot       | any auth           | shipped                                       |
 | `GET /venues/:id`                                    | One live venue                                           | any auth           | shipped                                       |
 | `POST /venues`                                       | Publish a listing, at most 10 per owner                  | venue              | shipped                                       |
 | `PUT /venues/:id` · `DELETE /venues/:id`             | Replace or remove a listing                              | its owner          | shipped                                       |
@@ -469,8 +528,11 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `POST /reports`                                      | Report a player                                          | any client         | shipped                                       |
 | `GET /me/venues`                                     | Venue-owner dashboard                                    | venue              | shipped                                       |
 | `GET /invites/:id`                                   | What an invite link shows a stranger                     | public             | shipped                                       |
+| `GET /me/notifications`                              | Own latest 50, and how many are unread                   | self               | shipped                                       |
+| `PATCH /me/notifications`                            | Mark one as read, or all up to a time                    | self               | shipped                                       |
+| `PUT /me/push-key` · `PUT /me/push-subscription`     | Get notifications on this browser                        | self               | shipped                                       |
 
-The auth endpoints under `/api/v1/auth` are also live, the public `forgot` and `reset` for a forgotten password among them; this table does not list them.
+The auth endpoints under `/api/v1/auth` are also live, the public `forgot` and `reset` for a forgotten password among them; this table does not list them. `POST /api/jobs/reminders` is outside `/api/v1`: a scheduler calls it, see the [notifications spec](specs/2026-12-24-notifications-design.md).
 
 **Filters.** All are optional and combine with "and". A malformed value is `INVALID_INPUT`. The [discovery spec](specs/2026-12-23-discovery-and-profile-design.md) has the rules.
 
@@ -478,10 +540,13 @@ The auth endpoints under `/api/v1/auth` are also live, the public `forgot` and `
 - `GET /venues` and `GET /venues/count`: `sport`, `city`, `q`, `unit` (`hour` or `visit`), `maxPrice` (5 to 150 in steps of 5; below 150 it needs `unit`, and 150 means any price), `games=1` (has upcoming games).
 - The two lists also take `limit` (1 to 20, 20 by default) and `cursor`. `GET /venues` takes `sort` (`name` or `price`), and refuses a cursor from the other order.
 - `GET /games/counts` returns `{total, days}`, with `days` holding the next 14 Baku days. `total` follows `day`, and `days` doesn't. `GET /venues/count` returns `{total}`.
+- `GET /games/map` and `GET /venues/map` take the same filters and return `{items}`, at most 300, without a cursor.
 
 **`GET /me/starting-city`** returns `{city}`: the profile's city, or else the city of the organizer's last created game that had one, or null.
 
 **`city` on `POST /games`** is a city key, for a typed place (`locationText`) only. With a `venueId`, without a place, or unknown, it is `INVALID_INPUT`. A returned game has `city`: the listed venue's current one, or the one saved with the game.
+
+**`point`** is `{lat, lng}` or null: the exact spot of a venue or a game, and `center` that of a city. `POST /games` takes it for a typed place only. The [maps spec](specs/2026-12-24-maps-design.md) has the rules.
 
 **`GET /me/games`** takes `role=hosting|playing` and `when=upcoming|past`. It returns at most 50 games and has no cursor. `playing` leaves out the viewer's own games.
 

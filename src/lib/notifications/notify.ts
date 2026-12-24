@@ -12,14 +12,12 @@ import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { notifications } from "@/lib/db/schema";
 import { deliverPushes } from "./deliver";
-import type { NotificationKind } from "./types";
+import { QUIET_KINDS, QUIET_WAIT_MS, type NotificationKind } from "./types";
 
 type Queryable = Pick<typeof db, "insert" | "update">; // db, or a transaction
 
 // One row for each person who did it. Every other kind has one row for each game.
 const PER_ACTOR: readonly NotificationKind[] = ["spot_requested", "player_left"];
-// While the last one is unread, the next only refreshes the list and leaves the phone alone.
-const QUIET: readonly NotificationKind[] = ["chat_message"];
 
 const keyOf = (kind: NotificationKind, gameId: string, actorId?: string) =>
   [kind, gameId, ...(PER_ACTOR.includes(kind) && actorId ? [actorId] : [])].join(":");
@@ -39,7 +37,9 @@ export async function notify(
   // sorted, so that two at once lock the rows they share in the same order
   const to = [...new Set([n.to].flat())].filter((id) => id !== n.actorId).sort();
   if (to.length === 0) return;
-  await tx
+  const quiet = QUIET_KINDS.includes(n.kind);
+  const { createdAt, readAt, pushedAt } = notifications;
+  const saved = await tx
     .insert(notifications)
     .values(
       to.map((profileId) => ({
@@ -56,14 +56,16 @@ export async function notify(
       target: [notifications.profileId, notifications.key],
       set: {
         actorId: sql`excluded.actor_id`,
-        createdAt: sql`excluded.created_at`,
+        // the wait counts from the first unread one, or a lively chat would never get to the phone
+        createdAt: quiet
+          ? sql`case when ${readAt} is null and ${pushedAt} is null then ${createdAt} else excluded.created_at end`
+          : sql`excluded.created_at`,
         readAt: null,
-        pushedAt: QUIET.includes(n.kind)
-          ? sql`case when ${notifications.readAt} is null then ${notifications.pushedAt} end`
-          : null,
+        pushedAt: quiet ? sql`case when ${readAt} is null then ${pushedAt} end` : null,
       },
-    });
-  pushSoon();
+    })
+    .returning({ pushedAt });
+  if (saved.some((row) => row.pushedAt === null)) pushSoon(quiet ? QUIET_WAIT_MS : 0);
 }
 
 // For when someone deals with a thing without opening their list: an answered request, an
@@ -105,8 +107,11 @@ export async function markSeen(
 
 // After the response, when the transaction is over. Outside a request (a test, a script)
 // there is no after: the next request or the reminder job sends what is left.
-export function pushSoon(): void {
+export function pushSoon(waitMs = 0): void {
   try {
-    after(() => deliverPushes());
+    after(async () => {
+      if (waitMs > 0) await new Promise((done) => setTimeout(done, waitMs));
+      await deliverPushes();
+    });
   } catch {}
 }

@@ -2,6 +2,7 @@ import { Toaster } from "@/components/ui/toast";
 import "../(client)/core-loop.css";
 import "../(client)/venues.css";
 import "../(client)/account.css";
+import "../(client)/map.css";
 
 // The venue surface: the same phone-width column as the client's, without tabs. Screens
 // own their padding and their top bar.

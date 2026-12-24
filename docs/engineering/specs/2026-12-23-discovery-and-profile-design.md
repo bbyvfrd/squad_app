@@ -4,6 +4,7 @@
 **Implements:** "Locked: finding games, search and profile" in [decisions.md](../../product/decisions.md)
 **Builds on:** the [core loop spec](2026-10-05-core-loop-design.md) and the [venues spec](2026-12-23-venues-design.md). It replaces D2 (sport is the only filter), D11 (tabs) and the sorting part of V8 (A to Z only).
 **Screens:** not drawn. There is no prototype, by the founder's choice.
+**Changed since:** maps and distance came on 2026-12-24, see the [maps spec](2026-12-24-maps-design.md).
 
 ## Problem Statement
 

@@ -19,6 +19,13 @@ export const NOTIFICATION_KINDS = [
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
+// Many of these are one piece of news. The phone hears of the first one only if it is still
+// unread after the wait, so not of what someone reads as it is written, on any device. Then it
+// hears of no other until that one is read. An open chat has to mark what it shows as read
+// well within the wait.
+export const QUIET_KINDS: readonly NotificationKind[] = ["chat_message"];
+export const QUIET_WAIT_MS = 10_000;
+
 export type NotificationItem = {
   id: string;
   kind: NotificationKind;
