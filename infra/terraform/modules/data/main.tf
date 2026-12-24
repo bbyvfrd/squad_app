@@ -41,6 +41,8 @@ resource "supabase_settings" "this" {
     smtp_pass        = var.smtp.password
     smtp_admin_email = var.smtp.sender_email
     smtp_sender_name = "SQUAD"
+    # An hour, for everyone together. Set through the API, it would stay at Supabase's own 2.
+    rate_limit_email_sent = 30
 
     mailer_subjects_recovery              = "Your SQUAD password reset code"
     mailer_templates_recovery_content     = file("${local.templates}/recovery.html")

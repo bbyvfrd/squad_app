@@ -25,6 +25,10 @@ everything else still applies:
 export TF_VAR_smtp='{"host":"smtp.example.com","port":587,"user":"...","password":"...","sender_email":"no-reply@example.com"}'
 ```
 
+With Resend the host is `smtp.resend.com`, the user is `resend` and the password is an API key.
+Everyone together gets at most 30 emails an hour; raise `rate_limit_email_sent` in
+`modules/data` before a launch.
+
 It also sends the texts in `supabase/templates/`. Whether new accounts must confirm their
 email is a separate setting, which this does not touch.
 
