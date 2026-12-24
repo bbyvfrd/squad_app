@@ -373,6 +373,8 @@ describe("request flow", () => {
     fireEvent.click(inSheet(/send request/i));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(bookingClient.requestSpot).toHaveBeenLastCalledWith(game().id, "I play in goal");
+    // the action stays held until the refresh transition ends
+    await waitFor(() => expect(button(/request spot/i)).toBeEnabled());
     // sent, so the next request starts empty
     fireEvent.click(button(/request spot/i));
     expect(note()).toHaveValue("");
