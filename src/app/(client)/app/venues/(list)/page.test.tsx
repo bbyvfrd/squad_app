@@ -2,7 +2,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { requirePlayer } from "@/lib/auth/guards";
-import { listBehind } from "@/lib/ui/list-return";
+import { pageBehind } from "@/lib/ui/list-return";
 import { VenueError } from "@/lib/venues/errors";
 import { countVenues, listVenues } from "@/lib/venues/reads";
 import type { VenueSummary } from "@/lib/venues/types";
@@ -106,7 +106,7 @@ it("remembers the list for the venue that is opened from it", async () => {
   const link = screen.getByRole("link", { name: /Venue 3/ });
   link.addEventListener("click", (e) => e.preventDefault());
   fireEvent.click(link);
-  expect(listBehind("/app/venues/v3")).toBe("/app/venues?unit=hour&sort=price");
+  expect(pageBehind("/app/venues/v3")).toBe("/app/venues?unit=hour&sort=price");
 });
 
 describe("VenuesPage without a venue to show", () => {

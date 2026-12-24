@@ -110,6 +110,22 @@ test("an owner lists a venue, a player creates a game there, and it keeps its pl
   });
 });
 
+// Clears the filters of an empty list on a slow connection: the list shows that it is updating
+// until the plain one arrives.
+async function clearFilters(player: Page, plain: "/app/games" | "/app/venues") {
+  await player.route(`**${plain}?_rsc=*`, async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue().catch(() => {});
+  });
+  const list = player.locator("[aria-busy]");
+  await expect(list).toHaveAttribute("aria-busy", "false");
+  await link(player, "Clear filters").click();
+  await expect(list).toHaveAttribute("aria-busy", "true", { timeout: 1000 });
+  await expect(player).toHaveURL(plain);
+  await expect(list).toHaveAttribute("aria-busy", "false");
+  await player.unrouteAll({ behavior: "ignoreErrors" });
+}
+
 // Narrows this owner's venues in the sheet, sorts them, opens one and comes back.
 async function narrowVenues(owner: Page, player: Page, word: string) {
   const list = (name: string, amount: number, unit: "hour" | "visit") =>
@@ -117,7 +133,7 @@ async function narrowVenues(owner: Page, player: Page, word: string) {
   await list("Arena", 90, "hour");
   const court = await list("Court", 40, "hour");
   await list("Pool", 12, "visit");
-  await createGame(player, { venueId: court.id });
+  const game = await createGame(player, { venueId: court.id });
 
   const box = player.getByLabel("Search venues");
   const found = player.locator('a[href^="/app/venues/"]');
@@ -193,8 +209,31 @@ async function narrowVenues(owner: Page, player: Page, word: string) {
   await link(player, "Back").click();
   await expect(player).toHaveURL(filtered);
   await names("Court");
+
+  // Also from a game there, and after going round: the venue again, then the list.
+  await found.click();
+  await link(player, game.title).click();
+  await expect(heading(player, game.title)).toBeVisible();
+  await link(player, court.name).click();
+  await expect(heading(player, court.name)).toBeVisible();
+  await link(player, game.title).click();
+  await expect(heading(player, game.title)).toBeVisible();
+  await player.reload();
+  await expect(link(player, "Back")).toHaveAttribute("href", court.url);
+  await link(player, "Back").click();
+  await expect(heading(player, court.name)).toBeVisible();
+  await expect(link(player, "Back")).toHaveAttribute("href", filtered);
+  await link(player, "Back").click();
+  await expect(player).toHaveURL(filtered);
+  await names("Court");
+
   await player.getByRole("navigation", { name: "Primary" }).getByText("Venues").click();
   await expect(player).toHaveURL("/app/venues");
+  await expect(box).toHaveValue("");
+
+  await player.goto(`${searched}+nothing`);
+  await expect(heading(player, "No venues match")).toBeVisible();
+  await clearFilters(player, "/app/venues");
   await expect(box).toHaveValue("");
 }
 
@@ -271,9 +310,25 @@ async function findByFilters(player: Page, venueId: string) {
   await expect(player).toHaveURL(filtered);
   await expect(link(player, game.title)).toBeVisible();
 
+  // Also from the game's venue, by way of the game.
+  await link(player, game.title).click();
+  await player.locator(`a[href="/app/venues/${venueId}"]`).click();
+  await expect(player).toHaveURL(`/app/venues/${venueId}`);
+  await expect(link(player, "Back")).toHaveAttribute("href", game.url);
+  await link(player, "Back").click();
+  await expect(heading(player, game.title)).toBeVisible();
+  await expect(link(player, "Back")).toHaveAttribute("href", filtered);
+  await link(player, "Back").click();
+  await expect(player).toHaveURL(filtered);
+  await expect(link(player, game.title)).toBeVisible();
+
   await button(player, "City: Baku").click();
   await dialog(player).getByRole("link", { name: "Ganja" }).click();
   await expect(link(player, game.title)).toHaveCount(0);
+  await expect(heading(player, "No games match")).toBeVisible();
+  await clearFilters(player, "/app/games");
+  await player.goBack();
+  await expect(button(player, "City: Ganja")).toBeVisible();
 
   // The chosen day again shows all days, and the tab clears the rest.
   await chosenDay.click();

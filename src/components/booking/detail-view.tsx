@@ -20,7 +20,7 @@ import { initials } from "@/lib/ui/initials";
 import { sportLabel } from "@/lib/ui/mappings";
 import { Banner } from "./banner";
 import { ConfirmSheet, type ConfirmKind } from "./confirm-sheet";
-import { BackToList } from "./list-return";
+import { BackToList, ReturnHere } from "./list-return";
 import { RequestFlow } from "./request-flow";
 import { useFocusAfterWrite } from "./use-focus-after-write";
 
@@ -257,7 +257,7 @@ export function DetailView({
         </div>
       )}
 
-      <div className="v1-info">
+      <ReturnHere inItem className="v1-info">
         <div className="v1-infocard">
           <span className="v1-info-ic">
             <Icon name="event" size={24} />
@@ -271,7 +271,7 @@ export function DetailView({
           </div>
         </div>
         <Place game={game} />
-      </div>
+      </ReturnHere>
 
       {organizing && <PendingRow game={game} names={pendingNames} />}
 

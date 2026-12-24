@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { GameCard } from "@/components/booking/game-card";
+import { ReturnHere } from "@/components/booking/list-return";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { VenueView } from "@/components/venues/venue-view";
@@ -44,11 +45,11 @@ function OpenGames({ items, nextCursor }: Page<GameSummary>) {
   const now = new Date().toISOString();
   return (
     <>
-      <div className="vv-games">
+      <ReturnHere inItem className="vv-games">
         {items.map((g) => (
           <GameCard key={g.id} game={g} now={now} />
         ))}
-      </div>
+      </ReturnHere>
       {nextCursor && <p className="v1-more">Showing the first {PAGE_SIZE} games.</p>}
     </>
   );
