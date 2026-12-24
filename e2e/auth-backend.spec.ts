@@ -106,7 +106,8 @@ test("looking at venue setup changes nothing, and a player stays on the player s
   await expect(page).toHaveURL(/\/intent$/);
   await page.getByRole("button", { name: /continue/i }).click();
   await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // Home's own content, not its placeholder: only then is the account saved as a player's
+  await expect(page.getByRole("heading", { name: "No games yet" })).toBeVisible();
   await page.goto("/venue/setup");
   await expect(page).toHaveURL(/\/app$/);
 });
