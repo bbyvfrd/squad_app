@@ -330,3 +330,29 @@ describe("client_sports RLS: private to its owner", () => {
     expect(seen.map((r) => r.profile_id)).toEqual([b]);
   });
 });
+
+describe("participations RLS: a note is between two people", () => {
+  it("shows it to the player and the organizer, and to nobody else", async () => {
+    const [organizer, player, other] = await Promise.all(
+      ["Org", "Player", "Other"].map(createUser),
+    );
+    const gameId = newId();
+    await db.insert(games).values({
+      id: gameId,
+      organizerId: organizer,
+      sportId: await footballId(),
+      title: "Private note",
+      startsAt: new Date(Date.now() + 86_400_000),
+      capacity: 10,
+    });
+    await db.insert(clientProfiles).values({ profileId: player });
+    await db
+      .insert(participations)
+      .values({ id: newId(), gameId, playerId: player, note: "I play in goal" });
+    const read = (as: string) =>
+      asUser(as, (tx) => tx`select note from participations where game_id = ${gameId}`);
+    expect(await read(player)).toHaveLength(1);
+    expect(await read(organizer)).toHaveLength(1);
+    expect(await read(other)).toHaveLength(0);
+  });
+});

@@ -10,7 +10,15 @@ import { encodeCursor } from "./cursor";
 import { createUser, gameInput } from "./booking.fixtures";
 import { BookingError } from "./errors";
 import { cancelGame, createGame } from "./games";
-import { getDisplayName, getGameDetail, getGameInvite, listMyGames, listOpenGames } from "./reads";
+import { actOnParticipation, requestSpot } from "./participations";
+import {
+  getDisplayName,
+  getGameDetail,
+  getGameInvite,
+  getNextGame,
+  listMyGames,
+  listOpenGames,
+} from "./reads";
 
 afterAll(async () => {
   await client.end();
@@ -339,6 +347,28 @@ describe("listMyGames activeOnly", () => {
 
     expect(await read(true)).toEqual(ids.slice(2));
     expect(await read()).toEqual(ids.slice(0, 2));
+  });
+});
+
+describe("getNextGame", () => {
+  it("is the soonest game with a confirmed spot, hosting or playing", async () => {
+    const org = await createUser("Next Org");
+    const me = await createUser("Next Me");
+    expect(await getNextGame(me)).toBeNull();
+    const at = (hours: number) => gameInput({ startsAt: iso(Date.now() + hours * 3_600_000) });
+
+    const mine = await createGame(me, at(72));
+    const theirs = await createGame(org, at(48));
+    const cancelled = await createGame(me, at(12));
+    await cancelGame(me, cancelled.id);
+    const { id } = await requestSpot(me, theirs.id);
+    expect(await getNextGame(me)).toMatchObject({ id: mine.id, viewer: { role: "organizer" } });
+
+    await actOnParticipation(org, id, "approve");
+    expect(await getNextGame(me)).toMatchObject({ id: theirs.id, viewer: { status: "approved" } });
+    // once that one has started, the next in line
+    const later = new Date(Date.now() + 50 * 3_600_000);
+    expect((await getNextGame(me, later))?.id).toBe(mine.id);
   });
 });
 

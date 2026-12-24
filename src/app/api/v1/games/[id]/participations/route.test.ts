@@ -40,7 +40,24 @@ describe("/api/v1/games/:id/participations", () => {
     const res = await POST(new Request(url, { method: "POST", body: "{}" }), ctx(ID));
     expect(res.status).toBe(201);
     await expect(res.json()).resolves.toEqual({ participation: { id: "p1", status: "requested" } });
-    expect(requestSpot).toHaveBeenCalledWith("u1", ID);
+    expect(requestSpot).toHaveBeenCalledWith("u1", ID, undefined, null);
+  });
+  it("POST passes the note on trimmed, and refuses one that is too long", async () => {
+    vi.mocked(requestSpot).mockResolvedValue({ id: "p1", status: "requested" });
+    const post = (body: unknown) =>
+      POST(new Request(url, { method: "POST", body: JSON.stringify(body) }), ctx(ID));
+    expect((await post({ note: "  I play in goal " })).status).toBe(201);
+    expect(requestSpot).toHaveBeenLastCalledWith("u1", ID, undefined, "I play in goal");
+    expect((await post({ note: "   " })).status).toBe(201);
+    expect(requestSpot).toHaveBeenLastCalledWith("u1", ID, undefined, null);
+    vi.mocked(requestSpot).mockClear();
+    expect((await post({ note: "a".repeat(201) })).status).toBe(400);
+    expect((await post({ note: 5 })).status).toBe(400);
+    expect(requestSpot).not.toHaveBeenCalled();
+  });
+  it("POST needs no body", async () => {
+    vi.mocked(requestSpot).mockResolvedValue({ id: "p1", status: "requested" });
+    expect((await POST(new Request(url, { method: "POST" }), ctx(ID))).status).toBe(201);
   });
   it("POST runs the CSRF gate with the request context before writing", async () => {
     vi.mocked(requestSpot).mockResolvedValue({ id: "p1", status: "requested" });

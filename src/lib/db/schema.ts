@@ -343,6 +343,7 @@ export const participations = pgTable(
     requestedAt: timestamp("requested_at", { withTimezone: true }).defaultNow().notNull(),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     cancelledBy: participationActor("cancelled_by"),
+    note: text("note"), // the player to the organizer, sent with the request
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -352,6 +353,7 @@ export const participations = pgTable(
       "chk_participations_cancelled_by",
       sql`(status = 'cancelled') = (cancelled_by is not null)`,
     ),
+    check("chk_participations_note", sql`char_length(note) between 1 and 200`),
     index("participations_game_status_idx").on(t.gameId, t.status),
     index("participations_player_idx").on(t.playerId),
     pgPolicy("part_select", {

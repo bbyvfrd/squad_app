@@ -1,3 +1,4 @@
+import { SkeletonNextGame } from "@/components/booking/next-game-card";
 import { SkeletonCard, SkeletonRow } from "@/components/booking/skeleton-card";
 import { SportRail } from "@/components/booking/sport-rail";
 import { SearchLink } from "@/components/search/search-parts";
@@ -21,6 +22,8 @@ export default function Loading() {
       </div>
       <SearchLink />
       <SportRail />
+      <SectionHead />
+      <SkeletonNextGame />
       <Skeleton className="mt-s3 block" style={{ height: 52, borderRadius: 14 }} />
       <SectionHead />
       <div className="v1-rows">

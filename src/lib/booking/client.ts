@@ -39,9 +39,10 @@ export const bookingClient = {
   async cancelGame(gameId: string): Promise<void> {
     await send("PATCH", `/api/v1/games/${gameId}`, { action: "cancel" }, "game");
   },
-  async requestSpot(gameId: string): Promise<{ id: string; status: "requested" }> {
+  async requestSpot(gameId: string, note = ""): Promise<{ id: string; status: "requested" }> {
     const path = `/api/v1/games/${gameId}/participations`;
-    return (await send<{ id: string; status: "requested" }>("POST", path, {}, "participation"))
+    const body = note.trim() ? { note } : {};
+    return (await send<{ id: string; status: "requested" }>("POST", path, body, "participation"))
       .result;
   },
   async act(

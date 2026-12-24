@@ -168,6 +168,145 @@
   color: var(--fg-body);
 }
 
+/* ===== NEXT GAME (Home) ============================================
+   The day and the time lead, on the sport's tint; the rest is a game card. */
+.hm-next {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.hm-next-band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+}
+.hm-next-when {
+  flex: 1;
+  min-width: 0;
+}
+.hm-next-day {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.2;
+  color: var(--fg-primary);
+}
+.hm-next-time {
+  margin-top: 5px;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 28px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--fg-primary);
+  font-variant-numeric: tabular-nums;
+}
+.hm-next-glyph {
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+}
+.hm-next-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px;
+}
+.hm-next-title {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 19px;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--fg-primary);
+}
+.hm-next-place {
+  display: flex;
+  margin-top: 5px;
+}
+
+/* ===== VENUES ROW (Home) =========================================== */
+.hm-venues {
+  display: flex;
+  gap: 11px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  margin: 0 -22px;
+  padding: 2px 22px 6px;
+  scroll-padding-inline: 22px;
+  scrollbar-width: none;
+}
+.hm-venues::-webkit-scrollbar {
+  display: none;
+}
+/* two and a bit fit, so the row reads as one that goes on */
+.hm-vcard {
+  flex: 0 0 auto;
+  width: 156px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  overflow: hidden;
+  text-decoration: none;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+.hm-vcard:only-child {
+  width: 100%;
+}
+.hm-vcard:hover {
+  box-shadow: inset 0 0 0 1px var(--rule-hairline-strong);
+}
+.hm-vc-img {
+  height: 96px;
+  display: grid;
+  place-items: center;
+}
+.hm-vc-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 13px 13px;
+}
+.hm-vc-name {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--fg-primary);
+}
+/* one line each, so the tiles stay level however many sports a venue has */
+.hm-vc-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  color: var(--fg-body);
+}
+
+/* ===== ENTRANCE (Home) =============================================
+   The board's hm-reveal without the script: the resting state is plain, so nothing can stay
+   hidden. The fill is backwards only, which leaves no transform behind. */
+@media (prefers-reduced-motion: no-preference) {
+  .hm-rise {
+    animation: hm-rise 0.4s var(--ease-out) backwards;
+    animation-delay: calc(var(--hm-order, 0) * 60ms);
+  }
+}
+@keyframes hm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
 /* ===== CHIPS RAIL (Games) ========================================== */
 .v1-chips {
   display: flex;
@@ -1226,6 +1365,21 @@ button.v1-opt:disabled {
   height: 3px;
   border-radius: 99px;
   background: var(--fg-muted);
+}
+/* the player's own words: a quote, set apart from the facts above it */
+.v1-req-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-input);
+  white-space: pre-line;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--fg-primary);
+}
+.v1-req-body > .v1-req-note {
+  margin-top: 8px;
 }
 .v1-req-actions {
   display: flex;

@@ -92,6 +92,13 @@
       "when": 1798139265796,
       "tag": "0012_venue_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798139266796,
+      "tag": "0013_participation_note",
+      "breakpoints": true
     }
   ]
 }
