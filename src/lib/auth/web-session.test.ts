@@ -10,35 +10,53 @@ vi.mock("server-only", () => ({}));
 // controllable Next cookie store. These are wrapped in `vi.hoisted` so the spies
 // exist before the hoisted `vi.mock` factories below reference them (a bare
 // top-level const would be read "before initialization" by the hoisted mock).
-const { auth, createSupabaseServerClient, deleteCookie, cookieState } = vi.hoisted(() => {
-  const auth = {
-    signUp: vi.fn(),
-    signInWithPassword: vi.fn(),
-    signOut: vi.fn(),
-    verifyOtp: vi.fn(),
-    updateUser: vi.fn(),
-  };
-  const createSupabaseServerClient = vi.fn(async () => ({ auth }));
-  // getAll() returns whatever `cookieState.jar` holds; delete() records names.
-  const cookieState = { jar: [] as { name: string; value: string }[] };
-  const deleteCookie = vi.fn((name: string) => {
-    cookieState.jar = cookieState.jar.filter((c) => c.name !== name);
-  });
-  return { auth, createSupabaseServerClient, deleteCookie, cookieState };
-});
+const { auth, createSupabaseServerClient, setCookie, deleteCookie, cookieState } = vi.hoisted(
+  () => {
+    const auth = {
+      signUp: vi.fn(),
+      signInWithPassword: vi.fn(),
+      signOut: vi.fn(),
+      verifyOtp: vi.fn(),
+      updateUser: vi.fn(),
+      refreshSession: vi.fn(),
+      getClaims: vi.fn(),
+      setSession: vi.fn(),
+    };
+    const createSupabaseServerClient = vi.fn(async () => ({ auth }));
+    // getAll() returns whatever `cookieState.jar` holds; delete() records names.
+    const cookieState = { jar: [] as { name: string; value: string }[] };
+    const deleteCookie = vi.fn((name: string) => deleteFromJar(name));
+    const setCookie = vi.fn((name: string, value: string, options?: { maxAge?: number }) => {
+      deleteFromJar(name);
+      if (options?.maxAge !== 0) cookieState.jar.push({ name, value });
+    });
+    const deleteFromJar = (name: string) => {
+      cookieState.jar = cookieState.jar.filter((c) => c.name !== name);
+    };
+    return { auth, createSupabaseServerClient, setCookie, deleteCookie, cookieState };
+  },
+);
 
 vi.mock("./server-client", () => ({ createSupabaseServerClient }));
+vi.mock("./supabase", () => ({ createServerSideClient: () => ({ auth }) }));
 
 vi.mock("next/headers", () => ({
   cookies: vi.fn(async () => ({
+    get: (name: string) => cookieState.jar.find((c) => c.name === name),
     getAll: () => cookieState.jar,
     delete: deleteCookie,
-    set: vi.fn(),
+    set: setCookie,
   })),
 }));
 
-import { AuthApiError } from "@supabase/supabase-js";
-import { resetPasswordWeb, signUpWeb, signInWeb, signOutWeb } from "./web-session";
+import { AuthApiError, AuthWeakPasswordError } from "@supabase/supabase-js";
+import {
+  checkResetCodeWeb,
+  resetPasswordWeb,
+  signInWeb,
+  signOutWeb,
+  signUpWeb,
+} from "./web-session";
 import { AuthError } from "./errors";
 
 // A REAL supabase-js AuthApiError so mapSupabaseError's instanceof guard
@@ -98,37 +116,70 @@ describe("web-session", () => {
     });
   });
 
-  describe("resetPasswordWeb", () => {
-    const input = { email: "a@example.com", code: "123456", password: "new-password" };
-    beforeEach(() => {
-      auth.verifyOtp.mockResolvedValue({
-        data: { user: { id: "u1", email: "a@example.com" }, session: { access_token: "tok" } },
+  describe("a forgotten password", () => {
+    const session = {
+      access_token: "access",
+      refresh_token: "renewed",
+      user: { id: "u1", email: "a@example.com" },
+    };
+    const began = (method: string, secondsAgo: number) =>
+      auth.getClaims.mockResolvedValue({
+        data: { claims: { amr: [{ method, timestamp: Date.now() / 1000 - secondsAgo }] } },
         error: null,
       });
+    const resetCookie = () => cookieState.jar.find((c) => c.name === "squad-reset")?.value;
+    beforeEach(() => {
+      auth.verifyOtp.mockResolvedValue({
+        data: { user: session.user, session: { ...session, refresh_token: "first" } },
+        error: null,
+      });
+      auth.refreshSession.mockResolvedValue({ data: { session }, error: null });
       auth.updateUser.mockResolvedValue({ data: {}, error: null });
       auth.signOut.mockResolvedValue({ error: null });
+      auth.setSession.mockResolvedValue({ data: {}, error: null });
+      began("otp", 60);
+      cookieState.jar = [{ name: "squad-reset", value: "first" }];
     });
 
-    it("signs in with the code and saves the password, over any session there was", async () => {
-      cookieState.jar = [{ name: "sb-ref-auth-token", value: "someone" }];
-      await expect(resetPasswordWeb(input)).resolves.toEqual({ id: "u1", email: "a@example.com" });
-      expect(deleteCookie).toHaveBeenCalledWith("sb-ref-auth-token");
+    it("keeps the right code in a cookie that scripts can't read, and signs nobody in", async () => {
+      cookieState.jar = [];
+      await checkResetCodeWeb({ email: "a@example.com", code: "123456" });
       expect(auth.verifyOtp).toHaveBeenCalledWith({
         email: "a@example.com",
         token: "123456",
         type: "recovery",
       });
-      expect(auth.updateUser).toHaveBeenCalledWith({ password: "new-password" });
-      expect(auth.signOut).not.toHaveBeenCalled();
+      expect(setCookie).toHaveBeenCalledWith(
+        "squad-reset",
+        "first",
+        expect.objectContaining({ httpOnly: true, path: "/api/v1/auth/reset", maxAge: 900 }),
+      );
+      expect(createSupabaseServerClient).not.toHaveBeenCalled();
     });
 
-    it("changes nothing with a wrong code", async () => {
+    // A second tap sends a code that is used up. It must not end the session of the first.
+    it("changes nothing with a wrong code, not even who is signed in", async () => {
+      cookieState.jar = [{ name: "sb-ref-auth-token", value: "someone" }];
       auth.verifyOtp.mockResolvedValue({
         data: { user: null, session: null },
         error: authApiError({ status: 403, code: "otp_expired" }),
       });
-      await expect(resetPasswordWeb(input)).rejects.toMatchObject({ code: "INVALID_CODE" });
-      expect(auth.updateUser).not.toHaveBeenCalled();
+      await expect(
+        checkResetCodeWeb({ email: "a@example.com", code: "123456" }),
+      ).rejects.toMatchObject({ code: "INVALID_CODE" });
+      expect(cookieState.jar).toEqual([{ name: "sb-ref-auth-token", value: "someone" }]);
+    });
+
+    it("saves the password, signs in and drops the cookie", async () => {
+      await expect(resetPasswordWeb("new-password")).resolves.toEqual({
+        id: "u1",
+        email: "a@example.com",
+      });
+      expect(auth.refreshSession).toHaveBeenCalledWith({ refresh_token: "first" });
+      expect(auth.updateUser).toHaveBeenCalledWith({ password: "new-password" });
+      expect(auth.setSession).toHaveBeenCalledWith(session);
+      expect(auth.signOut).not.toHaveBeenCalled();
+      expect(resetCookie()).toBeUndefined();
     });
 
     it("takes the same password again, and still ends the other sessions", async () => {
@@ -136,17 +187,54 @@ describe("web-session", () => {
         data: {},
         error: authApiError({ status: 422, code: "same_password" }),
       });
-      await expect(resetPasswordWeb(input)).resolves.toMatchObject({ id: "u1" });
+      await expect(resetPasswordWeb("new-password")).resolves.toMatchObject({ id: "u1" });
       expect(auth.signOut).toHaveBeenCalledWith({ scope: "others" });
     });
 
-    it("doesn't leave someone signed in when the password was refused", async () => {
+    it("lets a refused password be tried again, and signs nobody in", async () => {
       auth.updateUser.mockResolvedValue({
         data: {},
-        error: authApiError({ status: 422, code: "weak_password" }),
+        error: new AuthWeakPasswordError("vendor boom", 422, ["length"]),
       });
-      await expect(resetPasswordWeb(input)).rejects.toMatchObject({ code: "WEAK_PASSWORD" });
-      expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+      await expect(resetPasswordWeb("password")).rejects.toMatchObject({ code: "WEAK_PASSWORD" });
+      expect(auth.setSession).not.toHaveBeenCalled();
+      expect(resetCookie()).toBe("renewed");
+    });
+
+    it("needs a code first", async () => {
+      cookieState.jar = [];
+      await expect(resetPasswordWeb("new-password")).rejects.toMatchObject({
+        code: "RESET_EXPIRED",
+        status: 400,
+      });
+      cookieState.jar = [{ name: "squad-reset", value: "made-up" }];
+      auth.refreshSession.mockResolvedValue({
+        data: { session: null },
+        error: authApiError({ status: 400, code: "refresh_token_not_found" }),
+      });
+      await expect(resetPasswordWeb("new-password")).rejects.toMatchObject({
+        code: "RESET_EXPIRED",
+      });
+      expect(auth.updateUser).not.toHaveBeenCalled();
+    });
+
+    it("refuses a code from too long ago, and a session that a password began", async () => {
+      for (const [method, secondsAgo] of [
+        ["otp", 901],
+        ["password", 1],
+      ] as const) {
+        began(method, secondsAgo);
+        await expect(resetPasswordWeb("new-password")).rejects.toMatchObject({
+          code: "RESET_EXPIRED",
+        });
+      }
+      expect(auth.updateUser).not.toHaveBeenCalled();
+    });
+
+    it("doesn't call it expired when Supabase is down", async () => {
+      auth.refreshSession.mockResolvedValue({ data: { session: null }, error: new Error("down") });
+      await expect(resetPasswordWeb("new-password")).rejects.toMatchObject({ status: 500 });
+      expect(resetCookie()).toBe("first");
     });
   });
 

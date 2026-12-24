@@ -7,6 +7,7 @@ import { AuthScreen } from "@/components/auth/auth-screen";
 import { BackButton } from "@/components/auth/back-button";
 import { AvatarChip, IntentChip, ChipGroup } from "@/components/auth/intent-chip";
 import { VendorLaunch } from "@/components/auth/vendor-launch";
+import { Alert } from "@/components/ui/alert";
 import { ApiClientError } from "@/lib/api/client";
 import { afterIntent } from "@/lib/auth/routing";
 import { readNext } from "@/lib/auth/use-next";
@@ -130,17 +131,9 @@ export default function IntentPage() {
       </div>
 
       {error && (
-        <p
-          role="alert"
-          style={{
-            margin: "0 0 12px",
-            fontFamily: "var(--font-body)",
-            fontSize: 13,
-            color: "var(--error-text)",
-          }}
-        >
+        <Alert variant="error" title="Not saved" className="au-alert">
           {error}
-        </p>
+        </Alert>
       )}
 
       <AuButton trailingArrow onClick={submit} disabled={saving}>

@@ -16,6 +16,7 @@ const AUTH_MESSAGES: Record<string, string> = {
   WRONG_PASSWORD: "That password is not right.",
   SAME_EMAIL: "That is your email already.",
   INVALID_CODE: "That code is wrong or has expired.",
+  RESET_EXPIRED: "That took too long. Ask for a new code.",
   NOT_CONFIGURED: "This is not available right now.",
   INVALID_INPUT: "Check your details and try again.",
   RATE_LIMITED: "Too many attempts. Try again later.",

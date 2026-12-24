@@ -6,7 +6,8 @@
 
 ## Forgotten password
 
-- "Forgot password?" on sign-in opens `/forgot`: the email, then a six-digit code and a new password. That also signs in and goes on to the page the person wanted.
+- "Forgot password?" on sign-in opens `/forgot`: the email, then a six-digit code, then a new password, each on its own screen. Saving the password also signs in and goes on to the page the person wanted.
+- The code is checked before the new password is asked for (the founder's change, 2026-12-25). The right one gives this browser 15 minutes, in a cookie that only `/api/v1/auth/reset` gets. Until the password is saved nobody is signed in and nothing has changed, and a password that is refused can be changed right there.
 - A code and not a link, because a link opens in the phone's default browser, which may not be the one they were using, and because mail scanners open links and use them up.
 - The screen never says whether an account has the address. The server answers before it sends.
 - The code works for one hour and five guesses. Another can be sent after a minute, five an hour.

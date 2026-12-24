@@ -1,9 +1,12 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { config } from "@/lib/config";
+import { RESET_COOKIE, RESET_COOKIE_OPTIONS, RESET_MAX_AGE } from "./cookie-options";
 import { createSupabaseServerClient } from "./server-client";
 import { AuthError, mapSupabaseError } from "./errors";
+import { createServerSideClient } from "./supabase";
 import type { AuthUser } from "./types";
-import type { ResetInput, SignupInput, SigninInput } from "./schemas";
+import type { ResetCodeInput, SignupInput, SigninInput } from "./schemas";
 
 /**
  * The web cookie-session adapter. Route handlers call these (never supabase-js) so
@@ -64,29 +67,65 @@ export async function signOutWeb(): Promise<void> {
   if (error) throw mapSupabaseError(error);
 }
 
-// A forgotten password: the emailed code signs in, the new password is saved, and every
-// other session ends. All or nothing: without the new password the person is not signed in.
-export async function resetPasswordWeb(input: ResetInput): Promise<AuthUser> {
-  await clearSessionCookies();
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.auth.verifyOtp({
-    email: input.email,
-    token: input.code,
+// A forgotten password, in two steps: the emailed code, then the new password. Supabase signs in
+// with the code, but this browser doesn't get that session yet, only a cookie to go on with. So
+// someone who stops here is not signed in, and whoever was signed in here still is.
+export async function checkResetCodeWeb({ email, code }: ResetCodeInput): Promise<void> {
+  const { data, error } = await resetClient().auth.verifyOtp({
+    email,
+    token: code,
     type: "recovery",
   });
   if (error) throw mapSupabaseError(error);
-  if (!data.user) throw new AuthError("UNEXPECTED", 500);
-  const saved = await supabase.auth.updateUser({ password: input.password });
+  if (!data.session) throw new AuthError("UNEXPECTED", 500);
+  await keepReset(data.session.refresh_token);
+}
+
+// Saves the new password, signs in and ends every other session. A password that Supabase
+// refuses can be tried again with the same cookie. So can the same one, on a second tap: Supabase
+// takes a renewed token once more for ten seconds.
+export async function resetPasswordWeb(password: string): Promise<AuthUser> {
+  const store = await cookies();
+  const token = store.get(RESET_COOKIE)?.value;
+  if (!token) throw new AuthError("RESET_EXPIRED", 400);
+  const supabase = resetClient();
+  const { data, error } = await supabase.auth.refreshSession({ refresh_token: token });
+  if (error) {
+    const refused = mapSupabaseError(error);
+    const down = refused.status >= 500 || refused.code === "RATE_LIMITED";
+    throw down ? refused : new AuthError("RESET_EXPIRED", 400);
+  }
+  const { session } = data;
+  if (!session) throw new AuthError("UNEXPECTED", 500);
+  await keepReset(session.refresh_token); // the one before it is used up
+  // The browser's word isn't enough for the time limit, nor for how the session began: with one
+  // that a password began, this would change the password without asking for it.
+  const { data: verified } = await supabase.auth.getClaims(session.access_token);
+  const oldest = Date.now() / 1000 - RESET_MAX_AGE;
+  const byCode = verified?.claims.amr?.some(
+    (how) => typeof how === "object" && how.method === "otp" && how.timestamp > oldest,
+  );
+  if (!byCode) throw new AuthError("RESET_EXPIRED", 400);
+
+  const saved = await supabase.auth.updateUser({ password });
   const refused = saved.error ? mapSupabaseError(saved.error) : null;
   // The same password again is fine here: now they know it.
-  if (refused && refused.code !== "SAME_PASSWORD") {
-    await supabase.auth.signOut({ scope: "local" });
-    throw refused;
-  }
+  if (refused && refused.code !== "SAME_PASSWORD") throw refused;
   // Supabase does this itself for a new password, but not when it was the same one.
   if (refused) await supabase.auth.signOut({ scope: "others" });
-  return { id: data.user.id, email: data.user.email ?? input.email };
+
+  // A session that was here is replaced: @supabase/ssr drops the old one's cookies.
+  const web = await createSupabaseServerClient();
+  const signedIn = await web.auth.setSession(session);
+  if (signedIn.error) throw mapSupabaseError(signedIn.error);
+  store.set(RESET_COOKIE, "", { ...RESET_COOKIE_OPTIONS, maxAge: 0 });
+  return { id: session.user.id, email: session.user.email ?? "" };
 }
+
+const resetClient = () => createServerSideClient(config.supabaseUrl, config.supabasePublishableKey);
+
+const keepReset = async (token: string) =>
+  void (await cookies()).set(RESET_COOKIE, token, RESET_COOKIE_OPTIONS);
 
 // Changes the password of the session in the cookies, which stays; every other one ends.
 export async function updatePasswordWeb(password: string): Promise<void> {

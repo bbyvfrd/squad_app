@@ -99,6 +99,23 @@
 .au-field-light .au-input-icon {
   color: var(--linen-500);
 }
+.au-field-light .au-input-row.is-error {
+  border-color: var(--error-500);
+}
+.au-field-light .au-input-row.is-error:focus-within {
+  box-shadow: 0 0 0 4px rgba(206, 37, 48, 0.14);
+}
+
+/* What went wrong, above the button that was tapped. These screens stay light when the app is
+   dark, so what the alert uses of the theme is set to its light values. */
+.auth-root {
+  --error-50: #fbeae9;
+  --error-700: #761016;
+  --fg-body: var(--steel-500);
+}
+.au-alert {
+  margin-bottom: 16px;
+}
 .au-placeholder {
   color: var(--linen-500) !important;
 }

@@ -32,7 +32,7 @@ async function signIn(page: Page, email: string, password: string) {
   await page.goto("/signin");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await button(page, /log in/i).click();
+  await page.keyboard.press("Enter");
 }
 
 test("a forgotten password is replaced with an emailed code", async ({ browser, baseURL }) => {
@@ -49,18 +49,41 @@ test("a forgotten password is replaced with an emailed code", async ({ browser, 
     await expect(page.getByRole("heading", { name: "Enter the code" })).toBeFocused();
 
     const code = await emailedCode(email, /reset/);
-    await page.getByLabel("New password", { exact: true }).fill(NEW_PASSWORD);
     // a wrong code says so, and the right one still works after it
     await page.getByLabel("Digit 1").fill(code === "000000" ? "111111" : "000000");
-    await button(page, "Save password").click();
+    await button(page, "Continue").click();
     await expect(page.getByRole("alert").filter({ hasText: "wrong or has expired" })).toBeVisible();
     await page.getByLabel("Digit 1").fill(code);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "Choose a new password" })).toBeFocused();
+    expect(await overflowing(page)).toEqual([]);
+    await expectAccessible(page, "a new password");
+
+    await page.getByLabel("New password", { exact: true }).fill(NEW_PASSWORD);
+    // Until the next page shows, the button says that it is busy, and a second tap does
+    // nothing.
+    let show = () => {};
+    const held = new Promise<void>((resolve) => (show = resolve));
+    await page.route(/\/app\/my-games\?_rsc/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    let resets = 0;
+    page.on("request", (r) => (resets += r.url().endsWith("/auth/reset") ? 1 : 0));
+    const saved = page.waitForResponse(/\/auth\/reset$/);
     await button(page, "Save password").click();
+    await saved;
+    await button(page, "Saving").click({ force: true });
+    await expect(button(page, "Saving")).toBeVisible();
+    show();
     await expect(page).toHaveURL(/\/app\/my-games$/);
+    expect(resets).toBe(1);
 
     await page.context().clearCookies();
     await signIn(page, email, PASSWORD);
-    await expect(page.getByRole("alert").filter({ hasText: "doesn't match" })).toBeVisible();
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Wrong email or password" }),
+    ).toBeVisible();
     await signIn(page, email, NEW_PASSWORD);
     await expect(page).toHaveURL(/\/app$/);
   });
@@ -176,7 +199,9 @@ test("deleting an account cancels its games and signs out", async ({ browser, ba
     await inDialog(organizer, "Delete account").click();
     await expect(organizer).toHaveURL(/\/welcome$/);
     await signIn(organizer, email, PASSWORD);
-    await expect(organizer.getByRole("alert").filter({ hasText: "doesn't match" })).toBeVisible();
+    await expect(
+      organizer.getByRole("alert").filter({ hasText: "Wrong email or password" }),
+    ).toBeVisible();
 
     await player.goto(game.url);
     await expect(player.getByText("This game was cancelled").first()).toBeVisible();

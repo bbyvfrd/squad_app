@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { AuthApiError, isAuthApiError } from "@supabase/supabase-js";
+import { AuthApiError, AuthWeakPasswordError, isAuthApiError } from "@supabase/supabase-js";
 import { AuthError, mapSupabaseError } from "./errors";
 
 // A REAL supabase-js AuthApiError — `isAuthApiError` is an `instanceof` check
@@ -48,7 +48,7 @@ describe("mapSupabaseError — keyed on error.code when present", () => {
   });
 
   it("maps weak_password → WEAK_PASSWORD (422)", () => {
-    const out = mapSupabaseError(authApiError({ status: 422, code: "weak_password" }));
+    const out = mapSupabaseError(new AuthWeakPasswordError("vendor boom", 422, ["length"]));
     expect(out.code).toBe("WEAK_PASSWORD");
     expect(out.status).toBe(422);
   });

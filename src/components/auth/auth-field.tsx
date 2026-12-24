@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { Icon } from "@/components/ui/icon";
 import type { IconName } from "@/lib/ui/icon-names";
 import { cn } from "@/lib/ui/cn";
@@ -13,6 +13,8 @@ type AuFieldProps = {
   onChange: (value: string) => void;
   placeholder?: string;
   autoComplete?: string;
+  /** the form was refused because of this field */
+  invalid?: boolean;
   /** trailing control (e.g. the password reveal button) */
   trailing?: React.ReactNode;
 };
@@ -29,26 +31,40 @@ export function AuField({
   onChange,
   placeholder,
   autoComplete,
+  invalid = false,
   trailing,
 }: AuFieldProps) {
   const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+
+  // These screens come as ready HTML, so a browser can fill in a saved password, or someone can
+  // type, before React runs. React keeps that on screen but doesn't know of it, and the next
+  // render would wipe it. So take it over once.
+  useEffect(() => {
+    const early = input.current?.value;
+    if (early && early !== value) onChange(early);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only what was there at the start
+  }, []);
+
   return (
     <div className="au-field-light">
       <label className="au-field-label" htmlFor={id}>
         {label}
       </label>
-      <div className="au-input-row">
+      <div className={cn("au-input-row", invalid && "is-error")}>
         {icon && (
           <span className="au-input-icon">
             <Icon name={icon} size={20} />
           </span>
         )}
         <input
+          ref={input}
           id={id}
           type={type}
           value={value}
           placeholder={placeholder}
           autoComplete={autoComplete}
+          aria-invalid={invalid || undefined}
           onChange={(e) => onChange(e.target.value)}
         />
         {trailing && <span className={cn("au-input-icon")}>{trailing}</span>}
