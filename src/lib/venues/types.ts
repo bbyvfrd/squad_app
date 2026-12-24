@@ -19,6 +19,13 @@ export const MAX_PRICE = { from: 5, to: 150, step: 5 };
 export const VENUE_ORDERS = ["name", "price"] as const; // A to Z when none is asked for
 export type VenueOrder = (typeof VENUE_ORDERS)[number];
 
+// The cover photo (one per venue). Hosting takes no request over 4.5 MB, so the browser sends a
+// smaller copy; a native app must too.
+export const PHOTO_MAX_BYTES = 4 * 1024 * 1024;
+export const PHOTO_SIZES = ["card", "page"] as const;
+export type PhotoSize = (typeof PHOTO_SIZES)[number];
+export type VenuePhoto = Record<PhotoSize, string>; // the address of each size
+
 export type City = { key: string; name: string };
 export type Price = { amount: number; unit: PriceUnit };
 
@@ -29,6 +36,7 @@ export type VenueSummary = {
   city: City;
   address: string;
   price: Price | null;
+  photo: VenuePhoto | null;
 };
 
 export type VenueDetail = VenueSummary & {

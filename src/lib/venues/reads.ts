@@ -15,6 +15,7 @@ import {
   encodeVenueCursor,
 } from "./cursor";
 import { VenueError } from "./errors";
+import { photoUrls } from "./photo-urls";
 import type { VenueFilters } from "./schemas";
 import { PRICE_UNITS } from "./types";
 import type { City, Price, PriceUnit, VenueDetail, VenueOrder, VenueSummary } from "./types";
@@ -28,6 +29,7 @@ const summaryColumns = {
   address: venues.address,
   priceAmount: venues.priceAmount,
   priceUnit: venues.priceUnit,
+  photoId: venues.photoId,
 };
 
 const toPrice = (amount: number | null, unit: PriceUnit | null): Price | null =>
@@ -156,9 +158,10 @@ export async function countVenues(q: VenueFilters, now: Date = new Date()): Prom
   return row?.n ?? 0;
 }
 
-type SummaryRow = Omit<VenueSummary, "sports" | "price"> & {
+type SummaryRow = Omit<VenueSummary, "sports" | "price" | "photo"> & {
   priceAmount: number | null;
   priceUnit: PriceUnit | null;
+  photoId: string | null;
 };
 
 async function withSports(rows: SummaryRow[]): Promise<VenueSummary[]> {
@@ -173,10 +176,11 @@ async function withSports(rows: SummaryRow[]): Promise<VenueSummary[]> {
         rows.map((r) => r.id),
       ),
     );
-  return rows.map(({ priceAmount, priceUnit, ...venue }) => ({
+  return rows.map(({ priceAmount, priceUnit, photoId, ...venue }) => ({
     ...venue,
     sports: inAppOrder(played.filter((s) => s.venueId === venue.id).map((s) => s.key)),
     price: toPrice(priceAmount, priceUnit),
+    photo: photoId ? photoUrls(venue.id, photoId) : null,
   }));
 }
 
@@ -220,11 +224,12 @@ async function readVenue(id: string, owned?: SQL): Promise<VenueDetail> {
       .where(eq(venueSports.venueId, id)),
   ]);
   if (!row) throw new VenueError("NOT_FOUND");
-  const { priceAmount, priceUnit, updatedAt, ...venue } = row;
+  const { priceAmount, priceUnit, photoId, updatedAt, ...venue } = row;
   return {
     ...venue,
     sports: inAppOrder(played.map((s) => s.key)),
     price: toPrice(priceAmount, priceUnit),
+    photo: photoId ? photoUrls(venue.id, photoId) : null,
     updatedAt: updatedAt.toISOString(),
   };
 }

@@ -78,6 +78,13 @@
       "when": 1798105024434,
       "tag": "0010_hide_profile_city",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798139230650,
+      "tag": "0012_venue_photos",
+      "breakpoints": true
     }
   ]
 }

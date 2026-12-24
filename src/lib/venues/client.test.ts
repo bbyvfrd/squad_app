@@ -113,3 +113,31 @@ describe("venuesClient.remove", () => {
     await expect(venuesClient.remove("v1")).rejects.toThrow("Unexpected response");
   });
 });
+
+describe("venuesClient photos", () => {
+  const photo = new Blob(["pixels"], { type: "image/jpeg" });
+  it("sends the file itself, with its type and the CSRF header", async () => {
+    const urls = { card: "/c", page: "/p" };
+    const fetch = answer(json(200, { photo: urls }));
+    await expect(venuesClient.setPhoto("v1", photo)).resolves.toEqual(urls);
+    expect(fetch).toHaveBeenCalledWith("/api/v1/venues/v1/photo", {
+      method: "PUT",
+      credentials: "same-origin",
+      headers: { "content-type": "image/jpeg", "x-squad-csrf": "1" },
+      body: photo,
+    });
+  });
+  it("throws our error envelope", async () => {
+    answer(json(413, { error: { code: "PHOTO_TOO_LARGE", message: "Too large." } }));
+    await expect(venuesClient.setPhoto("v1", photo)).rejects.toMatchObject({
+      code: "PHOTO_TOO_LARGE",
+      status: 413,
+    });
+  });
+  it("removes it", async () => {
+    const fetch = answer(new Response(null, { status: 204 }));
+    await expect(venuesClient.removePhoto("v1")).resolves.toBeUndefined();
+    expect(fetch.mock.calls[0]![0]).toBe("/api/v1/venues/v1/photo");
+    expect(fetch.mock.calls[0]![1]).toMatchObject({ method: "DELETE" });
+  });
+});

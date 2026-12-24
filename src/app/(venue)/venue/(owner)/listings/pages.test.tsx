@@ -43,6 +43,7 @@ beforeEach(() => {
     address: "12 Shore Street, Sabail",
     phone: "+994005550102",
     price: null,
+    photo: null,
     description: null,
     updatedAt: "2026-05-28T09:00:00.000Z",
   });

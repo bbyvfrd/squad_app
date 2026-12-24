@@ -25,6 +25,7 @@ const venue = (id: string, name: string): VenueSummary => ({
   city: { key: "baku", name: "Baku" },
   address: "12 Shore Street, Sabail",
   price: null,
+  photo: null,
 });
 const show = async (count: number) => {
   vi.mocked(listMyVenues).mockResolvedValue(

@@ -41,7 +41,7 @@ Vendor-specific features (e.g., Supabase RLS, Vercel edge middleware) may be use
 | Compute / hosting          | Vercel                                           | `Dockerfile` + plain Next.js (no Vercel-only APIs in app code)                                      | Cloud Run, Fly, ECS, K8s           |
 | Database                   | Supabase Postgres                                | Connection string + **Drizzle ORM** + SQL migrations                                                | RDS, Cloud SQL, self-hosted PG     |
 | Auth                       | Supabase Auth                                    | `AuthProvider` interface + one adapter                                                              | Auth0, Cognito, Clerk, self-hosted |
-| File storage _(if needed)_ | Supabase Storage                                 | `Storage` interface (S3-shaped); interface defined, adapter wired only when a feature needs uploads | S3, R2, GCS                        |
+| File storage               | Supabase Storage                                 | `FileStorage` interface (S3-shaped) in `src/lib/storage/` + one adapter. Used by venue photos   | S3, R2, GCS                        |
 | Secrets / config           | Vercel + Supabase + GitHub env                   | Typed `config` module — single read point                                                           | Doppler, Vault, cloud SM           |
 | CI                         | GitHub Actions                                   | Portable stages; vendor only in the deploy job                                                      | Same pipeline, new deploy target   |
 | Provisioning               | Terraform (Vercel + Supabase + GitHub providers) | Modular TF + per-env vars                                                                           | Add AWS/GCP modules                |
@@ -62,7 +62,7 @@ src/
     venues/           # venue listings, their filters and the owner's side
     profile/          # a player's own details and stats
     search/           # text search shared by games and venues
-    storage/          # Storage interface + adapter (wired only when uploads are needed)
+    storage/          # FileStorage interface + Supabase adapter (venue photos)
 migrations/           # SQL migrations = source of truth for schema
 infra/terraform/
   modules/
@@ -172,7 +172,6 @@ Each is deferred because it would contradict validate-fast/cheap, **and** has a 
 - **Container orchestration (K8s)** — seam: Dockerfile + `modules/compute/` placeholder + ADR.
 - **Dedicated secrets manager** — seam: the `lib/config/` loader is the only swap point.
 - **Multi-cloud / cloud provider IaC** — seam: modular Terraform; add provider modules.
-- **`storage/` adapter** — seam: interface defined; adapter wired when a feature needs uploads.
 - **Contended venue-slot booking (real-time, paid)** — v1 participation is approval-based, not slot-contention; seam: keep booking logic in one module (§11) so a Redis lock + `SELECT ... FOR UPDATE` and live propagation drop in locally. This is where the market blueprint's concurrency/geo/real-time machinery plugs in.
 - **Admin / control-panel surface (3rd surface)** — v1 ships client + venue only; seam: the same route-group + shared-backend pattern adds a third surface without re-architecting.
 
