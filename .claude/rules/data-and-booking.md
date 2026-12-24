@@ -2,6 +2,7 @@
 paths:
   - "src/lib/booking/**/*"
   - "src/lib/venues/**/*"
+  - "src/lib/profile/**/*"
   - "src/lib/db/**/*"
   - "src/app/api/v1/**/*"
   - "src/components/booking/**/*"
@@ -22,7 +23,7 @@ paths:
 
 ## Browser writes
 
-- Components write only through `bookingClient` in `src/lib/booking/client.ts`, which must never import `lib/db`.
+- Components write only through a client: `bookingClient` in `src/lib/booking/client.ts`, `venuesClient` in `src/lib/venues/client.ts` or `profileClient` in `src/lib/profile/client.ts`. A client must never import `lib/db`.
 - `attemptWrite` asks for `router.refresh()` only when the server answered. Refreshing while offline becomes a hard navigation and loses the user's input.
 - The create form refreshes only after a success: it replaces itself with the new game, then refreshes so Back shows current data.
 
@@ -32,8 +33,14 @@ paths:
 - Removing a listing sets `deleted_at` and keeps the row, because games still point to it. Every read of a venue filters on it.
 - `games.location_text` is saved with the venue's name and address when the game is created. That is what a game shows once the listing is gone.
 
+## Profile
+
+- Profile logic is in `src/lib/profile/`: the page calls its reads, the browser writes through `profileClient`. A level is saved through `bookingClient`.
+- A profile, its city and its stats are shown only to their owner.
+
 ## Schema
 
 - Identity is split: `profiles`, plus optional `client_profiles` and `venue_owner_profiles`. `profiles.account_type` says which one an account uses; only `claimAccountType` in `src/lib/auth/account.ts` sets it. A person's phone number lives only in `auth.users`. A venue's public phone is in `venues`, and the owner's contact phone in `venue_owner_profiles`.
 - Never grant writes back to `anon` or `authenticated`. Migration 0007 revoked them because a player could approve their own request through the Supabase Data API.
+- Never grant them SELECT on all of `profiles` or on all tables either. Migration 0010 grants the columns by name to keep `city_id` private, so a new column stays hidden until a migration grants it.
 - Read the SQL that drizzle-kit generates. It can drop a column before the policies that depend on it, and `migrate` can fail without printing an error. Reorder by hand when needed.
