@@ -336,7 +336,7 @@ a:has(> [data-pending]) {
   transition-delay: 120ms;
 }
 
-/* 19. Filters that open in a sheet (FilterButton, FilterSheet). A button with something on
+/* 20. Filters that open in a sheet (FilterButton, FilterSheet). A button with something on
        takes the selected look of a chip (section 12). Reset and Show stay on the screen while
        the choices scroll under them. */
 .sqapp-filterbtn {
@@ -430,10 +430,12 @@ a:has(> [data-pending]) {
   inset: -5px 0 -5px -10px;
 }
 
-/* 20. Range (the price slider). The vendored .sq-range is 4px high with a terracotta thumb.
+/* 21. Range (the price slider). The vendored .sq-range is 4px high with a terracotta thumb.
        Here the whole 44px is the target, and it takes the neutral selected look, because a
        sheet has one terracotta element already. --at is the value's place, 0 to 1; the
-       filled part ends under the middle of the thumb. */
+       filled part ends under the middle of the thumb. The gradient is no decoration: a hard
+       stop is how one track gets two colours in every browser. Upstream to the SQUAD system
+       later, then delete. */
 .sq-range {
   --thumb: 26px;
   --fill: calc(var(--thumb) / 2 + var(--at) * (100% - var(--thumb)));
