@@ -18,6 +18,11 @@ export function oneParam(params: URLSearchParams, name: string): string | undefi
   return values.length === 1 ? values[0] : undefined;
 }
 
+// A list can also be seen as a map. Anything else in the address is the list.
+export type ListView = "map";
+export const readView = (params: URLSearchParams): ListView | undefined =>
+  oneParam(params, "view") === "map" ? "map" : undefined;
+
 export function listHref(path: string, values: Record<string, string | undefined>): string {
   const query = new URLSearchParams();
   for (const [name, value] of Object.entries(values)) if (value) query.set(name, value);

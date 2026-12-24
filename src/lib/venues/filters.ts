@@ -3,7 +3,7 @@
 // "Filters in the address"). Pure: the page and the controls above it read the URL the same
 // way.
 import type { SportKey } from "@/lib/booking/types";
-import { listHref, oneParam } from "@/lib/ui/list-url";
+import { listHref, oneParam, readView, type ListView } from "@/lib/ui/list-url";
 import { listVenuesQuerySchema, type VenueFilters } from "./schemas";
 import type { City, PriceUnit } from "./types";
 
@@ -14,7 +14,12 @@ export type SheetFilterValues = {
   games?: true; // has upcoming games
   sort?: "price"; // lowest first. None = A to Z
 };
-export type VenueFilterValues = SheetFilterValues & { sport?: SportKey; city?: City; q?: string };
+export type VenueFilterValues = SheetFilterValues & {
+  sport?: SportKey;
+  city?: City;
+  q?: string;
+  view?: ListView; // not a filter: it hides nothing, but the filters keep it
+};
 
 // An unknown, repeated or out of range value counts as no filter.
 export function readVenueFilters(params: URLSearchParams, cities: City[]): VenueFilterValues {
@@ -29,6 +34,7 @@ export function readVenueFilters(params: URLSearchParams, cities: City[]): Venue
     maxPrice: priced && maxPrice.safeParse(oneParam(params, "maxPrice")).data,
     games: games.safeParse(oneParam(params, "games")).data,
     sort: sort.safeParse(oneParam(params, "sort")).data === "price" ? "price" : undefined,
+    view: readView(params),
   };
 }
 
@@ -37,9 +43,9 @@ export const toVenueQuery = ({ sport, city, q, unit, maxPrice, games }: VenueFil
   ({ sport, city: city?.key, q, unit, maxPrice, games }) satisfies VenueFilters;
 
 // The same filters as an address holds them.
-export const venueParams = ({ sort, ...filters }: VenueFilterValues) => {
+export const venueParams = ({ sort, view, ...filters }: VenueFilterValues) => {
   const { maxPrice, games, ...rest } = toVenueQuery(filters);
-  return { ...rest, maxPrice: maxPrice?.toString(), games: games && "1", sort };
+  return { ...rest, maxPrice: maxPrice?.toString(), games: games && "1", sort, view };
 };
 
 export const venuesHref = ({
@@ -49,7 +55,7 @@ export const venuesHref = ({
   listHref("/app/venues", { ...venueParams(filters), cursor });
 
 export const venueCountPath = (filters: VenueFilterValues): string =>
-  listHref("/api/v1/venues/count", venueParams({ ...filters, sort: undefined }));
+  listHref("/api/v1/venues/count", venueParams({ ...filters, sort: undefined, view: undefined }));
 
 export const sheetFilters = ({
   unit,

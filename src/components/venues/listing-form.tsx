@@ -6,12 +6,14 @@ import { Banner } from "@/components/booking/banner";
 import { ConfirmSheet } from "@/components/booking/confirm-sheet";
 import { PageTopbar } from "@/components/booking/page-topbar";
 import { SportGrid, V1Box, V1Field } from "@/components/booking/v1-field";
+import { SpotField } from "@/components/map/spot-field";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Segmented } from "@/components/ui/segmented";
 import { toast } from "@/components/ui/toast";
 import { ApiClientError, apiErrorMessage, newIdempotencyKey } from "@/lib/api/client";
 import type { SportKey } from "@/lib/booking/types";
+import type { Point } from "@/lib/map/point";
 import { cn } from "@/lib/ui/cn";
 import { venuesClient } from "@/lib/venues/client";
 import { formatPhone } from "@/lib/venues/format";
@@ -21,7 +23,7 @@ import {
   DESCRIPTION_MAX,
   NAME_MAX,
   PRICE_MAX,
-  type City,
+  type CityOnMap,
   type PriceUnit,
   type VenueDetail,
 } from "@/lib/venues/types";
@@ -66,6 +68,7 @@ type Values = {
   sports: SportKey[];
   city: string;
   address: string;
+  point: Point | null;
   phone: string;
   amount: string;
   unit: PriceUnit;
@@ -77,6 +80,7 @@ const initialValues = (phone: string, venue?: VenueDetail): Values => ({
   sports: venue?.sports ?? [],
   city: venue?.city.key ?? "",
   address: venue?.address ?? "",
+  point: venue?.point ?? null,
   phone: formatPhone(phone),
   amount: venue?.price ? String(venue.price.amount) : "",
   unit: venue?.price?.unit ?? "hour",
@@ -109,7 +113,7 @@ export function ListingForm({
   venue,
   initialView = "form",
 }: {
-  cities: City[];
+  cities: CityOnMap[];
   phone: string;
   venue?: VenueDetail; // the listing to edit
   initialView?: "form" | "preview";
@@ -392,6 +396,13 @@ export function ListingForm({
               </V1Box>
             )}
           </V1Field>
+
+          <SpotField
+            value={values.point}
+            onChange={(point) => setValues((v) => ({ ...v, point }))}
+            near={cities.find((c) => c.key === values.city)?.center ?? null}
+            hint="Players see your venue on the map and get directions to it."
+          />
 
           <V1Field
             name="phone"

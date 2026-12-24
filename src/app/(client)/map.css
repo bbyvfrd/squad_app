@@ -1,0 +1,514 @@
+/* ───────────────────────────────────────────────────────────
+   SQUAD — maps (maps spec). Not drawn on the boards: they take the look of the cards, the
+   sheets and the sport tiles around them. Role tokens only.
+   ─────────────────────────────────────────────────────────── */
+
+/* ===== THE MAP'S BOX ================================================ */
+.mp-frame {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-surface);
+  color: var(--fg-primary);
+}
+.mp-canvas {
+  position: absolute !important; /* the map library's own class says relative */
+  inset: 0;
+}
+/* keyboard users pan it with the arrow keys, so its focus has to show */
+.mp-canvas canvas:focus-visible {
+  outline: 3px solid var(--fg-primary);
+  outline-offset: -3px;
+}
+/* over the canvas, under the cards */
+.mp-canvas .maplibregl-ctrl-bottom-right {
+  z-index: 1;
+}
+/* the library's styles come after these, so this has to weigh more */
+.mp-canvas .maplibregl-ctrl-attrib.maplibregl-ctrl-attrib {
+  font-family: var(--font-body);
+  font-size: 11px;
+  background: var(--bg-surface);
+  color: var(--fg-body);
+}
+.mp-canvas .maplibregl-ctrl-attrib.maplibregl-ctrl-attrib a {
+  color: var(--fg-body);
+}
+[data-theme="dark"] .mp-canvas .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+.mp-loading {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card-lift);
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--fg-body);
+  pointer-events: none;
+  /* a map that comes at once never says it was loading */
+  animation: mp-late 0s 600ms both;
+}
+@keyframes mp-late {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+.mp-notice-slot {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  pointer-events: none;
+}
+.mp-notice {
+  max-width: 300px;
+  padding: 16px 18px;
+  border-radius: var(--r-card);
+  background: var(--bg-surface);
+  box-shadow:
+    var(--shadow-card-lift),
+    inset 0 0 0 1px var(--rule-hairline);
+  text-align: center;
+  pointer-events: auto;
+}
+.mp-notice-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--fg-primary);
+}
+.mp-notice-sub {
+  margin: 4px 0 0;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  color: var(--fg-body);
+}
+.mp-notice-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.mp-notice-acts:empty {
+  display: none;
+}
+.mp-buttons {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: grid;
+  gap: 8px;
+}
+/* (0,2,0) beats the canonical icon button */
+.mp-buttons .mp-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  color: var(--fg-primary);
+  box-shadow:
+    var(--shadow-card-lift),
+    inset 0 0 0 1px var(--rule-hairline);
+}
+.mp-buttons .mp-btn.is-busy {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* ===== PINS ========================================================= */
+.mp-pin {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.mp-pin.is-still {
+  pointer-events: none;
+}
+.maplibregl-marker:has(.is-chosen) {
+  z-index: 2;
+}
+.maplibregl-marker:has(.mp-pin:focus-visible) {
+  z-index: 3;
+}
+.mp-mark {
+  --mp-edge: var(--bg-surface);
+  position: relative;
+  display: block;
+  width: 44px;
+  height: 52px; /* 44 for the tile and 8 for the tip, which stands on the spot */
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.28));
+}
+.mp-mark::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 16px;
+  height: 11px;
+  margin-left: -8px;
+  background: var(--mp-edge);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+[data-theme="dark"] .mp-mark {
+  --mp-edge: var(--fg-caption); /* the land has the colour of a surface there */
+}
+.mp-mark-ic {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border: 3px solid var(--mp-edge);
+}
+.mp-mark-ic.is-plain {
+  display: grid;
+  place-items: center;
+  background: var(--fg-primary);
+  color: var(--bg-page);
+}
+.mp-mark-n,
+.mp-group {
+  display: grid;
+  place-items: center;
+  background: var(--fg-primary);
+  color: var(--bg-page);
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.mp-mark-n {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 11px;
+  font-size: 12px;
+  box-shadow: 0 0 0 2px var(--bg-surface);
+}
+.mp-group {
+  min-width: 46px;
+  height: 46px;
+  padding: 0 8px;
+  border-radius: 23px;
+  border: 3px solid var(--bg-surface);
+  font-size: 16px;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.28);
+}
+[data-theme] .mp-mark.is-chosen {
+  --mp-edge: var(--fg-primary);
+}
+.mp-pin:focus-visible {
+  outline: none;
+}
+.mp-pin:focus-visible .mp-mark-ic,
+.mp-pin:focus-visible .mp-group {
+  box-shadow: 0 0 0 3px var(--fg-primary);
+}
+/* the one terracotta element of a map view: you */
+.mp-me {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 4px solid var(--bg-surface);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.4);
+}
+
+/* ===== MAP VIEW OF A LIST =========================================== */
+/* The map takes what the filters above it leave of the screen, so the page itself does not
+   scroll and a finger on the map always moves the map. */
+.v1-scroll:has(.mp-stage) {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--mp-tabs) - env(safe-area-inset-bottom, 0px));
+  min-height: 560px; /* on a phone lying on its side the page scrolls after all */
+  padding-bottom: 0;
+  --mp-tabs: 62px;
+}
+.v1-scroll:has(.mp-stage) > * {
+  flex: 0 0 auto;
+}
+.v1-scroll > .sqapp-filtered:has(.mp-stage) {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mp-stage {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 0 -22px;
+  display: flex;
+  overflow: hidden;
+}
+.mp-focus {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+.mp-focus:focus {
+  outline: none;
+}
+.mp-focus > .mp-frame,
+.mp-frame.is-fill {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.mp-panel {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  max-height: min(64%, 420px);
+  border-radius: 22px 22px 0 0;
+  background: var(--bg-page);
+  box-shadow: 0 -8px 28px rgb(0 0 0 / 0.18);
+  animation: mp-rise var(--dur-standard) var(--ease-out);
+}
+.mp-panel:focus {
+  outline: none;
+}
+@keyframes mp-rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mp-panel {
+    animation: none;
+  }
+}
+.mp-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px 10px 22px;
+}
+.mp-panel-names {
+  flex: 1;
+  min-width: 0;
+}
+.mp-panel-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+  color: var(--fg-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mp-panel-sub,
+.mp-dialog-sub {
+  margin: 2px 0 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--fg-body);
+  font-variant-numeric: tabular-nums;
+}
+.mp-panel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 22px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* (0,2,0) beats the canonical icon button */
+.mp-panel-head > button,
+.mp-dialog-head > button {
+  width: 44px;
+  height: 44px;
+}
+
+/* ===== LIST OR MAP ================================================== */
+.v1-listhead.has-view {
+  align-items: center;
+}
+.mp-switch {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 16px 0 12px;
+  border-radius: var(--r-pill);
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  color: var(--fg-primary);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 13px;
+  text-decoration: none;
+}
+.mp-switch:hover {
+  box-shadow: inset 0 0 0 1px var(--rule-hairline-strong);
+}
+
+/* ===== ONE PLACE: GAME AND VENUE PAGES ============================== */
+.mp-place {
+  display: grid;
+  gap: 10px;
+}
+.mp-place.is-page {
+  margin: 10px 22px 0; /* one more card of the page's .v1-info */
+}
+.mp-small {
+  position: relative;
+}
+.mp-still .mp-frame {
+  height: 160px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+.mp-small-open {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: none;
+  border-radius: 14px;
+  background: none;
+  cursor: pointer;
+}
+.mp-small-open:focus-visible {
+  outline: 3px solid var(--fg-primary);
+  outline-offset: 2px;
+}
+/* what can be tapped on the small map stays above the button that covers it */
+.mp-small:has(.mp-notice) .mp-small-open {
+  display: none;
+}
+.mp-still .mp-notice {
+  padding: 10px 16px;
+}
+.mp-still .mp-notice-acts {
+  margin-top: 8px;
+}
+.mp-apps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.mp-app {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--fg-primary);
+  text-decoration: none;
+}
+
+/* ===== THE MAP OVER THE WHOLE PHONE ================================= */
+.mp-dialog {
+  width: 100%;
+  max-width: 28rem; /* the app's column */
+  height: 100dvh;
+  max-height: none;
+  margin: 0 auto;
+  padding: 0;
+  border: none;
+  background: var(--bg-page);
+  color: var(--fg-primary);
+}
+.mp-dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+.mp-dialog-in {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.mp-dialog-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px 22px;
+}
+.mp-dialog-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mp-dialog-foot {
+  display: grid;
+  gap: 10px;
+  padding: 14px 22px calc(18px + env(safe-area-inset-bottom, 0px));
+}
+.mp-hint {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--fg-body);
+  text-align: center;
+}
+/* its tip stands on the middle of the map */
+.mp-aim {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+
+/* ===== FORM FIELD =================================================== */
+.mp-field {
+  display: grid;
+  gap: 10px;
+}
+.mp-field-acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mp-field-acts > * {
+  min-height: 44px;
+}
+.mp-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  border: 1.5px dashed var(--rule-hairline-strong);
+  border-radius: 14px;
+  background: var(--bg-input);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--fg-primary);
+}

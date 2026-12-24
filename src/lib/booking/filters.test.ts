@@ -69,6 +69,12 @@ describe("gamesHref", () => {
     expect(gameCountsPath(filters)).toBe(`/api/v1/games/counts?${query}`);
     expect(read(query)).toEqual(filters);
   });
+  it("keeps the map, which the counts know nothing of", () => {
+    const filters = read("view=map&sport=gym");
+    expect(gamesHref(filters)).toBe("/app/games?sport=gym&view=map");
+    expect(gameCountsPath(filters)).toBe("/api/v1/games/counts?sport=gym");
+    expect(read("view=globe").view).toBeUndefined();
+  });
   it("leaves out a list with nothing in it", () => {
     expect(gamesHref({ time: [], level: [] })).toBe("/app/games");
   });
