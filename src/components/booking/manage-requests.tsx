@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { PersonSheet } from "@/components/safety/person-sheet";
+import { Avatar } from "@/components/ui/avatar";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
@@ -14,7 +15,6 @@ import { DELETED_NAME } from "@/lib/account/types";
 import { attemptWrite, bookingClient } from "@/lib/booking/client";
 import { formatAsked, formatDayShort, formatTime } from "@/lib/booking/time";
 import type { GameDetail, Person, RequestRow } from "@/lib/booking/types";
-import { initials } from "@/lib/ui/initials";
 import { Banner } from "./banner";
 import { ConfirmSheet } from "./confirm-sheet";
 import { EmptyBlock } from "./empty-block";
@@ -122,7 +122,7 @@ export function ManageRequests({
             return (
               <div key={r.id} className="v1-req">
                 <div className="v1-req-head">
-                  <Avatar name={r.player.name} />
+                  <Avatar picture={r.player.picture} className="v1-req-av" />
                   <div className="v1-req-body">
                     <div className="v1-req-name">{r.player.name}</div>
                     <div className="v1-req-sub">
@@ -189,7 +189,7 @@ export function ManageRequests({
       <div className="v1-rows">
         {confirmed.map((r) => (
           <div key={r.id} className="v1-conf">
-            <Avatar name={r.player.name} />
+            <Avatar picture={r.player.picture} className="v1-req-av" />
             <div className="v1-req-body">
               <div className="v1-req-name">{r.player.name}</div>
               <div className="v1-req-sub">
@@ -283,12 +283,6 @@ function PersonOptions({ person, onOpen }: { person: Person; onOpen: (p: Person)
     />
   );
 }
-
-const Avatar = ({ name }: { name: string }) => (
-  <span className="v1-req-av" aria-hidden>
-    {initials(name)}
-  </span>
-);
 
 // What the player wrote with the request. It stays with a confirmed player: it can say when
 // they arrive.

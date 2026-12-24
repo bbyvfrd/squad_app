@@ -7,6 +7,7 @@ import { ConfirmSheet } from "@/components/booking/confirm-sheet";
 import { EmptyBlock } from "@/components/booking/empty-block";
 import { PageTopbar } from "@/components/booking/page-topbar";
 import { MenuRow, PersonSheet } from "@/components/safety/person-sheet";
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
@@ -259,6 +260,7 @@ function MessageLine({
       <div className={cn("ch-msg", mine && "is-mine", named && "is-first")}>
         {named && (
           <p className={cn("ch-name", mine && "sr-only")}>
+            {!mine && <Avatar picture={author.picture} className="ch-av" />}
             <span>{mine ? "You" : author.name}</span>
             {host && !mine && <span className="ch-host">Organizer</span>}
           </p>

@@ -183,10 +183,14 @@ describe("Data API roles cannot read a city (migration 0010)", () => {
       order by 1
     `;
     expect(rows.map((r) => r.hidden)).toEqual([
+      "anon avatar",
       "anon city_id",
       "anon deleted_at",
+      "anon photo_id",
+      "authenticated avatar",
       "authenticated city_id",
       "authenticated deleted_at",
+      "authenticated photo_id",
     ]);
   });
 });

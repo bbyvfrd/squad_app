@@ -851,7 +851,6 @@
   font-family: var(--font-sans);
   font-weight: 800;
   font-size: 13.5px;
-  /* neutral initials until a per-person identity tint exists */
   background: var(--bg-input);
   box-shadow: inset 0 0 0 1px var(--rule-hairline-strong);
   color: var(--fg-primary);
@@ -910,18 +909,8 @@
   box-shadow: inset 0 0 0 1px var(--rule-hairline);
 }
 .v1-host-av {
-  flex: 0 0 auto;
   width: 48px;
   height: 48px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-sans);
-  font-weight: 800;
-  font-size: 16px;
-  background: var(--bg-input);
-  box-shadow: inset 0 0 0 1px var(--rule-hairline-strong);
-  color: var(--fg-primary);
 }
 .v1-host-name {
   font-family: var(--font-sans);
@@ -1377,19 +1366,8 @@ button.v1-opt:disabled {
   gap: 12px;
 }
 .v1-req-av {
-  flex: 0 0 auto;
   width: 42px;
   height: 42px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-sans);
-  font-weight: 800;
-  font-size: 13px;
-  /* neutral initials until a per-person identity tint exists */
-  background: var(--bg-input);
-  box-shadow: inset 0 0 0 1px var(--rule-hairline);
-  color: var(--fg-body);
 }
 .v1-req-body {
   flex: 1;

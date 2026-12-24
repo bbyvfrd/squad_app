@@ -19,7 +19,7 @@ const game: GameDetail = {
   spotsLeft: 3,
   status: "open",
   started: true,
-  organizer: { id: "o", name: "Elvin" },
+  organizer: { id: "o", name: "Elvin", picture: "/avatars/any-1.svg" },
   going: [],
   viewer: {
     role: "organizer",

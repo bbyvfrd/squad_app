@@ -22,6 +22,8 @@ import {
   venueOwnerProfiles,
   venues,
 } from "@/lib/db/schema";
+import { discardPhoto } from "@/lib/profile/photo-files";
+import { lockPhoto } from "@/lib/profile/photos";
 import { isVenueError } from "@/lib/venues/errors";
 import { removeVenue } from "@/lib/venues/writes";
 import { withPassword } from "./changes";
@@ -31,12 +33,15 @@ export async function deleteAccount(user: AuthUser, password: string): Promise<v
   const admin = getAccountAdmin(); // first: without it nothing below may start
   await withPassword(user, password, async () => {
     await leaveEverything(user.id);
-    await db.transaction(async (tx) => {
+    const photo = await db.transaction(async (tx) => {
+      const had = await lockPhoto(tx, user.id);
       await forget(tx, user.id);
       // Last, and inside: if it fails, the name and the rest are still there and the person
       // can try again. Supabase only writes to its own table here, which nothing above locks.
       await admin.closeAccount(user.id);
+      return had;
     });
+    if (photo) await discardPhoto(user.id, photo);
   });
 }
 
@@ -91,6 +96,8 @@ async function forget(tx: Tx, id: string): Promise<void> {
       fullName: DELETED_NAME,
       displayName: null,
       avatarUrl: null,
+      avatar: null,
+      photoId: null,
       cityId: null,
       deletedAt: now,
       updatedAt: now,

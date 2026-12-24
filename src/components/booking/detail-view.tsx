@@ -6,6 +6,7 @@ import { Link } from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { InviteRow, ShareButton } from "@/components/invite/share-game";
 import { PersonSheet } from "@/components/safety/person-sheet";
+import { Avatar } from "@/components/ui/avatar";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
@@ -21,7 +22,6 @@ import type { GameDetail, Person } from "@/lib/booking/types";
 import { detailState, type DetailState, nothingPending } from "@/lib/booking/view";
 import { cn } from "@/lib/ui/cn";
 import { venuePlace } from "@/lib/venues/format";
-import { initials } from "@/lib/ui/initials";
 import { sportLabel } from "@/lib/ui/mappings";
 import { Banner } from "./banner";
 import { ConfirmSheet, type ConfirmKind } from "./confirm-sheet";
@@ -349,9 +349,7 @@ export function DetailView({
             <h2 className="hm-sec-title">Organizer</h2>
           </div>
           <div className="v1-host">
-            <span className="v1-host-av" aria-hidden>
-              {initials(organizer)}
-            </span>
+            <Avatar picture={game.organizer.picture} className="v1-host-av" />
             <div>
               <div className="v1-host-name">{organizer}</div>
               <div className="v1-host-role">Organizer</div>
@@ -489,9 +487,7 @@ function Roster({
         {shown.map((p) => {
           const face = (
             <>
-              <span className="v1-person-av" aria-hidden>
-                {initials(p.name)}
-              </span>
+              <Avatar picture={p.picture} className="v1-person-av" />
               <span className={cn("v1-person-nm", p.id === game.organizer.id && "is-host")}>
                 {p.name}
               </span>

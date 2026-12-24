@@ -77,6 +77,10 @@
 }
 
 /* ===== REPORT AND BLOCK ============================================ */
+.sf-av {
+  width: 48px;
+  height: 48px;
+}
 .sf-step {
   display: flex;
   flex-direction: column;

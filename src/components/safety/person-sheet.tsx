@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { V1Box, V1Field } from "@/components/booking/v1-field";
 import { Alert } from "@/components/ui/alert";
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Radio } from "@/components/ui/choice";
 import { Icon } from "@/components/ui/icon";
@@ -185,7 +186,12 @@ export function PersonSheet({
   }
 
   return (
-    <Sheet open={open} onClose={close} title={person.name}>
+    <Sheet
+      open={open}
+      onClose={close}
+      title={person.name}
+      lead={<Avatar picture={person.picture} className="sf-av" />}
+    >
       <div className="v1-rows">
         {children}
         <MenuRow

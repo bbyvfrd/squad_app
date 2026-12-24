@@ -44,8 +44,8 @@ const game = (n: number, startsAt = "2026-12-23T15:30:00.000Z"): GameSummary => 
   spotsLeft: 3,
   status: "open",
   started: false,
-  organizer: { id: "o", name: "Elvin" },
-  going: [{ id: "o", name: "Elvin" }],
+  organizer: { id: "o", name: "Elvin", picture: "/avatars/any-1.svg" },
+  going: [{ id: "o", name: "Elvin", picture: "/avatars/any-1.svg" }],
   viewer: { role: "player", participationId: null, status: null, cancelledBy: null, change: null },
   pendingCount: null,
 });

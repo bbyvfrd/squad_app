@@ -5,12 +5,13 @@ import { type CSSProperties, useState } from "react";
 import { AuButton } from "@/components/auth/auth-button";
 import { AuthScreen } from "@/components/auth/auth-screen";
 import { BackButton } from "@/components/auth/back-button";
-import { IntentChip, ChipGroup } from "@/components/auth/intent-chip";
+import { AvatarChip, IntentChip, ChipGroup } from "@/components/auth/intent-chip";
 import { VendorLaunch } from "@/components/auth/vendor-launch";
 import { ApiClientError } from "@/lib/api/client";
 import { afterIntent } from "@/lib/auth/routing";
 import { readNext } from "@/lib/auth/use-next";
 import { SPORT_KEYS, type SportKey } from "@/lib/booking/types";
+import { AVATAR_SETS, type AvatarKey } from "@/lib/profile/avatars";
 import { profileClient } from "@/lib/profile/client";
 import { sportIcon, sportLabel } from "@/lib/ui/mappings";
 
@@ -20,6 +21,8 @@ import { sportIcon, sportLabel } from "@/lib/ui/mappings";
 // mobile column.
 //
 // The sports are saved on the profile (invite link and sports spec) and can be changed there.
+// So is the avatar (profile pictures spec), which is not on the artboard: it is asked here, as
+// the app must not guess from a name whether to draw a man or a woman.
 // The design's other two groups ("What you're here for", "Your pace") are left out: nothing in
 // the app would use the answers. The step never blocks anyone: Skip saves nothing, and works
 // when saving fails.
@@ -49,21 +52,25 @@ const subStyle: CSSProperties = {
 export default function IntentPage() {
   const router = useRouter();
   const [picked, setPicked] = useState<SportKey[]>([]);
+  const [avatar, setAvatar] = useState<AvatarKey | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // the game of an invite link, or Home
   const leave = () => router.push(afterIntent(readNext()));
 
   async function submit() {
-    if (picked.length === 0) return leave(); // nothing to save
+    if (picked.length === 0 && !avatar) return leave(); // nothing to save
     setError(null);
     setSaving(true);
     try {
-      await profileClient.update({ sports: picked });
+      await profileClient.update({
+        ...(picked.length > 0 && { sports: picked }),
+        ...(avatar && { avatar }),
+      });
       leave();
     } catch (e) {
       const refused = e instanceof ApiClientError && e.status < 500;
-      setError(refused ? e.message : "Your sports were not saved. Try again, or skip for now.");
+      setError(refused ? e.message : "Your choices were not saved. Try again, or skip for now.");
       setSaving(false);
     }
   }
@@ -91,7 +98,8 @@ export default function IntentPage() {
         How will you use <span style={terra}>SQUAD?</span>
       </h1>
       <p style={subStyle}>
-        Pick your sports to see their games first. You can change them in your profile.
+        Pick your sports to see their games first. You can change them, or add a photo, in your
+        profile.
       </p>
 
       <ChipGroup label="Sports">
@@ -108,6 +116,11 @@ export default function IntentPage() {
             }
           />
         ))}
+      </ChipGroup>
+
+      <ChipGroup label="Your avatar">
+        <AvatarChip label="Man" from={AVATAR_SETS.men} picked={avatar} onPick={setAvatar} />
+        <AvatarChip label="Woman" from={AVATAR_SETS.women} picked={avatar} onPick={setAvatar} />
       </ChipGroup>
 
       <div style={{ flex: 1, minHeight: 10 }} />

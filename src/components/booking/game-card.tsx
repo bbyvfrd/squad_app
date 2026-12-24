@@ -67,7 +67,7 @@ export function GameCard({
         <div className="v1-going">
           {/* going is only the first 3, so the stack would announce its own count */}
           <span aria-hidden>
-            <AvatarStack names={game.going.map((p) => p.name)} />
+            <AvatarStack people={game.going} />
           </span>
           <span className="v1-going-n">
             <b>{game.confirmedCount}</b> going

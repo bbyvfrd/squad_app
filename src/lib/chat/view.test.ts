@@ -6,7 +6,7 @@ const NOW = "2026-06-02T12:00:00.000Z"; // 16:00 in Baku
 const message = (seq: number, over: Partial<ChatMessage> = {}): ChatMessage => ({
   id: `m${seq}`,
   seq,
-  author: { id: "a", name: "Aysel" },
+  author: { id: "a", name: "Aysel", picture: "/avatars/any-1.svg" },
   body: `Text ${seq}`,
   sentAt: NOW,
   removedBy: null,
@@ -47,8 +47,14 @@ it("names the day once, and the writer once for each run of messages", () => {
       message(1, { sentAt: "2026-06-01T10:00:00.000Z" }),
       message(2, { sentAt: "2026-06-01T10:04:00.000Z" }),
       message(3, { sentAt: "2026-06-01T10:09:00.000Z" }), // five minutes later
-      message(4, { sentAt: "2026-06-01T10:10:00.000Z", author: { id: "b", name: "Tural" } }),
-      message(5, { sentAt: "2026-06-02T10:00:00.000Z", author: { id: "b", name: "Tural" } }),
+      message(4, {
+        sentAt: "2026-06-01T10:10:00.000Z",
+        author: { id: "b", name: "Tural", picture: "/avatars/any-1.svg" },
+      }),
+      message(5, {
+        sentAt: "2026-06-02T10:00:00.000Z",
+        author: { id: "b", name: "Tural", picture: "/avatars/any-1.svg" },
+      }),
     ],
     NOW,
   );

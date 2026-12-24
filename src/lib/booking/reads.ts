@@ -32,6 +32,7 @@ import {
   venues,
 } from "@/lib/db/schema";
 import { toPoint } from "@/lib/map/point";
+import { pictureOf, type PictureRow } from "@/lib/profile/avatars";
 import { isBlockedBetween, notBlockedFrom } from "@/lib/safety/blocked";
 import { hasText } from "@/lib/search/sql";
 import { savedPlace } from "@/lib/venues/format";
@@ -61,6 +62,21 @@ import { placeLine } from "./view";
 export const nameOf = (r: { fullName: string; displayName: string | null }): string =>
   r.displayName?.trim() || r.fullName;
 
+// What toPerson needs of a profile, for any select that joins `profiles`.
+export const personColumns = {
+  fullName: profiles.fullName,
+  displayName: profiles.displayName,
+  avatar: profiles.avatar,
+  photoId: profiles.photoId,
+};
+type PersonRow = { fullName: string; displayName: string | null } & PictureRow;
+
+export const toPerson = (id: string, r: PersonRow): Person => ({
+  id,
+  name: nameOf(r),
+  picture: pictureOf(id, r),
+});
+
 const gameColumns = {
   id: games.id,
   organizerId: games.organizerId,
@@ -74,8 +90,7 @@ const gameColumns = {
   capacity: games.capacity,
   status: games.status,
   notes: games.notes,
-  organizerFullName: profiles.fullName,
-  organizerDisplayName: profiles.displayName,
+  organizer: personColumns,
   lat: games.lat,
   lng: games.lng,
   venue: {
@@ -158,8 +173,7 @@ async function buildSummaries(
       .select({
         gameId: participations.gameId,
         playerId: participations.playerId,
-        fullName: profiles.fullName,
-        displayName: profiles.displayName,
+        ...personColumns,
       })
       .from(participations)
       .innerJoin(profiles, eq(profiles.id, participations.playerId))
@@ -186,7 +200,7 @@ async function buildSummaries(
       : [],
   ]);
 
-  for (const a of approved) rosters.get(a.gameId)?.push({ id: a.playerId, name: nameOf(a) });
+  for (const a of approved) rosters.get(a.gameId)?.push(toPerson(a.playerId, a));
   for (const r of rows) {
     const list = rosters.get(r.id)!;
     const i = list.findIndex((p) => p.id === r.organizerId);
@@ -221,10 +235,7 @@ async function buildSummaries(
       spotsLeft: spotsLeft({ capacity: r.capacity, confirmedCount }),
       status: displayStatus({ status: r.status, capacity: r.capacity, confirmedCount }),
       started: hasStarted(r.startsAt, now),
-      organizer: {
-        id: r.organizerId,
-        name: nameOf({ fullName: r.organizerFullName, displayName: r.organizerDisplayName }),
-      },
+      organizer: toPerson(r.organizerId, r.organizer),
       going: roster.slice(0, 3),
       viewer,
       pendingCount: isOrganizer ? (pendingBy.get(r.id) ?? 0) : null,
@@ -244,10 +255,7 @@ export async function getGameDetail(
   const [game] = summaries;
   // Kept apart from the organizer, it is not there. Someone who asked for a spot before that
   // still sees what became of it.
-  if (
-    !game.viewer.participationId &&
-    (await isBlockedBetween(db, viewerId, row.organizerId))
-  ) {
+  if (!game.viewer.participationId && (await isBlockedBetween(db, viewerId, row.organizerId))) {
     throw new BookingError("NOT_FOUND");
   }
   const [[skill], waiting] = await Promise.all([
@@ -281,10 +289,7 @@ export async function getGameInvite(gameId: string, now: Date = new Date()): Pro
     .select({ n: count() })
     .from(participations)
     .where(and(eq(participations.gameId, gameId), eq(participations.status, "approved")));
-  const organizer = nameOf({
-    fullName: row.organizerFullName,
-    displayName: row.organizerDisplayName,
-  });
+  const organizer = nameOf(row.organizer);
   return {
     id: row.id,
     sport: row.sport as SportKey,
@@ -502,6 +507,13 @@ export async function getStartingCity(profileId: string): Promise<City | null> {
     .orderBy(desc(games.createdAt), desc(games.id))
     .limit(1);
   return last ?? null;
+}
+
+// Someone as the others see them.
+export async function getPerson(profileId: string): Promise<Person> {
+  const [p] = await db.select(personColumns).from(profiles).where(eq(profiles.id, profileId));
+  if (!p) throw new BookingError("NOT_FOUND");
+  return toPerson(profileId, p);
 }
 
 export async function getDisplayName(profileId: string): Promise<string> {

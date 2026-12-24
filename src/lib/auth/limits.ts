@@ -14,6 +14,7 @@ const LIMITS = {
   emailChange: { max: 5, minutes: 60 },
   emailCode: { max: 5, minutes: 60 },
   password: { max: 10, minutes: 15 }, // "enter your password" while signed in
+  photo: { max: 30, minutes: 60 }, // each one is decoded and encoded again
   report: { max: 20, minutes: 24 * 60 },
 } as const;
 export type LimitKind = keyof typeof LIMITS;

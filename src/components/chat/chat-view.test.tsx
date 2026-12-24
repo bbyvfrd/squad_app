@@ -33,8 +33,12 @@ beforeAll(() => {
 
 const NOW = "2026-06-02T12:00:00.000Z";
 const ME = "me";
-const HOST = { id: "host", name: "Orxan" };
-const TURAL = { id: "0198f1b2-7c3a-7d4e-8f00-123456789abc", name: "Tural" };
+const HOST = { id: "host", name: "Orxan", picture: "/avatars/any-1.svg" };
+const TURAL = {
+  id: "0198f1b2-7c3a-7d4e-8f00-123456789abc",
+  name: "Tural",
+  picture: "/avatars/any-1.svg",
+};
 const viewer = (role: Viewer["role"]): Viewer => ({
   role,
   participationId: "p1",
@@ -200,7 +204,11 @@ describe("writing", () => {
     await pass(0);
     const [, body, key] = server.send.mock.calls[0];
     expect(body).toBe("On my way");
-    const mine = message(1, { id: key, author: { id: ME, name: "Leyla" }, body });
+    const mine = message(1, {
+      id: key,
+      author: { id: ME, name: "Leyla", picture: "/avatars/any-1.svg" },
+      body,
+    });
     // the open chat hears of it before the answer to the write is there
     server.read.mockResolvedValueOnce(page([mine]));
     await pass(PACE.live);
@@ -271,7 +279,15 @@ describe("writing", () => {
 
 describe("reading", () => {
   it("marks what others wrote as read, and refreshes the game that counted it", async () => {
-    open(page([message(1), message(2), message(3, { author: { id: ME, name: "Leyla" } })]), {}, 2);
+    open(
+      page([
+        message(1),
+        message(2),
+        message(3, { author: { id: ME, name: "Leyla", picture: "/avatars/any-1.svg" } }),
+      ]),
+      {},
+      2,
+    );
     await pass(0);
     expect(server.markRead.mock.calls).toEqual([["g1", 2]]);
     expect(router.refresh).toHaveBeenCalledTimes(1);
@@ -281,7 +297,7 @@ describe("reading", () => {
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
   it("marks nothing in a chat without messages from others", async () => {
-    open(page([message(1, { author: { id: ME, name: "Leyla" } })]));
+    open(page([message(1, { author: { id: ME, name: "Leyla", picture: "/avatars/any-1.svg" } })]));
     await pass(0);
     expect(server.markRead).not.toHaveBeenCalled();
   });
@@ -298,7 +314,10 @@ describe("reading", () => {
 });
 
 describe("removing", () => {
-  const mine = message(1, { author: { id: ME, name: "Leyla" }, body: "Mine" });
+  const mine = message(1, {
+    author: { id: ME, name: "Leyla", picture: "/avatars/any-1.svg" },
+    body: "Mine",
+  });
   it("is for every message in one's own game", async () => {
     server.remove.mockResolvedValue(undefined);
     open(page([message(3, { author: TURAL })]), { viewer: viewer("organizer") });

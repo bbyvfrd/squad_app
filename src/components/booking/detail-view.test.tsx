@@ -69,12 +69,12 @@ const game = (over: Partial<GameDetail> = {}): GameDetail => ({
   spotsLeft: 6,
   status: "open",
   started: false,
-  organizer: { id: "o", name: "Elvin" },
+  organizer: { id: "o", name: "Elvin", picture: "/avatars/any-1.svg" },
   going: [],
   viewer: viewer(),
   pendingCount: null,
   notes: null,
-  roster: [{ id: "o", name: "Elvin" }],
+  roster: [{ id: "o", name: "Elvin", picture: "/avatars/any-1.svg" }],
   viewerLevel: null,
   waitlist: null,
   ...over,
@@ -210,7 +210,11 @@ describe("DetailView content", () => {
     expect(screen.queryByRole("heading", { name: "Organizer" })).toBeNull();
   });
   it("lists seven players, counts the rest and fills up to eight slots", () => {
-    const roster = Array.from({ length: 9 }, (_, i) => ({ id: `u${i}`, name: `Player${i}` }));
+    const roster = Array.from({ length: 9 }, (_, i) => ({
+      id: `u${i}`,
+      name: `Player${i}`,
+      picture: "/avatars/any-1.svg",
+    }));
     const { rerender } = render(
       <DetailView now={NOW} game={game({ roster, confirmedCount: 9 })} />,
     );
@@ -766,10 +770,10 @@ describe("a changed game", () => {
 describe("the other people in a game", () => {
   const FARID = "0198f1b2-7c3a-7d4e-8f00-00000000000f";
   const roster = [
-    { id: "o", name: "Elvin" },
-    { id: "me", name: "Leyla" },
-    { id: "gone", name: "Deleted account" },
-    { id: FARID, name: "Farid" },
+    { id: "o", name: "Elvin", picture: "/avatars/any-1.svg" },
+    { id: "me", name: "Leyla", picture: "/avatars/any-1.svg" },
+    { id: "gone", name: "Deleted account", picture: "/avatars/any-1.svg" },
+    { id: FARID, name: "Farid", picture: "/avatars/any-1.svg" },
   ];
   const show = (over: Partial<GameDetail> = {}) =>
     render(<DetailView now={NOW} viewerId="me" game={game({ roster, ...over })} />);
@@ -816,7 +820,11 @@ describe("the other people in a game", () => {
     });
   });
   it("shows everyone after the first seven", () => {
-    const many = Array.from({ length: 9 }, (_, i) => ({ id: `u${i}`, name: `Player${i}` }));
+    const many = Array.from({ length: 9 }, (_, i) => ({
+      id: `u${i}`,
+      name: `Player${i}`,
+      picture: "/avatars/any-1.svg",
+    }));
     show({ roster: many, confirmedCount: 9 });
     fireEvent.click(button(/^\+2/));
     expect(button(/^Player8$/)).toBeInTheDocument();

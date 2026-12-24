@@ -48,7 +48,13 @@ const cities = [
 ];
 const card = (city: (typeof cities)[number] | null = null) =>
   render(
-    <DetailsCard name="Leyla Aliyeva" email="leyla@example.com" city={city} cities={cities} />,
+    <DetailsCard
+      name="Leyla Aliyeva"
+      email="leyla@example.com"
+      city={city}
+      cities={cities}
+      picture={{ picture: "/avatars/any-1.svg", avatar: "any-1", hasPhoto: false }}
+    />,
   );
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });

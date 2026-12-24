@@ -35,7 +35,7 @@ beforeEach(() => vi.resetAllMocks());
 const NOW = new Date(Date.now() + 1000).toISOString();
 const row = (over: Partial<RequestRow>): RequestRow => ({
   id: "r",
-  player: { id: "x", name: "Player" },
+  player: { id: "x", name: "Player", picture: "/avatars/any-1.svg" },
   isOrganizer: false,
   status: "requested",
   cancelledBy: null,
@@ -47,11 +47,25 @@ const row = (over: Partial<RequestRow>): RequestRow => ({
   ...over,
 });
 const requests: RequestRow[] = [
-  row({ id: "r1", player: { id: "p1", name: "Farid" }, level: "advanced" }),
-  row({ id: "r2", player: { id: "p2", name: "Orxan" } }),
-  row({ id: "r0", player: { id: "o", name: "Elvin" }, isOrganizer: true, status: "approved" }),
+  row({
+    id: "r1",
+    player: { id: "p1", name: "Farid", picture: "/avatars/any-1.svg" },
+    level: "advanced",
+  }),
+  row({ id: "r2", player: { id: "p2", name: "Orxan", picture: "/avatars/any-1.svg" } }),
+  row({
+    id: "r0",
+    player: { id: "o", name: "Elvin", picture: "/avatars/any-1.svg" },
+    isOrganizer: true,
+    status: "approved",
+  }),
   // a level, so "No level set" stays unique: confirmed rows show levels too (artboard)
-  row({ id: "r3", player: { id: "p3", name: "Aydan" }, status: "approved", level: "amateur" }),
+  row({
+    id: "r3",
+    player: { id: "p3", name: "Aydan", picture: "/avatars/any-1.svg" },
+    status: "approved",
+    level: "amateur",
+  }),
 ];
 const game = (over: Partial<GameDetail> = {}): GameDetail => ({
   id: "0198f1b2-7c3a-7d4e-8f00-123456789abc",
@@ -69,7 +83,7 @@ const game = (over: Partial<GameDetail> = {}): GameDetail => ({
   spotsLeft: 6,
   status: "open",
   started: false,
-  organizer: { id: "o", name: "Elvin" },
+  organizer: { id: "o", name: "Elvin", picture: "/avatars/any-1.svg" },
   going: [],
   pendingCount: 2,
   notes: null,
@@ -93,11 +107,15 @@ describe("ManageRequests", () => {
   it("shows a player's note, before and after approval, and nothing without one", () => {
     const { container } = render(
       screenFor(game(), [
-        row({ id: "r1", player: { id: "p1", name: "Farid" }, note: "I play in goal" }),
-        row({ id: "r2", player: { id: "p2", name: "Orxan" } }),
+        row({
+          id: "r1",
+          player: { id: "p1", name: "Farid", picture: "/avatars/any-1.svg" },
+          note: "I play in goal",
+        }),
+        row({ id: "r2", player: { id: "p2", name: "Orxan", picture: "/avatars/any-1.svg" } }),
         row({
           id: "r3",
-          player: { id: "p3", name: "Aydan" },
+          player: { id: "p3", name: "Aydan", picture: "/avatars/any-1.svg" },
           status: "approved",
           note: "At 20:00",
         }),
@@ -351,7 +369,10 @@ describe("focus after a write", () => {
 
 describe("ManageRequests, the options of a player", () => {
   it("offers them for everyone but the organizer and a deleted account", () => {
-    const gone = row({ id: "r4", player: { id: "p4", name: "Deleted account" } });
+    const gone = row({
+      id: "r4",
+      player: { id: "p4", name: "Deleted account", picture: "/avatars/any-1.svg" },
+    });
     render(screenFor(game(), [...requests, gone]));
     const names = screen
       .getAllByRole("button", { name: /^Report or block / })

@@ -43,7 +43,8 @@ export const REQUEST_NOTE_MAX = 200; // the database checks it too
 export const PAGE_SIZE = 20;
 export const MAP_MAX = 300; // the most a map view shows at once
 
-export type Person = { id: string; name: string };
+// `picture` is the address of their photo, or of an avatar: everyone has one.
+export type Person = { id: string; name: string; picture: string };
 
 // The listed venue a game is at. null when the place was typed, not set, or the listing
 // was removed.

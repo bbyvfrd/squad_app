@@ -5,7 +5,8 @@ import "server-only";
 import { and, count, eq, gt, sql } from "drizzle-orm";
 import type { Tx } from "@/lib/booking/facts";
 import { playersOf } from "@/lib/booking/games";
-import { getDisplayName } from "@/lib/booking/reads";
+import { getPerson } from "@/lib/booking/reads";
+import type { Person } from "@/lib/booking/types";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { gameChatReads, gameChats, gameMessages, games } from "@/lib/db/schema";
@@ -44,7 +45,7 @@ export async function sendMessage(
   now: Date = new Date(),
 ): Promise<{ message: ChatMessage; existing: boolean }> {
   const id = idempotencyKey?.toLowerCase() ?? newId(); // Postgres returns ids in lower case
-  const name = await getDisplayName(authorId);
+  const author = await getPerson(authorId);
   return db.transaction(async (tx) => {
     const chat = await chatFor(tx, authorId, gameId);
     const seq = await nextChange(tx, gameId);
@@ -54,7 +55,7 @@ export async function sendMessage(
       if (sent.authorId !== authorId || sent.gameId !== gameId) {
         throw new ChatError("INVALID_INPUT");
       }
-      return { message: toSent(sent, name), existing: true };
+      return { message: toSent(sent, author), existing: true };
     }
     if (isClosed(chat, now)) throw new ChatError("CHAT_CLOSED");
     const [recent] = await tx
@@ -82,14 +83,14 @@ export async function sendMessage(
       (player) => player === chat.organizerId || !blockers.includes(player),
     );
     await notify(tx, { kind: "chat_message", to, gameId, actorId: authorId, now });
-    return { message: toSent(added, name), existing: false };
+    return { message: toSent(added, author), existing: false };
   });
 }
 
-const toSent = (m: typeof gameMessages.$inferSelect, name: string): ChatMessage => ({
+const toSent = (m: typeof gameMessages.$inferSelect, author: Person): ChatMessage => ({
   id: m.id,
   seq: m.seq,
-  author: { id: m.authorId, name },
+  author,
   body: m.removedBy ? null : m.body,
   sentAt: m.createdAt.toISOString(),
   removedBy: m.removedBy,

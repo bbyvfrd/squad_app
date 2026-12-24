@@ -28,8 +28,8 @@ const game = (n: number, over: Partial<GameSummary> = {}): GameSummary => ({
   spotsLeft: 3,
   status: "open",
   started: false,
-  organizer: { id: "o", name: "Elvin" },
-  going: [{ id: "o", name: "Elvin" }],
+  organizer: { id: "o", name: "Elvin", picture: "/avatars/any-1.svg" },
+  going: [{ id: "o", name: "Elvin", picture: "/avatars/any-1.svg" }],
   viewer: {
     role: "organizer",
     participationId: null,

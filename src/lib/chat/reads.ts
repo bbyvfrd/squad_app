@@ -2,7 +2,7 @@
 // verified session.
 import "server-only";
 import { and, asc, count, desc, eq, gt, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
-import { nameOf } from "@/lib/booking/reads";
+import { personColumns, toPerson } from "@/lib/booking/reads";
 import { db } from "@/lib/db/client";
 import { gameChatReads, gameMessages, games, profiles } from "@/lib/db/schema";
 import { notBlockedBy } from "@/lib/safety/blocked";
@@ -18,8 +18,7 @@ const messageColumns = {
   seq: gameMessages.seq,
   change: gameMessages.change,
   authorId: gameMessages.authorId,
-  fullName: profiles.fullName,
-  displayName: profiles.displayName,
+  ...personColumns,
   body: gameMessages.body,
   createdAt: gameMessages.createdAt,
   removedBy: gameMessages.removedBy,
@@ -44,7 +43,7 @@ type MessageRow = Awaited<ReturnType<typeof selectMessages>>[number];
 const toMessage = (r: MessageRow): ChatMessage => ({
   id: r.id,
   seq: r.seq,
-  author: { id: r.authorId, name: nameOf(r) },
+  author: toPerson(r.authorId, r),
   body: r.removedBy ? null : r.body,
   sentAt: r.createdAt.toISOString(),
   removedBy: r.removedBy,

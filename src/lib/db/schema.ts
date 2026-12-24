@@ -79,7 +79,9 @@ export const profiles = pgTable(
     id: uuid("id").primaryKey().notNull(),
     fullName: text("full_name").notNull(),
     displayName: text("display_name"),
-    avatarUrl: text("avatar_url"),
+    avatarUrl: text("avatar_url"), // unused: a picture is one of the next two
+    avatar: text("avatar"), // a key of lib/profile/avatars.ts; null = never chosen
+    photoId: uuid("photo_id"), // names the files in the bucket; null = no photo
     accountType: accountType("account_type"), // null while undecided
     cityId: smallint("city_id").references(() => cities.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

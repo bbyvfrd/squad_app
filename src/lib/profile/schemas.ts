@@ -4,6 +4,7 @@ import { z } from "zod";
 import { personName } from "@/lib/auth/schemas";
 import { noNul } from "@/lib/booking/schemas";
 import { SPORT_KEYS } from "@/lib/booking/types";
+import { AVATAR_KEYS, PHOTO_SIZES } from "./avatars";
 import { CITY_KEY_MAX } from "@/lib/venues/types";
 
 export const profileChangeSchema = z
@@ -24,7 +25,11 @@ export const profileChangeSchema = z
       .max(SPORT_KEYS.length)
       .transform((picked) => SPORT_KEYS.filter((k) => picked.includes(k)))
       .optional(),
+    // Takes the place of a photo, which is deleted.
+    avatar: z.enum(AVATAR_KEYS).optional(),
   })
-  .refine((c) => c.name !== undefined || c.city !== undefined || c.sports !== undefined);
+  .refine((c) => Object.values(c).some((v) => v !== undefined));
 export type ProfileChange = z.output<typeof profileChangeSchema>;
 export type ProfileChangeBody = z.input<typeof profileChangeSchema>;
+
+export const photoSizeSchema = z.enum(PHOTO_SIZES).default("small");

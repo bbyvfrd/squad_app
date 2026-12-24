@@ -19,6 +19,7 @@ import {
   type GameFacts,
   type ParticipationFacts,
 } from "./rules";
+import { personColumns, toPerson } from "./reads";
 import type { Actor, ParticipationAction, ParticipationStatus, RequestRow } from "./types";
 
 function isUniqueViolation(err: unknown): boolean {
@@ -213,8 +214,7 @@ export async function listRequestsForOrganizer(
       cancelledBy: participations.cancelledBy,
       requestedAt: participations.requestedAt,
       decidedAt: participations.decidedAt,
-      fullName: profiles.fullName,
-      displayName: profiles.displayName,
+      ...personColumns,
       level: clientSportSkills.skillLevel,
     })
     .from(participations)
@@ -231,7 +231,7 @@ export async function listRequestsForOrganizer(
 
   return rows.map((r) => ({
     id: r.id,
-    player: { id: r.playerId, name: r.displayName?.trim() || r.fullName },
+    player: toPerson(r.playerId, r),
     isOrganizer: r.playerId === g.organizerId,
     status: r.status,
     cancelledBy: r.cancelledBy,

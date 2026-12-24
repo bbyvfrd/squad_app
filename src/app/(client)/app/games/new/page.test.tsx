@@ -127,7 +127,7 @@ describe("NewGamePage", () => {
       spotsLeft: 3,
       status: "open",
       started: true,
-      organizer: { id: "u1", name: "Elvin" },
+      organizer: { id: "u1", name: "Elvin", picture: "/avatars/any-1.svg" },
       going: [],
       viewer: {
         role: "organizer",

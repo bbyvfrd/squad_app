@@ -20,13 +20,13 @@ describe("IntentPage", () => {
     window.history.replaceState(null, "", "/intent");
   });
 
-  it("offers the eight sports with none picked", () => {
+  it("offers the eight sports and two sets of avatars, with none picked", () => {
     render(<IntentPage />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("How will you use SQUAD?");
     const chips = screen
       .getAllByRole("button")
       .filter((b) => b.getAttribute("aria-pressed") !== null);
-    expect(chips).toHaveLength(8);
+    expect(chips).toHaveLength(10);
     for (const chip of chips) expect(chip).toHaveAttribute("aria-pressed", "false");
   });
 
@@ -49,6 +49,30 @@ describe("IntentPage", () => {
     expect(profileClient.update).toHaveBeenCalledExactlyOnceWith({
       sports: ["padel", "football"],
     });
+  });
+
+  it("gives an avatar from the set they pick, shows it and saves it", async () => {
+    vi.mocked(profileClient.update).mockResolvedValue();
+    render(<IntentPage />);
+    const face = (name: string) =>
+      screen.getByRole("button", { name }).querySelector("img")!.getAttribute("src");
+    tap("Man");
+    expect(face("Man")).toMatch(/^\/avatars\/man-\d\.svg$/);
+    tap("Woman"); // instead
+    expect(screen.getByRole("button", { name: "Man" })).toHaveAttribute("aria-pressed", "false");
+    const [, avatar] = face("Woman")!.match(/^\/avatars\/(woman-\d)\.svg$/)!;
+    tap(/continue/i);
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith("/app"));
+    expect(profileClient.update).toHaveBeenCalledExactlyOnceWith({ avatar });
+  });
+
+  it("can take the avatar back", () => {
+    render(<IntentPage />);
+    tap("Man");
+    tap("Man");
+    tap(/continue/i);
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(profileClient.update).not.toHaveBeenCalled();
   });
 
   it("saves nothing without a pick, and never with Skip", () => {

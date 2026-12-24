@@ -30,7 +30,7 @@ const request = (method: string, body?: unknown, headers: Record<string, string>
 const MESSAGE = {
   id: ID,
   seq: 1,
-  author: { id: "u1", name: "Leyla" },
+  author: { id: "u1", name: "Leyla", picture: "/avatars/any-1.svg" },
   body: "Hi",
   sentAt: "2026-06-02T12:00:00.000Z",
   removedBy: null,
