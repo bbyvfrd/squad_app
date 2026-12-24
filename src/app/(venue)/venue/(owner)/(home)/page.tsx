@@ -1,12 +1,10 @@
-import { redirect } from "next/navigation";
 import { Banner } from "@/components/booking/banner";
 import { EmptyBlock } from "@/components/booking/empty-block";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { OwnerHeader } from "@/components/venues/owner-header";
 import { VenueCard } from "@/components/venues/venue-card";
-import { isAuthError } from "@/lib/auth/errors";
-import { requireUser } from "@/lib/auth/session";
+import { requireOwner } from "@/lib/auth/guards";
 import { getVenueProfile, listMyVenues } from "@/lib/venues/reads";
 import { VENUE_CAP, type VenueSummary } from "@/lib/venues/types";
 
@@ -14,16 +12,8 @@ export const dynamic = "force-dynamic";
 
 // Port of Dashboard (design/screens/venues/screens-venues-v1.jsx, board 62).
 export default async function OwnerHome() {
-  const user = await requireUser();
-  const [venues, profile] = await Promise.all([
-    listMyVenues(user.id).catch((e: unknown) => {
-      // The layout redirects this account, but the page renders at the same time. Setup
-      // sends a player on to /app.
-      if (isAuthError(e) && e.code === "WRONG_ACCOUNT_TYPE") redirect("/venue/setup");
-      throw e;
-    }),
-    getVenueProfile(user.id),
-  ]);
+  const user = await requireOwner();
+  const [venues, profile] = await Promise.all([listMyVenues(user.id), getVenueProfile(user.id)]);
   return (
     <div className="v1-scroll">
       <OwnerHeader businessName={profile?.businessName ?? ""} email={user.email} />

@@ -1,12 +1,17 @@
 // e2e/venues.spec.ts
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, request, test, type Locator, type Page } from "@playwright/test";
 import {
   api,
+  arrived,
   cleanUp,
   cleanUpLater,
   createGame,
+  dayInBaku,
+  holdPages,
+  openPlaceholder,
   overflowing,
   setTheme,
+  shapes,
   tomorrowInBaku,
   withUsers,
 } from "./helpers/booking";
@@ -67,7 +72,7 @@ test("an owner lists a venue, a player creates a game there, and it keeps its pl
   await withUsers(browser, baseURL, 1, async (player) => {
     // The player finds it and creates a game there.
     await player.goto("/app");
-    await link(player, "Venues").click();
+    await player.getByRole("link", { name: "Venues", exact: true }).click();
     await player.getByLabel("Search venues").fill(name);
     await expect(player).toHaveURL(/[?&]q=/);
     await link(player, name).click();
@@ -83,6 +88,10 @@ test("an owner lists a venue, a player creates a game there, and it keeps its pl
     await expect(heading(player, "E2E at a venue")).toBeVisible();
     await expect(link(player, name)).toHaveAttribute("href", venuePath);
 
+    const gameUrl = player.url();
+    await findByFilters(player, venuePath.split("/").pop()!);
+    await findBySearch(player, { id: venuePath.split("/").pop()!, name });
+
     // The owner removes it.
     await link(owner, `Edit ${name}`).click();
     await button(owner, "Remove venue").click();
@@ -91,13 +100,320 @@ test("an owner lists a venue, a player creates a game there, and it keeps its pl
     await expect(heading(owner, "No venues yet")).toBeVisible();
 
     // The game keeps the place, which leads nowhere now.
-    await player.reload();
+    await player.goto(gameUrl);
     await expect(player.getByText(`${name}, ${address}`)).toBeVisible();
     await expect(link(player, name)).toHaveCount(0);
     await player.goto(venuePath);
     await expect(heading(player, "This venue is not available")).toBeVisible();
+
+    await narrowVenues(owner, player, draft);
   });
 });
+
+// Clears the filters of an empty list on a slow connection: the list shows that it is updating
+// until the plain one arrives.
+async function clearFilters(player: Page, plain: "/app/games" | "/app/venues") {
+  await player.route(`**${plain}?_rsc=*`, async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue().catch(() => {});
+  });
+  const list = player.locator("[aria-busy]");
+  await expect(list).toHaveAttribute("aria-busy", "false");
+  await link(player, "Clear filters").click();
+  await expect(list).toHaveAttribute("aria-busy", "true", { timeout: 1000 });
+  await expect(player).toHaveURL(plain);
+  await expect(list).toHaveAttribute("aria-busy", "false");
+  await player.unrouteAll({ behavior: "ignoreErrors" });
+}
+
+// Narrows this owner's venues in the sheet, sorts them, opens one and comes back.
+async function narrowVenues(owner: Page, player: Page, word: string) {
+  const list = (name: string, amount: number, unit: "hour" | "visit") =>
+    listVenue(owner, { name: `${word} ${name}`, price: { amount, unit } });
+  await list("Arena", 90, "hour");
+  const court = await list("Court", 40, "hour");
+  await list("Pool", 12, "visit");
+  const game = await createGame(player, { venueId: court.id });
+
+  const box = player.getByLabel("Search venues");
+  const found = player.locator('a[href^="/app/venues/"]');
+  const names = async (...expected: string[]) => {
+    await expect(found).toHaveCount(expected.length);
+    for (const [i, name] of expected.entries()) {
+      await expect(found.nth(i)).toContainText(`${word} ${name}`);
+    }
+  };
+  const sheet = dialog(player);
+  const show = sheet.getByRole("button", { name: /^Show/ });
+  const searched = `/app/venues?${new URLSearchParams({ q: word })}`;
+
+  await player.goto(searched);
+  await names("Arena", "Court", "Pool");
+
+  // The slider works by keyboard, and says its value in words.
+  await button(player, "Filters").click();
+  await expect(show).toHaveText("Show 3 venues");
+  await sheet.getByRole("button", { name: "Per hour" }).click();
+  await expect(show).toHaveText("Show 2 venues");
+  const slider = sheet.getByRole("slider", { name: "Highest price" });
+  await slider.focus();
+  await player.keyboard.press("Home");
+  await expect(slider).toHaveAttribute("aria-valuetext", "Up to 5 ₼ per hour");
+  for (let i = 0; i < 7; i++) await player.keyboard.press("ArrowRight");
+  await expect(slider).toHaveAttribute("aria-valuetext", "Up to 40 ₼ per hour");
+  await expect(show).toHaveText("Show 1 venue");
+  await player.keyboard.press("End");
+  await expect(slider).toHaveAttribute("aria-valuetext", "Any price per hour");
+  await player.keyboard.press("ArrowLeft");
+  await expect(slider).toHaveAttribute("aria-valuetext", "Up to 145 ₼ per hour");
+  await expect(player).toHaveURL(searched);
+
+  // On a slow connection, a search typed while the sheet's list is coming keeps both.
+  await player.route("**/app/venues?*", async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue().catch(() => {});
+  });
+  await show.click();
+  await expect(button(player, "Filters, 1 on")).toBeVisible({ timeout: 1000 });
+  await box.fill(`${word} court`);
+  await expect(player).toHaveURL(
+    `/app/venues?${new URLSearchParams({ q: `${word} court`, unit: "hour", maxPrice: "145" })}`,
+  );
+  await names("Court");
+  await expect(box).toHaveValue(`${word} court`);
+  await expect(box).toBeFocused();
+  await player.unrouteAll({ behavior: "ignoreErrors" });
+
+  // Lowest price: hourly first, then per visit. It isn't counted as a filter.
+  await player.goto(searched);
+  await button(player, "Filters").click();
+  await sheet.getByRole("button", { name: "Lowest price" }).click();
+  await show.click();
+  await expect(player).toHaveURL(`${searched}&sort=price`);
+  await names("Court", "Arena", "Pool");
+  await expect(button(player, "Filters")).toHaveAccessibleName("Filters");
+
+  await button(player, "Filters").click();
+  await sheet.getByRole("button", { name: "Has upcoming games" }).click();
+  await expect(show).toHaveText("Show 1 venue");
+  await show.click();
+  const filtered = `${searched}&games=1&sort=price`;
+  await expect(player).toHaveURL(filtered);
+  await names("Court");
+
+  // Back keeps the filters and the order, also after a reload. The tab clears them.
+  await found.click();
+  await expect(heading(player, court.name)).toBeVisible();
+  await player.reload();
+  await expect(link(player, "Back")).toHaveAttribute("href", filtered);
+  await link(player, "Back").click();
+  await expect(player).toHaveURL(filtered);
+  await names("Court");
+
+  // Also from a game there, and after going round: the venue again, then the list.
+  await found.click();
+  await link(player, game.title).click();
+  await expect(heading(player, game.title)).toBeVisible();
+  await link(player, court.name).click();
+  await expect(heading(player, court.name)).toBeVisible();
+  await link(player, game.title).click();
+  await expect(heading(player, game.title)).toBeVisible();
+  await player.reload();
+  await expect(link(player, "Back")).toHaveAttribute("href", court.url);
+  await link(player, "Back").click();
+  await expect(heading(player, court.name)).toBeVisible();
+  await expect(link(player, "Back")).toHaveAttribute("href", filtered);
+  await link(player, "Back").click();
+  await expect(player).toHaveURL(filtered);
+  await names("Court");
+
+  await player.getByRole("navigation", { name: "Primary" }).getByText("Venues").click();
+  await expect(player).toHaveURL("/app/venues");
+  await expect(box).toHaveValue("");
+
+  await player.goto(`${searched}+nothing`);
+  await expect(heading(player, "No venues match")).toBeVisible();
+  await clearFilters(player, "/app/venues");
+  await expect(box).toHaveValue("");
+}
+
+// Finds a game at the venue, in Baku, by its day, sport and city, opens it and comes back.
+async function findByFilters(player: Page, venueId: string) {
+  const day = dayInBaku(11);
+  const game = await createGame(player, {
+    venueId,
+    sport: "swimming",
+    startsAt: `${day}T00:30:00+04:00`, // the day before in UTC
+  });
+  const days = player.getByRole("navigation", { name: "Filter by day" });
+  const chosenDay = days.locator('[aria-current="page"]');
+  const list = player.locator("[aria-busy]");
+
+  await player.goto("/app/games");
+  await expect(days.getByRole("link")).toHaveCount(14);
+
+  // On a slow connection a filter answers at once, and a second one builds on it.
+  await player.route("**/app/games?*", async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue().catch(() => {});
+  });
+  // exact: the game's own card can be on this page, and its name starts with the sport
+  const swimming = player.getByRole("link", { name: "Swimming", exact: true });
+  await swimming.click();
+  await expect(swimming).toHaveAttribute("aria-current", "page", { timeout: 1000 });
+  await expect(list).toHaveAttribute("aria-busy", "true", { timeout: 1000 });
+  await days.getByRole("link").nth(11).click();
+  await expect(chosenDay).toHaveCount(1, { timeout: 1000 });
+  await expect(player).toHaveURL(`/app/games?sport=swimming&day=${day}`);
+  await expect(list).toHaveAttribute("aria-busy", "false");
+  await player.unrouteAll({ behavior: "ignoreErrors" });
+
+  await button(player, "City: All cities").click();
+  await dialog(player).getByRole("link", { name: "Baku" }).click();
+  const outside = `/app/games?sport=swimming&city=baku&day=${day}`;
+  await expect(player).toHaveURL(outside);
+
+  // The sheet counts what its choices leave, and applies them together.
+  await button(player, "Filters").click();
+  const sheet = dialog(player);
+  const show = sheet.getByRole("button", { name: /^Show/ });
+  await expect(show).toHaveText(/^Show \d+ games?$/);
+  await sheet.getByRole("button", { name: "Night" }).click();
+  await sheet.getByRole("button", { name: "Amateur" }).click(); // the game is for all levels
+  await sheet.getByRole("button", { name: "Has spots left" }).click();
+  await expect(sheet.getByRole("status")).toHaveAttribute("aria-busy", "false");
+  const counted = (await show.innerText()).match(/\d+/)![0];
+  expect(Number(counted)).toBeGreaterThan(0);
+  await expect(player).toHaveURL(outside);
+  await show.click();
+  const filtered = `${outside}&time=night&level=amateur&spots=1`;
+  await expect(player).toHaveURL(filtered);
+  const total = `${counted} open ${counted === "1" ? "game" : "games"}`;
+  await expect(player.getByRole("heading", { name: total, exact: true })).toBeVisible();
+  const filters = button(player, "Filters, 3 on");
+  await expect(filters).toBeFocused();
+
+  // Closing it drops what was changed.
+  await filters.click();
+  await sheet.getByRole("button", { name: "Night" }).click();
+  await player.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await expect(player).toHaveURL(filtered);
+  await filters.click();
+  await expect(sheet.getByRole("button", { pressed: true })).toHaveCount(3);
+  await sheet.getByRole("button", { name: "Close" }).click();
+
+  // Back keeps the filters, also after a reload.
+  await link(player, game.title).click();
+  await expect(heading(player, game.title)).toBeVisible();
+  await player.reload();
+  // The server can't know the list: Back in its placeholder leads to the plain one.
+  await expect(link(player, "Back")).toHaveAttribute("href", filtered);
+  await link(player, "Back").click();
+  await expect(player).toHaveURL(filtered);
+  await expect(link(player, game.title)).toBeVisible();
+
+  // Also from the game's venue, by way of the game.
+  await link(player, game.title).click();
+  await player.locator(`a[href="/app/venues/${venueId}"]`).click();
+  await expect(player).toHaveURL(`/app/venues/${venueId}`);
+  await expect(link(player, "Back")).toHaveAttribute("href", game.url);
+  await link(player, "Back").click();
+  await expect(heading(player, game.title)).toBeVisible();
+  await expect(link(player, "Back")).toHaveAttribute("href", filtered);
+  await link(player, "Back").click();
+  await expect(player).toHaveURL(filtered);
+  await expect(link(player, game.title)).toBeVisible();
+
+  await button(player, "City: Baku").click();
+  await dialog(player).getByRole("link", { name: "Ganja" }).click();
+  await expect(link(player, game.title)).toHaveCount(0);
+  await expect(heading(player, "No games match")).toBeVisible();
+  await clearFilters(player, "/app/games");
+  await player.goBack();
+  await expect(button(player, "City: Ganja")).toBeVisible();
+
+  // The chosen day again shows all days, and the tab clears the rest.
+  await chosenDay.click();
+  await expect(player).toHaveURL(
+    "/app/games?sport=swimming&city=ganja&time=night&level=amateur&spots=1",
+  );
+
+  // Reset leaves the filters outside the sheet alone.
+  await filters.click();
+  await sheet.getByRole("button", { name: "Reset" }).click();
+  await show.click();
+  await expect(player).toHaveURL("/app/games?sport=swimming&city=ganja");
+  await player.getByRole("navigation", { name: "Primary" }).getByText("Games").click();
+  await expect(player).toHaveURL("/app/games");
+  await expect(button(player, "City: All cities")).toBeVisible();
+
+  // An item that wasn't opened from a list leads to the plain one.
+  await player.goto(game.url);
+  await link(player, "Back").click();
+  await expect(player).toHaveURL("/app/games");
+}
+
+// Finds the venue and its games from Home, opens both and comes back to the same results.
+async function findBySearch(player: Page, venue: { id: string; name: string }) {
+  for (let i = 0; i < 5; i++) {
+    const startsAt = `${dayInBaku(12)}T1${i}:00:00+04:00`;
+    await createGame(player, { venueId: venue.id, startsAt });
+  }
+  const box = player.getByRole("textbox", { name: "Search games, venues and sports" });
+  const games = player.getByRole("region", { name: "Games" }).locator('a[href^="/app/games/"]');
+  const found = `/app/search?${new URLSearchParams({ q: venue.name.toUpperCase() })}`;
+
+  await player.goto("/app");
+  await link(player, "Search games, venues and sports").click();
+  await expect(box).toBeFocused();
+  await expect(link(player, "Swimming")).toBeVisible();
+
+  // On a slow connection the first answer comes last, and changes nothing.
+  let late = 0;
+  await player.route("**/app/search?q=nothing-has*", async (route) => {
+    await new Promise((done) => setTimeout(done, 2000));
+    await route.continue().catch(() => {});
+    late++;
+  });
+  await box.pressSequentially("nothing-has-this-name");
+  await player.waitForRequest(/app\/search\?q=nothing-has/);
+  await box.fill(venue.name.toUpperCase());
+  await expect(games).toHaveCount(5);
+  await expect.poll(() => late).toBeGreaterThan(0);
+  await player.waitForTimeout(500);
+  await expect(games).toHaveCount(5);
+  await expect(box).toHaveValue(venue.name.toUpperCase());
+  await expect(player).toHaveURL(found);
+  await player.unrouteAll({ behavior: "ignoreErrors" });
+
+  await link(player, "Show more games").click();
+  await expect(games).toHaveCount(7);
+  await expect(link(player, "Show more games")).toHaveCount(0);
+  const titles = await games.evaluateAll((all) => all.map((a) => a.textContent));
+  expect(new Set(titles).size).toBe(7);
+
+  // Back from a game and from the venue: the same results, the added ones included.
+  await games.last().click();
+  await expect(player).toHaveURL(/\/app\/games\//);
+  await player.reload();
+  await expect(link(player, "Back")).toHaveAttribute("href", `${found}&games=10`);
+  await link(player, "Back").click();
+  await expect(player).toHaveURL(`${found}&games=10`);
+  await expect(box).toHaveValue(venue.name.toUpperCase());
+  await expect(games).toHaveCount(7);
+  await player.getByRole("region", { name: "Venues" }).getByRole("link").click();
+  await expect(heading(player, venue.name)).toBeVisible();
+  await link(player, "Back").click();
+  await expect(games).toHaveCount(7);
+
+  await box.fill("nothing-has-this-name");
+  await expect(heading(player, "Nothing found")).toBeVisible();
+  await expect(link(player, "Create game")).toBeVisible();
+  await box.fill("swim");
+  await link(player, "Swimming games").click();
+  await expect(player).toHaveURL("/app/games?sport=swimming");
+}
 
 // "Back from setup leaves the account undecided" is in auth-backend.spec.ts.
 test("each account stays on its own side", async ({ browser, baseURL }) => {
@@ -107,10 +423,42 @@ test("each account stays on its own side", async ({ browser, baseURL }) => {
     await expect(owner).toHaveURL(/\/venue$/);
     await expect(heading(owner, "Your venues")).toBeVisible();
 
+    await owner.goto("/app/profile"); // a profile is a player's
+    await expect(owner).toHaveURL(/\/venue$/);
+    await expect(heading(owner, "Your venues")).toBeVisible();
+
     await player.goto("/app");
     await expect(heading(player, "No games yet")).toBeVisible();
     await player.goto("/venue");
     await expect(player).toHaveURL(/\/app$/);
+
+    // A placeholder goes out before the account is known, so look at what is sent and not
+    // only at where the browser ends up. The words are ones only the pages have.
+    await expectNothingOf(owner, "/app", ["Hi, ", "No games yet"]);
+    await expectNothingOf(owner, "/app/games/new", ["Name your game"]);
+    await expectNothingOf(player, "/venue", ["No venues yet", "Add venue"]);
+    await expectNothingOf(player, "/venue/listings/new", ["As players know it"]);
+    // Signed out, with the one header that takes a request past the proxy.
+    const anyone = await request.newContext({ baseURL });
+    for (const path of ["/app", "/app/games/new", "/venue", "/venue/listings/new"]) {
+      const res = await anyone.get(path, { headers: { "next-router-prefetch": "1" } });
+      const sent = await res.text();
+      expect(sent, path).toMatch(/\/signin/);
+      expect(sent, path).not.toMatch(/Hi, |No games yet|Name your game|No venues yet|As players/);
+    }
+    await anyone.dispose();
+
+    // The owner's taps answer at once too.
+    await owner.waitForLoadState("networkidle");
+    const release = await holdPages(owner);
+    await link(owner, "Add venue").click();
+    await expect(heading(owner, "Add venue")).toBeVisible();
+    await expect(shapes(owner).first()).toBeVisible();
+    await expect(owner.getByLabel("Name")).toHaveCount(0);
+    release();
+    await expect(owner.getByLabel("Name")).toBeVisible();
+    await link(owner, "Back").click();
+    await expect(heading(owner, "Your venues")).toBeVisible();
 
     // Signing in again leads each venue account to its own side.
     const { user } = await api<{ user: { email: string } }>(owner, "GET", "/api/v1/me");
@@ -126,6 +474,18 @@ test("each account stays on its own side", async ({ browser, baseURL }) => {
   });
 });
 
+// What the server sends to a full load and to a tap has none of these words.
+async function expectNothingOf(page: Page, path: string, words: string[]) {
+  const sent = await page.evaluate(async (url) => {
+    const load = async (headers: HeadersInit) => (await fetch(url, { headers })).text();
+    return [await load({}), await load({ rsc: "1" })];
+  }, path);
+  for (const body of sent) {
+    expect(body, path).toContain("NEXT_REDIRECT");
+    for (const word of words) expect(body, path).not.toContain(word);
+  }
+}
+
 // The longest a name, address and business name can be, with nowhere to break. Real words
 // at the front, so a search finds the venue.
 const long = (name: string) => ({
@@ -134,16 +494,31 @@ const long = (name: string) => ({
 });
 
 // Every screen in both themes at phone width: no serious axe violation, nothing too wide.
-async function inBothThemes(pages: Page[], walk: (check: Check) => Promise<void>) {
+async function inBothThemes(
+  pages: Page[],
+  walk: (check: Check, placeholders: Placeholders) => Promise<void>,
+) {
   for (const page of pages) await page.setViewportSize({ width: 390, height: 844 });
   for (const theme of ["light", "dark"] as const) {
     for (const page of pages) await setTheme(page, theme);
-    await walk(async (page, screen, ready) => {
+    const audit = async (page: Page, screen: string) => {
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-      await expect(ready).toBeVisible();
       await expectAccessible(page, `${theme} ${screen}`);
       expect.soft(await overflowing(page), `${theme} ${screen}`).toEqual([]);
-    });
+    };
+    await walk(
+      async (page, screen, ready) => {
+        await arrived(page);
+        await expect(ready).toBeVisible();
+        await audit(page, screen);
+      },
+      async (page, ...paths) => {
+        for (const path of paths) {
+          await openPlaceholder(page, path);
+          await audit(page, `placeholder of ${path}`);
+        }
+      },
+    );
   }
 }
 // The screens are the same on every deployment, and a hosted Supabase project takes 30
@@ -152,6 +527,7 @@ const AUDITED_IN_CI = "screens are audited before they are deployed";
 
 // `ready` is something only the loaded screen has.
 type Check = (page: Page, screen: string, ready: Locator) => Promise<void>;
+type Placeholders = (page: Page, ...paths: string[]) => Promise<void>;
 
 test("every owner screen passes axe in light and dark, and fits 390px with long words", async ({
   browser,
@@ -165,9 +541,12 @@ test("every owner screen passes axe in light and dark, and fits 390px with long 
     const venue = await listVenue(owner, long(venueName()));
     const edit = `/venue/listings/${venue.id}/edit`;
 
-    await inBothThemes([owner, newcomer, undecided], async (check) => {
+    await inBothThemes([owner, newcomer, undecided], async (check, placeholders) => {
+      await placeholders(undecided, "/venue/setup");
+      await placeholders(owner, "/venue", "/venue/listings/new", edit);
+
       await undecided.goto("/venue/setup");
-      await check(undecided, "setup", heading(undecided, "Set up your venue account"));
+      await check(undecided, "setup", button(undecided, "Continue"));
       await button(undecided, "Continue").click();
       await check(undecided, "setup errors", undecided.getByText("Enter your business name"));
 
@@ -180,13 +559,13 @@ test("every owner screen passes axe in light and dark, and fits 390px with long 
       await check(owner, "account sheet", button(owner, /sign out/i));
 
       await owner.goto("/venue/listings/new");
-      await check(owner, "new listing", heading(owner, "Add venue"));
+      await check(owner, "new listing", button(owner, "Publish venue"));
       await owner.getByLabel("Price in manat").fill("20000");
       await button(owner, "Publish venue").click();
       await check(owner, "new listing errors", owner.getByText("Name your venue"));
 
       await owner.goto(edit);
-      await check(owner, "edit listing", heading(owner, "Edit venue"));
+      await check(owner, "edit listing", button(owner, "Save changes"));
       await owner.getByLabel("Price in manat").fill("90");
       await button(owner, "Preview").click();
       await check(owner, "preview with changes", button(owner, "Save changes"));
@@ -196,7 +575,7 @@ test("every owner screen passes axe in light and dark, and fits 390px with long 
       await check(owner, "remove sheet", keep);
 
       await owner.goto(`${edit}?view=preview`);
-      await check(owner, "preview", owner.getByText("This is what players see."));
+      await check(owner, "preview", button(owner, "Edit"));
 
       await newcomer.goto(edit); // someone else's
       await check(newcomer, "not available", heading(newcomer, "This venue is not available"));
@@ -217,13 +596,49 @@ test("every player venue screen passes axe in light and dark, and fits 390px wit
     const empty = await listVenue(owner);
     const game = await createGame(player, { venueId: venue.id });
 
-    await inBothThemes([player], async (check) => {
+    await inBothThemes([player], async (check, placeholders) => {
+      await placeholders(
+        player,
+        "/app",
+        "/app/search?q=court",
+        "/app/games",
+        "/app/games/new",
+        game.url,
+        `${game.url}/requests`,
+        "/app/my-games",
+        "/app/venues",
+        venue.url,
+        "/app/profile",
+      );
+
       await player.goto(`/app/venues?q=${encodeURIComponent(name)}`);
       await check(player, "tab", link(player, venue.name));
       await button(player, /^City:/).click();
       await check(player, "city sheet", dialog(player).getByRole("link", { name: "All cities" }));
+      const narrowed = new URLSearchParams({
+        q: name,
+        unit: "hour",
+        maxPrice: "80",
+        sort: "price",
+      });
+      await player.goto(`/app/venues?${narrowed}`);
+      await check(player, "tab with filters on", link(player, venue.name));
+      await button(player, "Filters, 1 on").click();
+      const show = dialog(player).getByRole("button", { name: "Show 1 venue" });
+      await check(player, "filter sheet", show);
+      await dialog(player).getByRole("button", { name: "Per hour" }).click(); // turns it off
+      await check(player, "filter sheet without a price", show);
       await player.goto("/app/venues?q=nothing-has-this-name");
       await check(player, "no match", heading(player, /no venues/i));
+
+      await player.goto("/app/search");
+      await check(player, "search", link(player, "Gym / Fitness"));
+      await player.goto(`/app/search?q=${encodeURIComponent(name)}`);
+      await check(player, "search results", link(player, game.title));
+      await player.goto("/app/search?q=padel");
+      await check(player, "search, a sport", link(player, "Padel games"));
+      await player.goto(`/app/search?q=${"nothing-has-this-name".repeat(3)}`);
+      await check(player, "search, nothing found", heading(player, "Nothing found"));
 
       await player.goto(venue.url);
       await check(player, "venue page", link(player, game.title));

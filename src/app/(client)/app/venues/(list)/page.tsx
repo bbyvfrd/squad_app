@@ -1,79 +1,80 @@
 import { EmptyBlock } from "@/components/booking/empty-block";
-import { ButtonLink } from "@/components/ui/button";
+import { ReturnHere } from "@/components/booking/list-return";
+import { buttonClass, ButtonLink } from "@/components/ui/button";
+import { FilterLink } from "@/components/ui/filter-scope";
 import { VenueCard } from "@/components/venues/venue-card";
-import { requireUser } from "@/lib/auth/session";
+import { requirePlayer } from "@/lib/auth/guards";
+import { toSearchParams, type PageParams } from "@/lib/ui/list-url";
 import { isVenueError } from "@/lib/venues/errors";
-import { readVenueFilters, venuesHref } from "@/lib/venues/filters";
-import { listCities, listVenues } from "@/lib/venues/reads";
+import { readVenueFilters, toVenueQuery, venuesHref } from "@/lib/venues/filters";
+import { countVenues, listCities, listVenues } from "@/lib/venues/reads";
 
 export const dynamic = "force-dynamic";
 
 // The list of VenuesTab (design/screens/venues, board 50), under the heading and filters in
 // layout.tsx. This lives in the (list) group so its layout, loading and error screens don't
 // cover /app/venues/[id].
-export default async function VenuesPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function VenuesPage({ searchParams }: { searchParams: Promise<PageParams> }) {
+  await requirePlayer();
   const params = await searchParams;
-  await requireUser();
-  const query = new URLSearchParams(
-    Object.entries(params).flatMap(([name, value]) =>
-      [value ?? []].flat().map((v): [string, string] => [name, v]),
-    ),
-  );
-  const filters = readVenueFilters(query, await listCities());
-  const { sport, city, q } = filters;
-  const asked = { sport, city: city?.key, q };
+  const filters = readVenueFilters(toSearchParams(params), await listCities());
+  const asked = toVenueQuery(filters);
+  const { sort } = filters;
   const cursor = typeof params.cursor === "string" ? params.cursor : undefined;
-  // As on Games: a stale, hand-edited or exhausted cursor shows the first page.
-  const later = cursor
-    ? await listVenues({ ...asked, cursor }).catch((e: unknown) => {
-        if (isVenueError(e) && e.code === "INVALID_INPUT") return null;
-        throw e;
-      })
-    : null;
-  const paged = !!later?.items.length;
-  const { items, nextCursor } = paged ? later! : await listVenues(asked);
-  // listVenues returns one page, so its length is a total only if it is the only one
-  const complete = !paged && !nextCursor;
 
-  if (items.length === 0) {
-    return sport || city || q ? (
-      <EmptyBlock
-        icon="search_off"
-        title="No venues match"
-        sub="Try another sport or city, or a shorter search."
-      >
-        <ButtonLink variant="outline" href="/app/venues">
-          Clear filters
-        </ButtonLink>
-      </EmptyBlock>
-    ) : (
-      <EmptyBlock icon="stadium" title="No venues yet" sub="Nothing is listed here so far." />
-    );
+  // As on Games: a stale, hand-edited or exhausted cursor shows the first page.
+  async function readPage() {
+    const later = cursor
+      ? await listVenues({ ...asked, sort, cursor }).catch((e: unknown) => {
+          if (isVenueError(e) && e.code === "INVALID_INPUT") return null;
+          throw e;
+        })
+      : null;
+    return later?.items.length ? later : listVenues({ ...asked, sort });
   }
+  const [{ items, nextCursor }, total] = await Promise.all([readPage(), countVenues(asked)]);
+
+  const empty = items.length === 0;
+  const none = empty && Object.values(asked).every((value) => !value); // no venues at all
+  const result = empty
+    ? none
+      ? "No venues yet"
+      : "No venues match"
+    : `${total} ${total === 1 ? "venue" : "venues"}`;
 
   return (
     <>
-      <div className="v1-listhead">
-        <h2 className="v1-listhead-title">
-          {complete ? `${items.length} ${items.length === 1 ? "venue" : "venues"}` : "Venues"}
-        </h2>
-        <span className="v1-listhead-count">A to Z</span>
-      </div>
-      <div className="v1-list">
-        {items.map((v) => (
-          <VenueCard key={v.id} venue={v} href={`/app/venues/${v.id}`} />
-        ))}
-      </div>
-      {nextCursor && (
-        <div className="mt-s3 grid">
-          <ButtonLink variant="outline" href={venuesHref({ ...filters, cursor: nextCursor })}>
-            Show more
-          </ButtonLink>
-        </div>
+      {/* a changed filter keeps this element, so its new text is read out */}
+      <p role="status" className="sr-only">
+        {result}
+      </p>
+      {none ? (
+        <EmptyBlock icon="stadium" title={result} sub="Nothing is listed here so far." />
+      ) : empty ? (
+        <EmptyBlock icon="search_off" title={result} sub="Try a shorter search or fewer filters.">
+          <FilterLink href="/app/venues" className={buttonClass({ variant: "outline" })}>
+            Clear filters
+          </FilterLink>
+        </EmptyBlock>
+      ) : (
+        <>
+          <div className="v1-listhead">
+            <h2 className="v1-listhead-title">{result}</h2>
+            <span className="v1-listhead-count">{sort ? "Lowest price" : "A to Z"}</span>
+          </div>
+          <ReturnHere className="v1-list">
+            {items.map((v) => (
+              <VenueCard key={v.id} venue={v} href={`/app/venues/${v.id}`} />
+            ))}
+          </ReturnHere>
+          {nextCursor && (
+            <div className="mt-s3 grid">
+              <ButtonLink variant="outline" href={venuesHref({ ...filters, cursor: nextCursor })}>
+                Show more
+              </ButtonLink>
+            </div>
+          )}
+        </>
       )}
     </>
   );

@@ -22,6 +22,9 @@ export const SPORT_UI: Record<SportKey, { className: string; icon: IconName; lab
 // The sport's display name for screen text, so screens never reach into SPORT_UI
 // (its classes are consumed only by src/components/ui/).
 export const sportLabel = (sport: SportKey): string => SPORT_UI[sport].label;
+// The name in Home's narrow tiles, where "Gym / Fitness" takes two lines.
+export const sportShortLabel = (sport: SportKey): string =>
+  sport === "gym" ? "Gym" : sportLabel(sport);
 // The name as it reads inside a sentence: "gym", not "gym / fitness".
 export const sportInSentence = (sport: SportKey): string =>
   sport === "gym" ? "gym" : sportLabel(sport).toLowerCase();

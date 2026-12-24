@@ -10,12 +10,13 @@ import NewListingPage from "./new/page";
 
 const NOT_FOUND = new Error("next: not found");
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/venue/listings/v1/edit",
   useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
   notFound: () => {
     throw NOT_FOUND;
   },
 }));
-vi.mock("@/lib/auth/session", () => ({ requireUser: vi.fn(async () => ({ id: "u1" })) }));
+vi.mock("@/lib/auth/guards", () => ({ requireOwner: vi.fn(async () => ({ id: "u1" })) }));
 vi.mock("@/lib/venues/reads", () => ({
   getMyVenue: vi.fn(),
   getVenueProfile: vi.fn(),

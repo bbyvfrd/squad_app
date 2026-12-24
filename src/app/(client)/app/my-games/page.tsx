@@ -8,7 +8,7 @@ import {
 import { PageTopbar } from "@/components/booking/page-topbar";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { requireUser } from "@/lib/auth/session";
+import { requirePlayer } from "@/lib/auth/guards";
 import { listMyGames } from "@/lib/booking/reads";
 
 export const dynamic = "force-dynamic";
@@ -22,16 +22,16 @@ export default async function MyGamesPage({
 }: {
   searchParams: Promise<{ role?: string | string[]; when?: string | string[] }>;
 }) {
+  const user = await requirePlayer();
   const params = await searchParams;
   const query = parseMyGamesQuery(params.role, params.when);
-  const user = await requireUser();
   const now = new Date().toISOString();
   const games = await listMyGames(user.id, { ...query, limit: SHOWN + 1 });
   const past = query.when === "past";
 
   return (
     <div className="v1-scroll">
-      <PageTopbar title="My games" backHref="/app" />
+      <PageTopbar title="My games" backHref="/app" returns />
       <MyGamesTabs {...query} />
       {games.length === 0 ? (
         <Empty {...query} />

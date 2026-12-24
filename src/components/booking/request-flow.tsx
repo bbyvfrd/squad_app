@@ -9,18 +9,10 @@ import { SportChip } from "@/components/ui/sport-chip";
 import { toast } from "@/components/ui/toast";
 import { attemptWrite, bookingClient } from "@/lib/booking/client";
 import { formatDayLong, formatTimeRange } from "@/lib/booking/time";
-import { SKILL_LEVELS, type GameDetail, type SkillLevel } from "@/lib/booking/types";
-import { cn } from "@/lib/ui/cn";
+import type { GameDetail, SkillLevel } from "@/lib/booking/types";
+import { placeLine } from "@/lib/booking/view";
 import { SKILL_LABEL, sportInSentence } from "@/lib/ui/mappings";
-
-// LEVEL_DESC in design/screens/core-loop/v1-shared.jsx.
-const LEVEL_DESC: Record<SkillLevel, string> = {
-  beginner: "New to the sport, or just starting out.",
-  intermediate: "Play now and then, know the basics.",
-  amateur: "Play regularly, comfortable in a game.",
-  advanced: "Strong, competitive level.",
-  professional: "Semi-pro or pro experience.",
-};
+import { LevelChoice } from "./level-choice";
 
 // How long Send request stays inert after the level step. It lands where "Skip for
 // now" was (and near Continue), so the second tap of a double tap would otherwise send
@@ -138,29 +130,7 @@ export function RequestFlow({
       }
     >
       {asking ? (
-        <div className="gd-skill-list m-0" role="radiogroup" aria-label="Your level">
-          {SKILL_LEVELS.map((l, i) => (
-            <label key={l} className={cn("gd-skill-opt", choice === l && "is-sel")}>
-              <input
-                type="radio"
-                name="level"
-                className="sr-only"
-                checked={choice === l}
-                onChange={() => setChoice(l)}
-              />
-              <span className="gd-lvl" aria-hidden>
-                {SKILL_LEVELS.map((bar, j) => (
-                  <i key={bar} className={j <= i ? "on" : undefined} />
-                ))}
-              </span>
-              <span className="gd-skill-meta">
-                <span className="gd-skill-name">{SKILL_LABEL[l]}</span>
-                <span className="gd-skill-desc">{LEVEL_DESC[l]}</span>
-              </span>
-              <span className="gd-radio" aria-hidden />
-            </label>
-          ))}
-        </div>
+        <LevelChoice value={choice} onChange={setChoice} />
       ) : (
         <div
           ref={summary}
@@ -190,7 +160,7 @@ export function RequestFlow({
               </span>
               <span className="v1-summary-line">
                 <Icon name="location_on" size={16} className="v1-summary-ic" />
-                {game.locationText || "Location not set"}
+                {placeLine(game) || "Location not set"}
               </span>
               <span className="v1-summary-line">
                 <Icon name="signal_cellular_alt" size={16} className="v1-summary-ic" />

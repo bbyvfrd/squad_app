@@ -1,12 +1,17 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "./link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/ui/cn";
 import { Icon } from "./icon";
 import type { IconName } from "@/lib/ui/icon-names";
 
-export type TabItem = { href: string; icon: IconName; label: string };
+export type TabItem = {
+  href: string;
+  icon: IconName;
+  label: string;
+  unsure?: boolean; // keeps its place, unseen and out of reach
+};
 
 export function Tabbar({ items }: { items: TabItem[] }) {
   const pathname = usePathname();
@@ -19,6 +24,7 @@ export function Tabbar({ items }: { items: TabItem[] }) {
   return (
     <nav className="sq-tabbar" aria-label="Primary">
       {items.map((t) => {
+        if (t.unsure) return <span key={t.href} className="sq-tab invisible" aria-hidden />;
         const active = t.href === activeHref;
         return (
           <Link

@@ -5,6 +5,7 @@ import { ensureClientProfile } from "@/lib/auth/bootstrap";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { games, participations, sports, venues } from "@/lib/db/schema";
+import { findCityId } from "@/lib/venues/cities";
 import { savedPlace } from "@/lib/venues/format";
 import { BookingError } from "./errors";
 import { lockGameFacts, type Tx } from "./facts";
@@ -65,6 +66,8 @@ export async function createGame(
 
   return db.transaction(async (tx) => {
     const venue = input.venueId ? await liveVenue(tx, input.venueId) : null;
+    const typedCityId = input.city ? await findCityId(tx, input.city) : null;
+    if (input.city && typedCityId === null) throw new BookingError("INVALID_INPUT");
     const inserted = await tx
       .insert(games)
       .values({
@@ -76,7 +79,7 @@ export async function createGame(
         endsAt,
         capacity: input.capacity,
         venueId: input.venueId,
-        cityId: venue?.cityId,
+        cityId: venue ? venue.cityId : typedCityId,
         locationText: venue ? savedPlace(venue) : input.locationText,
         skillLevel: input.skillLevel,
         notes: input.notes,

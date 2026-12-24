@@ -224,13 +224,17 @@ Driven by the real query patterns, not speculative:
 | `venue_sports(sport_id)`                                                | "Venues supporting sport X"                                 |
 | `client_sport_skills(sport_id)`                                         | "All players with a level for sport X"                      |
 
+The filters added in Plan 11 needed no new index. The numbers are in the [discovery spec](specs/2026-12-23-discovery-and-profile-design.md), under Schema.
+
 Primary keys are auto-indexed; FK columns that aren't already index-leading get their own index above.
 
 ## 5. Authorization & RLS (defense in depth)
 
 **Authorization is enforced in the app layer; RLS is not a backstop on the `/api/v1` path.** The app `lib/booking` module + route guards (`getCurrentUser`/`requireUser` + explicit ownership checks) are the **sole real authorization guard** for `/api/v1`. RLS backstops only the **PostgREST / Data-API / Storage / Realtime** path — it is **inert over the Drizzle/postgres-js owner connection** used by `/api/v1`: `lib/db/client.ts` connects as the owning `postgres` role (which bypasses RLS unless `FORCE ROW LEVEL SECURITY` is set — migrations only `ENABLE`), and even ignoring ownership, `auth.uid()` reads `request.jwt.claims`, a GUC the postgres-js session never sets (→ `NULL`). So there is **no** "RLS holds even if app code has a bug" on this path: a missing ownership check is an open door. The executable proof is `src/lib/db/rls.integration.test.ts` — policies bite only inside the `asUser` transaction that sets `role` + `request.jwt.claims`; plain Drizzle writes bypass them. `auth.uid()` = `profiles.id` (used by the policies that _do_ run, i.e. the Data-API path). Keep RLS enabled as cheap insurance against an accidental Data-API exposure only — do **not** make it load-bearing (making it real needs a non-owner `authenticated` role + per-txn `SET LOCAL request.jwt.claims`, which would couple the portable DB seam to Supabase's `auth.uid()` convention — a deliberate non-goal in v1).
 
-**No direct writes (migration 0007).** `anon` and `authenticated` hold no INSERT, UPDATE, DELETE or TRUNCATE on any table in `public`, and later tables start without them (default privileges). Before this, a signed-in player could call the Data API and set their own request to `approved`, because `part_update` lets a player edit their own row and RLS cannot check which status change is allowed. All writes go through `/api/v1`. The write policies below stay as a second layer; never grant writes to these roles without first moving the transition rules into the database. SELECT is unchanged. Proof: `src/lib/db/rls.integration.test.ts`.
+**No direct writes (migration 0007).** `anon` and `authenticated` hold no INSERT, UPDATE, DELETE or TRUNCATE on any table in `public`, and later tables start without them (default privileges). Before this, a signed-in player could call the Data API and set their own request to `approved`, because `part_update` lets a player edit their own row and RLS cannot check which status change is allowed. All writes go through `/api/v1`. The write policies below stay as a second layer; never grant writes to these roles without first moving the transition rules into the database. Proof: `src/lib/db/rls.integration.test.ts`.
+
+**Who can read a profile (migration 0010).** Both roles keep SELECT on every table, narrowed by the policies below, except on `profiles`. There they may read every column but `city_id`: a player's home city is shown only to that player, and a policy hides rows, not columns. The table-wide SELECT had to go for this, because Postgres ignores a column REVOKE while it exists. The other columns are granted by name, so a column added later is hidden until its migration grants it. Never grant SELECT on all of `profiles`, or on all tables, to these roles again. The app reads as the owner and needs none of these grants.
 
 ### AuthZ matrix
 
@@ -238,7 +242,7 @@ This is who may do what. Create and Update happen only through `/api/v1`; the wr
 
 | Resource                      | Read                                                 | Create                                              | Update                                            |
 | ----------------------------- | ---------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------- |
-| profiles                      | authenticated (display fields)                       | trigger (on signup)                                 | self                                              |
+| profiles                      | authenticated, all but `city_id`; self: all          | trigger (on signup)                                 | self                                              |
 | client / venue_owner profiles | self                                                 | self                                                | self                                              |
 | client_sport_skills           | authenticated (organizers need requesters' levels)   | self                                                | self                                              |
 | sports                        | authenticated                                        | — seeded                                            | — service-role                                    |
@@ -255,9 +259,9 @@ This is who may do what. Create and Update happen only through `/api/v1`; the wr
 RLS is enabled on **every** table — a table with RLS on and _no_ policy denies all access, so each one gets explicit policies. All policies use `TO authenticated` and wrap helper calls as `(select auth.uid())`, so they run **once per query, not per row** (Supabase advisor `0003_auth_rls_initplan`).
 
 ```sql
--- profiles — created by trigger (below); self-update; display fields readable to all signed-in users.
--- Holds ONLY display fields, so a broad SELECT is safe. If a sensitive column is ever added, move it
--- to a private table OR expose a view WITH (security_invoker = true) — plain views bypass RLS.
+-- profiles — created by trigger (below); self-update; every row readable to all signed-in users.
+-- Not every column: city_id is private, so migration 0010 grants SELECT on the others by name
+-- (see "Who can read a profile" above). A new column is hidden until a migration grants it.
 -- NOTE: phone is NOT on profiles — it lives in auth.users only (privacy; native Supabase Auth phone OTP).
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 CREATE POLICY profiles_select ON profiles FOR SELECT TO authenticated USING (true);
@@ -362,7 +366,8 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `POST /me/venue-profile`                             | Venue setup: the account becomes a venue                 | undecided or venue | shipped                                       |
 | `GET /cities`                                        | Reference list                                           | any auth           | shipped                                       |
 | `GET /sports`                                        | Reference list                                           | any                | not built                                     |
-| `GET /games?sport=&venue=&from=&cursor=`             | Browse open upcoming games                               | any auth           | shipped, without `from`; 20 per page          |
+| `GET /games`                                         | Browse, filter and search open upcoming games            | any auth           | shipped; filters below                        |
+| `GET /games/counts`                                  | How many games the same filters leave, in all and by day | any auth           | shipped                                       |
 | `POST /games`                                        | Create game                                              | organizer          | shipped                                       |
 | `GET /games/:id`                                     | Detail + venue context + spots-remaining + viewer status | client             | shipped                                       |
 | `PATCH /games/:id`                                   | Edit / cancel                                            | owning organizer   | shipped: `{action: cancel}` only, no edit     |
@@ -370,8 +375,12 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `POST /games/:id/participations`                     | Request a spot (idempotent → 409 on dup)                 | player             | shipped                                       |
 | `PATCH /participations/:id`                          | `{action: approve\|decline\|remove\|cancel}`             | organizer / player | shipped                                       |
 | `GET /me/games` · `GET /me/participations`           | Dashboards                                               | self               | `/me/games` shipped; `/me/participations` not |
+| `GET /me/profile`                                    | Own name, email, city, levels and stats                  | self, not a venue  | shipped                                       |
+| `PATCH /me/profile`                                  | Change own name, city or both; an empty city clears it   | self, not a venue  | shipped                                       |
+| `GET /me/starting-city`                              | City a typed place starts with, see below                | self               | shipped                                       |
 | `PUT /me/sport-skills/:sport`                        | Save own level for a sport                               | self               | shipped                                       |
-| `GET /venues?sport=&city=&q=&cursor=`                | Browse and search live venues                            | any auth           | shipped; 20 per page                          |
+| `GET /venues`                                        | Browse, filter, search and sort live venues              | any auth           | shipped; filters below                        |
+| `GET /venues/count`                                  | How many venues the same filters leave                   | any auth           | shipped                                       |
 | `GET /venues/:id`                                    | One live venue                                           | any auth           | shipped                                       |
 | `POST /venues`                                       | Publish a listing, at most 10 per owner                  | venue              | shipped                                       |
 | `PUT /venues/:id` · `DELETE /venues/:id`             | Replace or remove a listing                              | its owner          | shipped                                       |
@@ -379,6 +388,17 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `GET /games/by-token/:shareToken`                    | Resolve invite link                                      | seam               | not built                                     |
 
 The auth endpoints under `/api/v1/auth` are also live; this table does not list them.
+
+**Filters.** All are optional and combine with "and". A malformed value is `INVALID_INPUT`. The [discovery spec](specs/2026-12-23-discovery-and-profile-design.md) has the rules.
+
+- `GET /games` and `GET /games/counts`: `sport`, `venue` (id), `city` (key), `day` (a Baku date, YYYY-MM-DD), `time` (`morning`, `afternoon`, `evening`, `night`), `level`, `spots=1` (has spots left), `q`. `time` and `level` take several values separated by commas, combined with "or".
+- `GET /venues` and `GET /venues/count`: `sport`, `city`, `q`, `unit` (`hour` or `visit`), `maxPrice` (5 to 150 in steps of 5; below 150 it needs `unit`, and 150 means any price), `games=1` (has upcoming games).
+- The two lists also take `limit` (1 to 20, 20 by default) and `cursor`. `GET /venues` takes `sort` (`name` or `price`), and refuses a cursor from the other order.
+- `GET /games/counts` returns `{total, days}`, with `days` holding the next 14 Baku days. `total` follows `day`, and `days` doesn't. `GET /venues/count` returns `{total}`.
+
+**`GET /me/starting-city`** returns `{city}`: the profile's city, or else the city of the organizer's last created game that had one, or null.
+
+**`city` on `POST /games`** is a city key, for a typed place (`locationText`) only. With a `venueId`, without a place, or unknown, it is `INVALID_INPUT`. A returned game has `city`: the listed venue's current one, or the one saved with the game.
 
 **`GET /me/games`** takes `role=hosting|playing` and `when=upcoming|past`. It returns at most 50 games and has no cursor. `playing` leaves out the viewer's own games.
 

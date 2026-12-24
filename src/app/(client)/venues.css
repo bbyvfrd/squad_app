@@ -110,6 +110,25 @@
 .vv-search {
   margin-bottom: 14px;
 }
+/* the filter sheet's highest price, on a row of its own under Per hour and Per visit */
+.vv-maxprice {
+  flex: 1 0 100%;
+  margin-top: 6px;
+}
+.vv-maxprice-value {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--fg-primary);
+  font-variant-numeric: tabular-nums;
+}
+.vv-maxprice-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--fg-body);
+  font-variant-numeric: tabular-nums;
+}
 .vv-clear {
   flex: 0 0 auto;
   width: 44px; /* design: 36px, under the 44px target */
@@ -162,10 +181,6 @@ a.vv-card:hover {
   flex-direction: column;
   gap: 4px;
   padding: 2px 4px 2px 0;
-}
-.vv-body.is-skel {
-  gap: 10px;
-  justify-content: center;
 }
 .vv-name {
   font-family: var(--font-sans);

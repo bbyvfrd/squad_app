@@ -1,19 +1,18 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listMyGames, listOpenGames } from "@/lib/booking/reads";
 import type { GameSummary } from "@/lib/booking/types";
 import Home from "./page";
 
-vi.mock("@/lib/auth/session", () => ({
-  requireUser: vi.fn(async () => ({ id: "viewer", email: "viewer@example.com" })),
+vi.mock("@/lib/auth/guards", () => ({
+  requirePlayer: vi.fn(async () => ({ id: "viewer", email: "viewer@example.com" })),
 }));
 vi.mock("@/lib/booking/reads", () => ({
   getDisplayName: vi.fn(async () => "Farid"),
   listMyGames: vi.fn(),
   listOpenGames: vi.fn(),
 }));
-vi.mock("@/components/booking/home-header", () => ({ HomeHeader: () => null }));
 
 const mine = vi.mocked(listMyGames);
 
@@ -25,6 +24,7 @@ const played: GameSummary = {
   endsAt: null,
   locationText: null,
   venue: null,
+  city: null,
   skillLevel: null,
   capacity: 4,
   confirmedCount: 2,
@@ -49,6 +49,26 @@ const newUser = () => screen.queryByRole("heading", { name: "No games yet" });
 beforeEach(() => {
   mine.mockReset();
   vi.mocked(listOpenGames).mockResolvedValue({ items: [], nextCursor: null });
+});
+
+describe("Home, head", () => {
+  it("greets the player and leaves the account to Profile", async () => {
+    playing([]);
+    render(await Home());
+    expect(screen.getByRole("heading", { level: 1, name: "Hi, Farid" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Account" })).toBeNull();
+  });
+});
+
+describe("Home, search", () => {
+  it("leads to the search screen", async () => {
+    playing([]);
+    render(await Home());
+    expect(screen.getByRole("link", { name: "Search games, venues and sports" })).toHaveAttribute(
+      "href",
+      "/app/search",
+    );
+  });
 });
 
 describe("Home, Playing", () => {
@@ -79,5 +99,18 @@ describe("Home, Playing", () => {
     render(await Home());
     expect(newUser()).toBeInTheDocument();
     expect(seeAll()).toBeNull();
+  });
+});
+
+describe("Home, sports", () => {
+  it("says Gym, which fits its tile on one line", async () => {
+    playing([]);
+    render(await Home());
+    const sports = within(screen.getByRole("navigation", { name: "Browse by sport" }));
+    expect(sports.getByText("Gym")).toBeInTheDocument();
+    expect(sports.getByRole("link", { name: "Gym" })).toHaveAttribute(
+      "href",
+      "/app/games?sport=gym",
+    );
   });
 });

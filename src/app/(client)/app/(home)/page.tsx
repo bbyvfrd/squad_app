@@ -1,22 +1,23 @@
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { EmptyBlock } from "@/components/booking/empty-block";
 import { GameCard } from "@/components/booking/game-card";
 import { GameRow } from "@/components/booking/game-row";
 import { HomeHeader } from "@/components/booking/home-header";
+import { ReturnHere } from "@/components/booking/list-return";
+import { SportRail } from "@/components/booking/sport-rail";
+import { SearchLink } from "@/components/search/search-parts";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { SportChip } from "@/components/ui/sport-chip";
-import { requireUser } from "@/lib/auth/session";
+import { requirePlayer } from "@/lib/auth/guards";
 import { getDisplayName, listMyGames, listOpenGames } from "@/lib/booking/reads";
 import { formatDayLong } from "@/lib/booking/time";
-import { SPORT_KEYS, type GameSummary } from "@/lib/booking/types";
-import { sportLabel } from "@/lib/ui/mappings";
+import type { GameSummary } from "@/lib/booking/types";
 
 export const dynamic = "force-dynamic";
 
 // Port of HomeActive / HomeEmpty (design/screens/core-loop/screens-home.jsx).
 export default async function Home() {
-  const user = await requireUser();
+  const user = await requirePlayer();
   const now = new Date().toISOString();
   const [name, hosting, playing, open] = await Promise.all([
     getDisplayName(user.id),
@@ -33,21 +34,11 @@ export default async function Home() {
 
   return (
     <div className="v1-scroll">
-      <HomeHeader name={name} email={user.email} today={formatDayLong(now, now)} />
+      <HomeHeader name={name} today={formatDayLong(now, now)} />
 
-      <nav className="hm-srail" aria-label="Browse by sport">
-        {SPORT_KEYS.map((k) => (
-          <Link
-            key={k}
-            href={`/app/games?sport=${k}`}
-            className="hm-sport"
-            aria-label={sportLabel(k)}
-          >
-            <SportChip sport={k} className="hm-sport-ic" />
-            <span className="hm-sport-name">{sportLabel(k)}</span>
-          </Link>
-        ))}
-      </nav>
+      <SearchLink />
+
+      <SportRail />
 
       {newUser ? (
         <>
@@ -108,10 +99,13 @@ function SectionHead({ title, href }: { title: string; href?: string }) {
     <div className="hm-sec">
       <h2 className="hm-sec-title">{title}</h2>
       {href && (
-        <Link href={href} className="v1-sec-link" aria-label={`See all: ${title}`}>
-          See all
-          <Icon name="chevron_right" size={16} />
-        </Link>
+        // My games leads back to where it was opened from
+        <ReturnHere className="flex">
+          <Link href={href} className="v1-sec-link" aria-label={`See all: ${title}`}>
+            See all
+            <Icon name="chevron_right" size={16} />
+          </Link>
+        </ReturnHere>
       )}
     </div>
   );

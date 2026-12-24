@@ -1,7 +1,7 @@
 // src/lib/api/client.ts
-// Browser fetch plumbing for OUR /api/v1, shared by the clients in lib/booking and
-// lib/venues. Sends x-squad-csrf and same-origin credentials (the httpOnly session
-// cookie rides along). Never imports lib/db.
+// Browser fetch plumbing for OUR /api/v1, shared by the clients in lib/booking,
+// lib/venues and lib/profile. Sends x-squad-csrf and same-origin credentials (the httpOnly
+// session cookie rides along). Never imports lib/db.
 import { uuidv7 } from "uuidv7";
 
 const FALLBACK = "Something went wrong. Try again.";

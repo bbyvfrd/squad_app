@@ -1,13 +1,17 @@
 // src/lib/booking/schemas.ts
 // Request validation at the /api/v1 boundary (spec §5). Pure: the create form reuses it.
 import { z } from "zod";
+import { searchSchema } from "@/lib/search/text";
+import { CITY_KEY_MAX } from "@/lib/venues/types";
 import {
   CAPACITY_MAX,
   CAPACITY_MIN,
   LOCATION_MAX,
   NOTES_MAX,
+  PAGE_SIZE,
   SKILL_LEVELS,
   SPORT_KEYS,
+  TIMES_OF_DAY,
   TITLE_MAX,
 } from "./types";
 
@@ -44,6 +48,7 @@ export const createGameSchema = z
     endsAt: instant.nullish().transform((v) => v ?? null),
     capacity: z.number().int().min(CAPACITY_MIN).max(CAPACITY_MAX),
     locationText: optionalText(LOCATION_MAX),
+    city: optionalText(CITY_KEY_MAX), // a city key; the write checks that it exists
     venueId: idSchema.nullish().transform((v) => v ?? null), // a listed venue
     skillLevel: z
       .enum(SKILL_LEVELS)
@@ -52,7 +57,9 @@ export const createGameSchema = z
     notes: optionalText(NOTES_MAX),
   })
   // a game is at a listed venue or at a typed place
-  .refine((g) => !g.venueId || !g.locationText, { path: ["venueId"] });
+  .refine((g) => !g.venueId || !g.locationText, { path: ["venueId"] })
+  // a listed venue brings its own city, and a city alone is not a place
+  .refine((g) => !g.city || !!g.locationText, { path: ["city"] });
 export type CreateGameInput = z.output<typeof createGameSchema>;
 export type CreateGameBody = z.input<typeof createGameSchema>;
 
@@ -60,10 +67,41 @@ export const gameActionSchema = z.object({ action: z.literal("cancel") });
 export const participationActionSchema = z.object({
   action: z.enum(["approve", "decline", "remove", "cancel"]),
 });
-export const listGamesQuerySchema = z.object({
+// A Baku date. The years are the ones Postgres can compare: see `instant`.
+const day = z.iso.date().refine((v) => v >= "2000" && v < "2100");
+
+// Several of `values`, separated by commas in the address. In their own order, each once.
+const someOf = <const T extends readonly string[]>(values: T) =>
+  z
+    .string()
+    .transform((v) => v.split(","))
+    .pipe(z.array(z.enum(values)))
+    .transform((picked) => values.filter((v): v is T[number] => picked.includes(v)));
+
+// What narrows the open games. The list and its counts take the same ones.
+export const gameFiltersSchema = z.object({
   sport: z.enum(SPORT_KEYS).optional(),
-  cursor: z.string().min(1).max(200).optional(),
   venue: idSchema.optional(),
+  city: z.string().trim().min(1).max(CITY_KEY_MAX).refine(noNul).optional(), // a city key
+  day: day.optional(),
+  q: searchSchema,
+  time: someOf(TIMES_OF_DAY).optional(),
+  level: someOf(SKILL_LEVELS).optional(),
+  spots: z
+    .literal("1")
+    .transform(() => true as const)
+    .optional(), // has spots left
+});
+export type GameFilters = z.output<typeof gameFiltersSchema>;
+// How many items one page of a list holds, as a query string has it.
+export const limitSchema = z
+  .string()
+  .regex(/^\d{1,2}$/)
+  .transform(Number)
+  .pipe(z.number().min(1).max(PAGE_SIZE));
+export const listGamesQuerySchema = gameFiltersSchema.extend({
+  limit: limitSchema.optional(),
+  cursor: z.string().min(1).max(200).optional(),
 });
 export const myGamesQuerySchema = z.object({
   role: z.enum(["hosting", "playing"]),

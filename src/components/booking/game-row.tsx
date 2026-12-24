@@ -1,16 +1,17 @@
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import { SportChip } from "@/components/ui/sport-chip";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatWhen } from "@/lib/booking/time";
 import type { GameSummary } from "@/lib/booking/types";
-import { nothingPending, viewerBadge } from "@/lib/booking/view";
+import { nothingPending, placeLine, viewerBadge } from "@/lib/booking/view";
 import { PARTICIPATION_BADGE } from "@/lib/ui/mappings";
 
 // Port of GameRow (design/screens/core-loop/v1-shared.jsx): Home's Hosting and
 // Playing rows. A cancelled game says so, whatever the viewer's own status was.
 export function GameRow({ game, now }: { game: GameSummary; now: string }) {
+  const place = placeLine(game);
   return (
     <Link href={`/app/games/${game.id}`} className="v1-row">
       <SportChip sport={game.sport} />
@@ -18,7 +19,7 @@ export function GameRow({ game, now }: { game: GameSummary; now: string }) {
         <div className="v1-row-title">{game.title}</div>
         <div className="v1-row-sub">
           {formatWhen(game.startsAt, game.endsAt, now)}
-          {game.locationText ? ` · ${game.locationText}` : ""}
+          {place ? ` · ${place}` : ""}
         </div>
         <div className="v1-row-badges">
           <RowBadges game={game} />

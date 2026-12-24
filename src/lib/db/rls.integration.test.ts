@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
+import { createUser } from "@/lib/booking/booking.fixtures";
 import { client, db } from "./client";
 import { newId } from "./id";
-import { clientProfiles, games, participations, sports } from "./schema";
+import { cities, clientProfiles, games, participations, profiles, sports } from "./schema";
 
 // Run `fn` as the Supabase `authenticated` role with auth.uid() = userId, using
 // transaction-local settings. Postgres enforces policies because `authenticated`
@@ -36,17 +37,6 @@ async function asUserGrantedWrites<T>(
   }) as unknown as Promise<T>;
 }
 
-async function createAuthUser(displayName: string): Promise<string> {
-  const id = newId();
-  const email = `rls-${id}@example.com`;
-  await client`
-    insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
-    values ('00000000-0000-0000-0000-000000000000', ${id}, 'authenticated', 'authenticated',
-            ${email}, ${`{"full_name":"${displayName}","display_name":"${displayName}"}`}::jsonb, now(), now())
-  `;
-  return id;
-}
-
 async function footballId(): Promise<number> {
   const [row] = await db.select().from(sports).where(eq(sports.key, "football"));
   return row.id;
@@ -56,9 +46,11 @@ beforeAll(async () => {
   // The app reaches Postgres as `postgres` via Drizzle and never needs these grants.
   // The read tests run AS `authenticated`, which needs SELECT before RLS is even
   // evaluated, and Supabase stopped granting it on new tables (2026-05-30 for new
-  // projects). Reads only: granting writes here would undo migration 0007.
+  // projects). Reads only: granting writes here would undo migration 0007. These tables by
+  // name and not all of them: a grant on profiles would undo migration 0010.
   await client`grant usage on schema public to authenticated`;
-  await client`grant select on all tables in schema public to authenticated`;
+  await client`
+    grant select on client_profiles, client_sport_skills, games, participations to authenticated`;
 });
 
 afterAll(async () => {
@@ -81,9 +73,9 @@ describe("Data API roles cannot write directly (migration 0007)", () => {
   // The booking rules (who may approve, capacity) live only in lib/booking, so any direct
   // write would skip them. The part_update policy alone lets a player edit their own row.
   it("stops a player approving their own request", async () => {
-    const organizer = await createAuthUser("Org");
+    const organizer = await createUser("Org");
     await db.insert(clientProfiles).values({ profileId: organizer });
-    const player = await createAuthUser("Player");
+    const player = await createUser("Player");
     await db.insert(clientProfiles).values({ profileId: player });
     const gameId = newId();
     await db.insert(games).values({
@@ -147,13 +139,50 @@ describe("Data API roles cannot write directly (migration 0007)", () => {
   });
 });
 
+describe("Data API roles cannot read a city (migration 0010)", () => {
+  it("hides it from another account, and leaves an organizer the name of who asks", async () => {
+    const organizer = await createUser("Org");
+    const player = await createUser("Player");
+    const [baku] = await db.select().from(cities).where(eq(cities.key, "baku"));
+    await db.update(profiles).set({ cityId: baku.id }).where(eq(profiles.id, player));
+
+    await expect(
+      asUser(organizer, (tx) => tx`select city_id from profiles where id = ${player}`),
+    ).rejects.toThrow(/permission denied for table profiles/i);
+    // not by asking about it either
+    await expect(
+      asUser(organizer, (tx) => tx`select id from profiles where city_id = ${baku.id}`),
+    ).rejects.toThrow(/permission denied for table profiles/i);
+
+    const seen = await asUser(
+      organizer,
+      (tx) => tx`select full_name, display_name, avatar_url from profiles where id = ${player}`,
+    );
+    expect(seen).toEqual([{ full_name: "Player", display_name: "Player", avatar_url: null }]);
+  });
+
+  // A column added to profiles later fails here: grant it by name in its migration if every
+  // account may read it, or add it to this list.
+  it("hides no other column of profiles", async () => {
+    const rows = await client<{ hidden: string }[]>`
+      select r.role || ' ' || a.attname as hidden
+      from pg_attribute a
+      cross join (values ('anon'), ('authenticated')) as r(role)
+      where a.attrelid = 'public.profiles'::regclass and a.attnum > 0 and not a.attisdropped
+        and not has_column_privilege(r.role, a.attrelid, a.attnum, 'SELECT')
+      order by 1
+    `;
+    expect(rows.map((r) => r.hidden)).toEqual(["anon city_id", "authenticated city_id"]);
+  });
+});
+
 describe("participations RLS: read isolation", () => {
   it("hides a participation from an unrelated player", async () => {
-    const organizer = await createAuthUser("Org");
+    const organizer = await createUser("Org");
     await db.insert(clientProfiles).values({ profileId: organizer });
-    const playerA = await createAuthUser("A");
+    const playerA = await createUser("A");
     await db.insert(clientProfiles).values({ profileId: playerA });
-    const playerB = await createAuthUser("B");
+    const playerB = await createUser("B");
     await db.insert(clientProfiles).values({ profileId: playerB });
 
     const gameId = newId();
@@ -184,7 +213,7 @@ describe("participations RLS: read isolation", () => {
 describe("client-role RLS: any client user can create and join games", () => {
   it("lets a client user (no role flags) create a game", async () => {
     const fid = await footballId();
-    const host = await createAuthUser("Host");
+    const host = await createUser("Host");
     await db.insert(clientProfiles).values({ profileId: host });
 
     const created = await asUserGrantedWrites(
@@ -200,7 +229,7 @@ describe("client-role RLS: any client user can create and join games", () => {
 
   it("lets a client user request a spot in an open game", async () => {
     const fid = await footballId();
-    const host = await createAuthUser("Host2");
+    const host = await createUser("Host2");
     await db.insert(clientProfiles).values({ profileId: host });
     const gameId = newId();
     await db.insert(games).values({
@@ -212,7 +241,7 @@ describe("client-role RLS: any client user can create and join games", () => {
       capacity: 8,
     });
 
-    const joiner = await createAuthUser("Joiner");
+    const joiner = await createUser("Joiner");
     await db.insert(clientProfiles).values({ profileId: joiner });
     const joined = await asUserGrantedWrites(
       joiner,
@@ -227,7 +256,7 @@ describe("client-role RLS: any client user can create and join games", () => {
 
   it("blocks a user without a client profile from creating a game", async () => {
     const fid = await footballId();
-    const outsider = await createAuthUser("Outsider");
+    const outsider = await createUser("Outsider");
     await expect(
       asUserGrantedWrites(
         outsider,
@@ -243,9 +272,9 @@ describe("client-role RLS: any client user can create and join games", () => {
 describe("client_sport_skills RLS: self-write, broad read", () => {
   it("lets a user write only their own skills but read others'", async () => {
     const sport = await footballId();
-    const a = await createAuthUser("A");
+    const a = await createUser("A");
     await db.insert(clientProfiles).values({ profileId: a });
-    const b = await createAuthUser("B");
+    const b = await createUser("B");
     await db.insert(clientProfiles).values({ profileId: b });
 
     // A can insert their own skill.

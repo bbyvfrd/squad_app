@@ -9,7 +9,14 @@ export const venueName = () => `E2E Venue ${Date.now()}-${Math.floor(Math.random
 export const setUpVenue = (page: Page, businessName = "E2E Sports") =>
   api(page, "POST", "/api/v1/me/venue-profile", { businessName, contactPhone: "+994005550199" });
 
-export async function listVenue(page: Page, over: { name?: string; address?: string } = {}) {
+export async function listVenue(
+  page: Page,
+  over: {
+    name?: string;
+    address?: string;
+    price?: { amount: number; unit: "hour" | "visit" } | null;
+  } = {},
+) {
   const listing = { name: venueName(), address: "12 Shore Street, Sabail", ...over };
   const { venue } = await api<{ venue: { id: string } }>(page, "POST", "/api/v1/venues", {
     sports: ["football", "basketball"],

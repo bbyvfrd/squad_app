@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
 import { GameCard } from "@/components/booking/game-card";
+import { ReturnHere } from "@/components/booking/list-return";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { VenueView } from "@/components/venues/venue-view";
-import { requireUser } from "@/lib/auth/session";
+import { requirePlayer } from "@/lib/auth/guards";
 import { listOpenGames } from "@/lib/booking/reads";
 import { idSchema } from "@/lib/booking/schemas";
 import { PAGE_SIZE, type Page, type GameSummary } from "@/lib/booking/types";
@@ -13,9 +14,9 @@ import { getVenue } from "@/lib/venues/reads";
 export const dynamic = "force-dynamic";
 
 export default async function VenuePage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requirePlayer();
   const { id } = await params;
   if (!idSchema.safeParse(id).success) notFound();
-  const user = await requireUser();
   const venue = await getVenue(id).catch((e: unknown) => {
     if (isVenueError(e) && e.code === "NOT_FOUND") notFound();
     throw e;
@@ -44,11 +45,11 @@ function OpenGames({ items, nextCursor }: Page<GameSummary>) {
   const now = new Date().toISOString();
   return (
     <>
-      <div className="vv-games">
+      <ReturnHere inItem className="vv-games">
         {items.map((g) => (
           <GameCard key={g.id} game={g} now={now} />
         ))}
-      </div>
+      </ReturnHere>
       {nextCursor && <p className="v1-more">Showing the first {PAGE_SIZE} games.</p>}
     </>
   );

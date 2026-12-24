@@ -50,8 +50,8 @@ export const config = {
   // a cold-start visit to / reaches src/app/page.tsx's /boot redirect), and the public
   // auth/health ENDPOINTS — listed INDIVIDUALLY (not the whole /api/v1/auth prefix) so
   // a future authed endpoint isn't accidentally exempt.
-  // Which side an account may use (/app or /venue) is decided in their layouts: the
-  // proxy only knows whether someone is signed in.
+  // Which side an account may use (/app or /venue) is decided by src/lib/auth/guards.ts:
+  // the proxy only knows whether someone is signed in.
   // `missing` prefetch headers stop the proxy firing on router hover-prefetch.
   matcher: [
     {

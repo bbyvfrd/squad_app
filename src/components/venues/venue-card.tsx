@@ -1,5 +1,5 @@
 // src/components/venues/venue-card.tsx
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { SportCover } from "@/components/ui/sport-chip";
 import { sportLabel } from "@/lib/ui/mappings";
 import { venuePlace } from "@/lib/venues/format";

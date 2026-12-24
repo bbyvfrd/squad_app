@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { requireUser } from "@/lib/auth/session";
+import { requirePlayer } from "@/lib/auth/guards";
 import { listOpenGames } from "@/lib/booking/reads";
 import type { GameSummary } from "@/lib/booking/types";
 import { VenueError } from "@/lib/venues/errors";
@@ -12,11 +12,12 @@ import VenuePage from "./page";
 
 const NOT_FOUND = new Error("next: not found");
 vi.mock("next/navigation", () => ({
+  usePathname: () => `/app/venues/${ID}`,
   notFound: () => {
     throw NOT_FOUND;
   },
 }));
-vi.mock("@/lib/auth/session", () => ({ requireUser: vi.fn(async () => ({ id: "u1" })) }));
+vi.mock("@/lib/auth/guards", () => ({ requirePlayer: vi.fn(async () => ({ id: "u1" })) }));
 vi.mock("@/lib/venues/reads", () => ({ getVenue: vi.fn() }));
 vi.mock("@/lib/booking/reads", () => ({ listOpenGames: vi.fn() }));
 
@@ -41,6 +42,7 @@ const GAME: GameSummary = {
   endsAt: null,
   locationText: "Sahil Park, 12 Shore Street, Sabail",
   venue: null,
+  city: null,
   skillLevel: null,
   capacity: 14,
   confirmedCount: 1,
@@ -63,7 +65,7 @@ describe("VenuePage", () => {
     vi.mocked(getVenue).mockResolvedValue(VENUE);
     render(await page(ID));
     expect(screen.getByRole("heading", { name: "Sahil Park" })).toBeInTheDocument();
-    expect(requireUser).toHaveBeenCalled();
+    expect(requirePlayer).toHaveBeenCalled();
     expect(getVenue).toHaveBeenCalledWith(ID);
   });
   it("lists the open games there, soonest first", async () => {

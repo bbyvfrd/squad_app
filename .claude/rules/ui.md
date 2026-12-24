@@ -18,6 +18,8 @@ The design source is `docs/design/system/colors_and_type.css`, summarized in `do
 - Use role tokens (`--bg-surface`, `--fg-primary`), never the raw `--terra-*`, `--steel-*` or `--linen-*` ramps, which don't follow the theme.
 - Light is the default. Dark mode is `data-theme="dark"`.
 - The product says `football` and the CSS says `soccer`. Only `mappings.ts` translates between them.
+- Every page under `/app` and `/venue` has its own `loading.tsx`, built from the page's own classes with `Skeleton` and `SkeletonText` so that nothing moves when the page arrives. A layout must not wait for data: pass the promise down instead. A page that has pages under it goes in a group, such as `(home)`, `(list)` or `(detail)`, or its placeholder shows for them too.
+- Links on those screens use `Link` from `src/components/ui/link.tsx`, which keeps the pressed look until the next screen shows.
 - Fonts and icons are self-hosted. Don't add a CDN or Google Fonts link.
 
 ## Look

@@ -1,20 +1,22 @@
-import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth/session";
-import { ensureClientProfile } from "@/lib/auth/bootstrap";
-import { isAuthError } from "@/lib/auth/errors";
+import { Suspense } from "react";
+import { requirePlayer } from "@/lib/auth/guards";
 
-// Server-component guard for /app/*. The proxy (src/proxy.ts) is the primary gate;
-// this is defense-in-depth AND the single place the client-surface marker is lazily
-// created, which also makes an undecided account a player — never in a GET probe (no side-effecting reads). user.id comes from the
-// verified session, never request input (spec §5, §8).
-export default async function AppGuardLayout({ children }: { children: React.ReactNode }) {
-  const user = await getCurrentUser();
-  if (!user) redirect("/signin");
-  try {
-    await ensureClientProfile(user.id);
-  } catch (err) {
-    if (isAuthError(err) && err.code === "WRONG_ACCOUNT_TYPE") redirect("/venue");
-    throw err;
-  }
-  return <>{children}</>;
+// The guard for /app/*, behind the proxy (src/proxy.ts). It runs beside the page instead of
+// before it: a loading.tsx shows nothing while a layout above it waits. So it sends the
+// wrong visitor away, and each page keeps its content back by awaiting requirePlayer
+// itself. layout.test.tsx checks that every page does.
+export default function AppGuardLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <Suspense>
+        <Guard />
+      </Suspense>
+      {children}
+    </>
+  );
+}
+
+async function Guard() {
+  await requirePlayer();
+  return null;
 }

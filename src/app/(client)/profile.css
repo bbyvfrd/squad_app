@@ -1,0 +1,164 @@
+/* ───────────────────────────────────────────────────────────
+   SQUAD — Profile screen styles (Plan 11)
+   Not drawn, so there is no board to port: it is built from the core loop's cards
+   (core-loop.css v1-*, hm-sec) and adds only what those lack. Role tokens only.
+   ─────────────────────────────────────────────────────────── */
+
+.pf-card {
+  border-radius: 14px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+
+/* ===== WHO ========================================================= */
+.pf-who {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 107px; /* three lines of text, so the placeholder is as tall */
+  padding: 18px 16px;
+}
+.pf-who > div {
+  flex: 1;
+  min-width: 0;
+}
+/* a 44px target, against the card's edge */
+.pf-edit {
+  width: 44px;
+  height: 44px;
+  margin-right: -4px;
+}
+.pf-av {
+  flex: 0 0 auto;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline-strong);
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 20px;
+  color: var(--fg-primary);
+}
+.pf-name {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 19px;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  color: var(--fg-primary);
+}
+.pf-line {
+  margin: 4px 0 0;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  color: var(--fg-body);
+}
+.pf-city {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pf-city > :first-child {
+  margin-left: -2px; /* the pin's own side bearing */
+  color: var(--fg-caption);
+}
+
+/* a sport's tile (SportGlyph) */
+.pf-sport {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+
+/* ===== STATS ======================================================= */
+.pf-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0 0 10px;
+}
+.pf-stat {
+  display: flex;
+  flex-direction: column-reverse; /* the number over its term, the term first in the source */
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 16px;
+}
+.pf-stat dd {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--fg-primary);
+}
+.pf-stat dt {
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  color: var(--fg-body);
+}
+.pf-stat.is-wide {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  min-height: 60px;
+}
+.pf-stat.is-wide dd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+
+/* ===== LEVELS ====================================================== */
+.pf-levels {
+  list-style: none;
+  margin: 0;
+  padding: 4px 16px;
+}
+/* its tile and text line up with the icon and text of the rows around it (v1-opt) */
+.pf-level {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+}
+button.pf-level {
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+}
+button.pf-level:focus-visible {
+  outline: 2px solid var(--fg-primary);
+  outline-offset: 2px;
+}
+/* on the row itself, so a row with a button is as tall as the placeholder's */
+.pf-level + .pf-level,
+li + li > button.pf-level {
+  border-top: 1px solid var(--rule-hairline);
+}
+.pf-level-name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--fg-primary);
+}
+.pf-level-none {
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  color: var(--fg-body);
+}

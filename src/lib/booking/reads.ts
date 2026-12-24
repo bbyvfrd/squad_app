@@ -9,10 +9,14 @@ import {
   desc,
   eq,
   gt,
+  gte,
   inArray,
+  isNotNull,
   isNull,
+  lt,
   lte,
   ne,
+  or,
   sql,
   type SQL,
 } from "drizzle-orm";
@@ -26,12 +30,17 @@ import {
   sports,
   venues,
 } from "@/lib/db/schema";
+import { hasText } from "@/lib/search/sql";
 import { savedPlace } from "@/lib/venues/format";
+import type { City } from "@/lib/venues/types";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { BookingError } from "./errors";
 import { displayStatus, hasStarted, spotsLeft } from "./rules";
+import type { GameFilters } from "./schemas";
+import { APP_TIME_ZONE, bakuDayBounds, bakuDays, TIME_HOURS } from "./time";
 import {
   PAGE_SIZE,
+  type GameCounts,
   type GameDetail,
   type GameSummary,
   type Page,
@@ -40,7 +49,7 @@ import {
   type Viewer,
 } from "./types";
 
-const nameOf = (r: { fullName: string; displayName: string | null }): string =>
+export const nameOf = (r: { fullName: string; displayName: string | null }): string =>
   r.displayName?.trim() || r.fullName;
 
 const gameColumns = {
@@ -59,8 +68,14 @@ const gameColumns = {
   organizerFullName: profiles.fullName,
   organizerDisplayName: profiles.displayName,
   venue: { id: venues.id, name: venues.name, address: venues.address },
-  venueCity: { key: cities.key, name: cities.name },
+  city: { key: cities.key, name: cities.name },
 };
+
+const liveVenue = and(eq(venues.id, games.venueId), isNull(venues.deletedAt));
+
+// A game's city: the venue's current one, or the saved one without a listing. Needs
+// liveVenue joined.
+const gameCityId = sql`coalesce(${venues.cityId}, ${games.cityId})`;
 
 function selectGames(where: SQL | undefined) {
   return (
@@ -70,8 +85,8 @@ function selectGames(where: SQL | undefined) {
       .innerJoin(sports, eq(sports.id, games.sportId))
       .innerJoin(profiles, eq(profiles.id, games.organizerId))
       // live venues only: a removed listing leaves the game its saved place text
-      .leftJoin(venues, and(eq(venues.id, games.venueId), isNull(venues.deletedAt)))
-      .leftJoin(cities, eq(cities.id, venues.cityId))
+      .leftJoin(venues, liveVenue)
+      .leftJoin(cities, eq(cities.id, gameCityId))
       .where(where)
   );
 }
@@ -139,7 +154,7 @@ async function buildSummaries(
       status: own?.status ?? null,
       cancelledBy: own?.cancelledBy ?? null,
     };
-    const venue = r.venue && r.venueCity ? { ...r.venue, city: r.venueCity } : null;
+    const venue = r.venue && r.city ? { ...r.venue, city: r.city } : null;
     return {
       id: r.id,
       sport: r.sport as SportKey,
@@ -148,6 +163,7 @@ async function buildSummaries(
       endsAt: r.endsAt?.toISOString() ?? null,
       locationText: venue ? savedPlace(venue) : r.locationText,
       venue,
+      city: r.city,
       skillLevel: r.skillLevel,
       capacity: r.capacity,
       confirmedCount,
@@ -188,15 +204,66 @@ export async function getGameDetail(
   };
 }
 
-export async function listOpenGames(
-  viewerId: string,
-  q: { sport?: SportKey; cursor?: string; limit?: number; venue?: string },
-  now: Date = new Date(),
-): Promise<Page<GameSummary>> {
-  const limit = q.limit ?? PAGE_SIZE;
+// When a game starts, as the clock in Baku shows it. The zone is written into the SQL: as a
+// parameter it would make two uses in one query two different expressions.
+const startInBaku = sql`${games.startsAt} at time zone ${sql.raw(`'${APP_TIME_ZONE}'`)}`;
+
+// The open games that haven't started, narrowed by the filters that are on. The list and
+// the counts share it, so they can't disagree. Needs sports joined, and liveVenue too for a
+// city or a text.
+function openGames(q: GameFilters, now: Date): SQL[] {
   const conds: SQL[] = [eq(games.status, "open"), isNull(games.deletedAt), gt(games.startsAt, now)];
   if (q.sport) conds.push(eq(sports.key, q.sport));
   if (q.venue) conds.push(eq(games.venueId, q.venue));
+  if (q.city) {
+    const city = db.select({ id: cities.id }).from(cities).where(eq(cities.key, q.city));
+    conds.push(sql`${gameCityId} = (${city})`);
+  }
+  if (q.day) {
+    const { from, to } = bakuDayBounds(q.day);
+    conds.push(gte(games.startsAt, from), lt(games.startsAt, to));
+  }
+  if (q.q) {
+    // the place on the card: a listed venue's current one, or the saved text without a listing
+    const saved = and(isNull(venues.id), hasText(q.q, games.locationText));
+    conds.push(or(hasText(q.q, games.title, venues.name, venues.address), saved)!);
+  }
+  if (q.time) {
+    const hour = sql`extract(hour from ${startInBaku})`;
+    const parts = q.time.map((time) => {
+      const { from, to } = TIME_HOURS[time];
+      return from < to ? and(gte(hour, from), lt(hour, to)) : or(gte(hour, from), lt(hour, to));
+    });
+    conds.push(or(...parts)!);
+  }
+  // a game without a level is for all of them
+  if (q.level) conds.push(or(isNull(games.skillLevel), inArray(games.skillLevel, q.level))!);
+  if (q.spots) {
+    const confirmed = db
+      .select({ n: count() })
+      .from(participations)
+      .where(and(eq(participations.gameId, games.id), eq(participations.status, "approved")));
+    conds.push(sql`${games.capacity} > (${confirmed})`);
+  }
+  return conds;
+}
+
+// The listed venues with at least one open game, in `sport` if there is one. For the Venues
+// list, so that both lists mean the same by an open game.
+export const venuesWithOpenGames = (sport: SportKey | undefined, now: Date) =>
+  db
+    .select({ id: games.venueId })
+    .from(games)
+    .innerJoin(sports, eq(sports.id, games.sportId))
+    .where(and(isNotNull(games.venueId), ...openGames({ sport }, now)));
+
+export async function listOpenGames(
+  viewerId: string,
+  q: GameFilters & { cursor?: string; limit?: number },
+  now: Date = new Date(),
+): Promise<Page<GameSummary>> {
+  const limit = q.limit ?? PAGE_SIZE;
+  const conds = openGames(q, now);
   if (q.cursor) {
     const c = decodeCursor(q.cursor);
     if (!c) throw new BookingError("INVALID_INPUT");
@@ -212,6 +279,27 @@ export async function listOpenGames(
       ? encodeCursor({ startsAt: last.startsAt.toISOString(), id: last.id })
       : null;
   return { items: (await buildSummaries(viewerId, page, now)).summaries, nextCursor };
+}
+
+// How many games the filters leave: in all (on the chosen day, if there is one), and on each
+// day of the slider. The day numbers leave the chosen day out, so the slider keeps its shape.
+export async function countOpenGames(
+  { day, ...q }: GameFilters,
+  now: Date = new Date(),
+): Promise<GameCounts> {
+  const startDay = sql<string>`to_char(${startInBaku}, 'YYYY-MM-DD')`;
+  const rows = await db
+    .select({ date: startDay, n: count() })
+    .from(games)
+    .innerJoin(sports, eq(sports.id, games.sportId))
+    .leftJoin(venues, liveVenue)
+    .where(and(...openGames(q, now)))
+    .groupBy(startDay);
+  const on = new Map(rows.map((r) => [r.date, r.n]));
+  return {
+    total: day ? (on.get(day) ?? 0) : rows.reduce((sum, r) => sum + r.n, 0),
+    days: bakuDays(now).map((date) => ({ date, count: on.get(date) ?? 0 })),
+  };
 }
 
 export async function listMyGames(
@@ -253,6 +341,27 @@ export async function listMyGames(
     .orderBy(...order)
     .limit(q.limit ?? 50);
   return (await buildSummaries(viewerId, rows, now)).summaries;
+}
+
+// Where Create game starts for a typed place: the profile's city, or else the city of the
+// organizer's last created game that had one.
+export async function getStartingCity(profileId: string): Promise<City | null> {
+  const city = { key: cities.key, name: cities.name };
+  const [own] = await db
+    .select(city)
+    .from(profiles)
+    .innerJoin(cities, eq(cities.id, profiles.cityId))
+    .where(eq(profiles.id, profileId));
+  if (own) return own;
+  const [last] = await db
+    .select(city)
+    .from(games)
+    .leftJoin(venues, liveVenue)
+    .innerJoin(cities, eq(cities.id, gameCityId))
+    .where(and(eq(games.organizerId, profileId), isNull(games.deletedAt)))
+    .orderBy(desc(games.createdAt), desc(games.id))
+    .limit(1);
+  return last ?? null;
 }
 
 export async function getDisplayName(profileId: string): Promise<string> {

@@ -96,11 +96,13 @@ async function cleanUpUser(cookie: string, baseURL: string | undefined) {
   }
 }
 
-// Tomorrow in Baku as YYYY-MM-DD, so the game is always in the future.
-export function tomorrowInBaku(): string {
-  const d = new Date(Date.now() + 28 * 3_600_000); // +24h, +4h Baku offset
+// The Baku date that many days from today, as YYYY-MM-DD.
+export function dayInBaku(days: number): string {
+  const d = new Date(Date.now() + (days * 24 + 4) * 3_600_000); // Baku is UTC+4
   return d.toISOString().slice(0, 10);
 }
+// So the game is always in the future.
+export const tomorrowInBaku = () => dayInBaku(1);
 
 export async function expectStatus(page: Page, label: RegExp) {
   await expect(page.getByText(label).first()).toBeVisible();
@@ -134,10 +136,12 @@ export async function api<T>(
 export async function createGame(
   page: Page,
   over: {
+    sport?: string;
     capacity?: number;
     startsAt?: string;
     title?: string;
     locationText?: string;
+    city?: string;
     venueId?: string;
     notes?: string;
   } = {},
@@ -151,6 +155,18 @@ export async function createGame(
     ...over,
   });
   return { id: game.id, title, url: `/app/games/${game.id}` };
+}
+
+// Types a place on Create game. The field is a picker while any venue is listed, which other
+// tests running now decide.
+export async function typePlace(page: Page, place: string) {
+  const add = page.getByRole("button", { name: /add a location/i });
+  const field = page.getByRole("textbox", { name: /^Location/ });
+  await expect(add.or(field)).toBeVisible();
+  if (await field.isVisible()) return field.fill(place);
+  await add.click();
+  await page.getByLabel("Search venues or type a place").fill(place);
+  await page.getByRole("button", { name: `Use "${place}"` }).click();
 }
 
 export async function requestSpot(page: Page, gameId: string): Promise<string> {
@@ -194,3 +210,46 @@ export const overflowing = (page: Page) =>
     }
     return found;
   });
+
+// A slow connection: the answers to taps on links wait until the returned function is
+// called. What was prefetched before the tap is already here: to see a placeholder, wait for
+// networkidle first.
+export async function holdPages(page: Page) {
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route("**/*", async (route) => {
+    const headers = route.request().headers();
+    if (headers.rsc && !headers["next-router-prefetch"]) await held;
+    await route.continue();
+  });
+  return () => release();
+}
+
+// The grey shapes of a placeholder.
+export const shapes = (page: Page) => page.locator("main .sq-skeleton");
+
+// Opens a page's placeholder and stays there: the answer is cut where the page itself begins,
+// and the scripts that would ask for the rest don't load.
+export async function openPlaceholder(page: Page, path: string) {
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    if (request.isNavigationRequest()) {
+      const response = await route.fetch();
+      const html = await response.text();
+      const start = html.indexOf('<div hidden id="S:');
+      expect(start, `${path} sends its placeholder first`).toBeGreaterThan(0);
+      await route.fulfill({ response, body: html.slice(0, start) });
+    } else if (request.resourceType() === "script") await route.abort();
+    else await route.continue();
+  });
+  await page.goto(path);
+  await page.unrouteAll();
+  await expect(shapes(page).first()).toBeVisible();
+}
+
+// The page itself is here, not its placeholder. For a moment on a full load a page can be in
+// the document twice, once hidden (React's streaming): getByText would find both.
+export async function arrived(page: Page) {
+  await expect(shapes(page)).toHaveCount(0);
+  await expect(page.locator('body > div[hidden][id^="S:"] > :not(template)')).toHaveCount(0);
+}

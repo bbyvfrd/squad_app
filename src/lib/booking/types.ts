@@ -24,6 +24,10 @@ export const SKILL_LEVELS = [
 ] as const;
 export type SkillLevel = (typeof SKILL_LEVELS)[number];
 
+// In the order of the day. The hours are in time.ts.
+export const TIMES_OF_DAY = ["morning", "afternoon", "evening", "night"] as const;
+export type TimeOfDay = (typeof TIMES_OF_DAY)[number];
+
 export type ParticipationStatus = "requested" | "approved" | "declined" | "cancelled";
 export type Actor = "player" | "organizer";
 export type GameDisplayStatus = "open" | "full" | "cancelled";
@@ -57,6 +61,7 @@ export type GameSummary = {
   endsAt: string | null;
   locationText: string | null; // for a live venue, its current name and address
   venue: GameVenue;
+  city: City | null; // a live venue's current one, otherwise the one saved with the game
   skillLevel: SkillLevel | null; // null = all levels
   capacity: number;
   confirmedCount: number; // approved participations, organizer included
@@ -87,3 +92,6 @@ export type RequestRow = {
 };
 
 export type Page<T> = { items: T[]; nextCursor: string | null };
+
+// `days` is the slider's: 14 Baku dates, today first.
+export type GameCounts = { total: number; days: { date: string; count: number }[] };

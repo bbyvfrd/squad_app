@@ -9,7 +9,10 @@ import type { VenueDetail } from "@/lib/venues/types";
 import { ListingForm } from "./listing-form";
 
 const { replace, refresh } = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, refresh }) }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/venue/listings/v1/edit",
+  useRouter: () => ({ replace, refresh }),
+}));
 vi.mock("@/components/ui/toast", () => ({ toast: vi.fn() }));
 vi.mock("@/lib/venues/client", () => ({
   venuesClient: { create: vi.fn(), update: vi.fn(), remove: vi.fn() },

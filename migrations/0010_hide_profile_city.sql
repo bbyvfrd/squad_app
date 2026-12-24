@@ -1,0 +1,21 @@
+-- Keep a player's city private in Supabase's Data API (REST and GraphQL).
+--
+-- Profile now saves a home city (profiles.city_id) and is private to its owner. But the
+-- policy profiles_select lets every signed-in account read every row, and a policy can't
+-- hide one column, so anyone could read anyone's city with their own token.
+--
+-- A column REVOKE does nothing while the role may read the whole table. So the table's
+-- SELECT goes, and every column but city_id is granted by name.
+--
+-- A column added to profiles later is therefore hidden from both roles until a migration
+-- grants it by name, and the test in src/lib/db/rls.integration.test.ts fails until someone
+-- decides. Never grant SELECT on all of profiles, or on all tables in public, to these
+-- roles again: that brings city_id back.
+--
+-- The app is unaffected: it reads as the owning `postgres` role. A grant goes by role and
+-- not by row, so the Data API hides an account's own city from it too; GET
+-- /api/v1/me/profile has it.
+--
+-- Hand-authored: drizzle-kit does not track grants.
+REVOKE SELECT ON TABLE public.profiles FROM anon, authenticated;--> statement-breakpoint
+GRANT SELECT (id, full_name, display_name, avatar_url, account_type, created_at, updated_at) ON TABLE public.profiles TO anon, authenticated;

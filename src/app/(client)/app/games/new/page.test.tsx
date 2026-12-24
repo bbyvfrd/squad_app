@@ -1,15 +1,21 @@
 // src/app/(client)/app/games/new/page.test.tsx
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { requireUser } from "@/lib/auth/session";
+import { requirePlayer } from "@/lib/auth/guards";
+import { getStartingCity } from "@/lib/booking/reads";
 import { VenueError } from "@/lib/venues/errors";
-import { getVenue, hasLiveVenues } from "@/lib/venues/reads";
+import { getVenue, hasLiveVenues, listCities } from "@/lib/venues/reads";
 import NewGamePage from "./page";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }) }));
-vi.mock("@/lib/auth/session", () => ({ requireUser: vi.fn(async () => ({ id: "u1" })) }));
-vi.mock("@/lib/venues/reads", () => ({ getVenue: vi.fn(), hasLiveVenues: vi.fn() }));
+vi.mock("@/lib/auth/guards", () => ({ requirePlayer: vi.fn(async () => ({ id: "u1" })) }));
+vi.mock("@/lib/booking/reads", () => ({ getStartingCity: vi.fn() }));
+vi.mock("@/lib/venues/reads", () => ({
+  getVenue: vi.fn(),
+  hasLiveVenues: vi.fn(),
+  listCities: vi.fn(),
+}));
 
 const ID = "0198f1b2-7c3a-7d4e-8f00-123456789abc";
 const VENUE = {
@@ -23,6 +29,7 @@ const VENUE = {
   description: null,
   updatedAt: "2026-05-28T09:00:00.000Z",
 };
+const GANJA = { key: "ganja", name: "Ganja" };
 const page = async (venue?: string | string[]) =>
   render(await NewGamePage({ searchParams: Promise.resolve({ venue }) }));
 const back = () => screen.getByRole("link", { name: "Back" });
@@ -33,6 +40,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(hasLiveVenues).mockResolvedValue(true);
   vi.mocked(getVenue).mockResolvedValue(VENUE);
+  vi.mocked(listCities).mockResolvedValue([VENUE.city, GANJA]);
+  vi.mocked(getStartingCity).mockResolvedValue(GANJA);
 });
 
 describe("NewGamePage", () => {
@@ -55,7 +64,7 @@ describe("NewGamePage", () => {
   });
   it("fills in the venue it was opened for, and goes back there", async () => {
     await page(ID);
-    expect(requireUser).toHaveBeenCalled();
+    expect(requirePlayer).toHaveBeenCalled();
     expect(getVenue).toHaveBeenCalledWith(ID);
     expect(screen.getByText("12 Shore Street, Sabail, Baku")).toBeInTheDocument();
     expect(back()).toHaveAttribute("href", `/app/venues/${ID}`);
@@ -66,6 +75,32 @@ describe("NewGamePage", () => {
     expect(screen.getByText(gone)).toBeInTheDocument();
     expect(picker()).toBeInTheDocument();
     expect(back()).toHaveAttribute("href", "/app");
+  });
+  describe("the city of a typed place", () => {
+    const typePlace = async () => {
+      vi.mocked(hasLiveVenues).mockResolvedValue(false);
+      await page();
+      fireEvent.change(screen.getByRole("textbox", { name: /location/i }), {
+        target: { value: "School yard" },
+      });
+    };
+    const city = () => screen.queryByRole("combobox", { name: /^City/ });
+    it("starts as the one saved for this player", async () => {
+      await typePlace();
+      expect(getStartingCity).toHaveBeenCalledWith("u1");
+      expect(city()).toHaveDisplayValue("Ganja");
+    });
+    it("is empty when the saved one can't be read", async () => {
+      vi.mocked(getStartingCity).mockRejectedValue(new Error("database down"));
+      await typePlace();
+      expect(city()).toHaveDisplayValue("Not set");
+    });
+    it("is not asked when the cities can't be read", async () => {
+      vi.mocked(listCities).mockRejectedValue(new Error("database down"));
+      await typePlace();
+      expect(city()).toBeNull();
+      expect(screen.getByRole("button", { name: /create game/i })).toBeEnabled();
+    });
   });
   it("ignores a malformed or repeated venue", async () => {
     await page("nope");

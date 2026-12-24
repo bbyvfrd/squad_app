@@ -185,6 +185,118 @@
   scroll-initial-target: nearest;
 }
 
+/* the chips' 40px, up to the 44px target; (0,1,1) beats the canonical chip */
+.v1-chips > a {
+  height: 44px;
+}
+
+/* ===== GAMES: TOOLS + DAY SLIDER =================================== */
+/* right of the title: the city, and the filter button beside it */
+.gm-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+/* on a narrow phone a long city gives way, not the title or the filter button */
+.v1-head:has(> .gm-tools) h1 {
+  flex: none;
+}
+.gm-tools > .vv-city {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.gm-days {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 -22px;
+  padding: 2px 22px 18px;
+  scroll-padding-inline: 22px;
+  scrollbar-width: none;
+}
+.gm-days::-webkit-scrollbar {
+  display: none;
+}
+.gm-days > [aria-current="page"] {
+  scroll-initial-target: nearest;
+}
+.gm-day {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 54px;
+  height: 60px;
+  border-radius: 14px;
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  color: var(--fg-primary);
+  font-family: var(--font-sans);
+  text-decoration: none;
+}
+.gm-day:hover {
+  box-shadow: inset 0 0 0 1px var(--rule-hairline-strong);
+}
+.gm-day-name {
+  font-weight: 700;
+  font-size: 11px;
+  color: var(--fg-body);
+}
+.gm-day-n {
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+/* No games: no tile and quieter text, which stays over 4.5:1 on the page. The chosen day
+   keeps the selected look; the list under it says there is nothing. */
+.gm-day.is-faded:not(.is-active) {
+  background: transparent;
+  box-shadow: none;
+}
+.gm-day.is-faded:not(.is-active) > * {
+  font-weight: 500;
+  color: color-mix(in srgb, var(--fg-caption) 65%, var(--fg-body));
+}
+/* the selected look of a chip (globals.css section 12) */
+.gm-day.is-active {
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1.5px var(--fg-primary);
+}
+/* the sheet's times of day: two by two, each with its hours under it */
+.gm-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.gm-times > button {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  height: 56px;
+  border-radius: 14px;
+}
+.gm-time-hours {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--fg-body);
+  font-variant-numeric: tabular-nums;
+}
+.gm-group + .gm-group {
+  margin-top: 22px;
+}
+.gm-group-day {
+  margin: 0 2px 10px;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--fg-body);
+}
+
 /* ===== LIST HEAD + SECTION LINK ==================================== */
 .v1-listhead {
   display: flex;
@@ -752,7 +864,6 @@
   display: flex;
   flex-direction: column;
   gap: 9px;
-  margin: 18px 0 14px;
 }
 .gd-skill-opt {
   display: flex;
@@ -975,6 +1086,15 @@ button.v1-opt:disabled {
   font-weight: 800;
   font-size: 15px;
   color: var(--fg-primary);
+}
+/* the theme choice is 31px tall: its touch area reaches 45px without a taller row */
+.v1-opt [role="radio"] {
+  position: relative;
+}
+.v1-opt [role="radio"]::after {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
 }
 .v1-opt.is-danger .v1-opt-title,
 .v1-opt.is-danger .v1-opt-ic {
@@ -1410,28 +1530,6 @@ button.v1-opt:disabled {
   flex-direction: column;
   gap: 10px;
   width: 100%;
-}
-
-/* ===== SKELETON CARD =============================================== */
-.v1-skel {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 15px 16px;
-  border-radius: 16px;
-  background: var(--bg-card);
-  box-shadow: inset 0 0 0 1px var(--rule-hairline);
-}
-.v1-skel-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.v1-skel-col {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
 
 /* ===== FLOATING CREATE GAME (Games) ================================

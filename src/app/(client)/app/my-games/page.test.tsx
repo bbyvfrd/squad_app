@@ -5,8 +5,8 @@ import { listMyGames } from "@/lib/booking/reads";
 import type { GameSummary } from "@/lib/booking/types";
 import MyGamesPage from "./page";
 
-vi.mock("@/lib/auth/session", () => ({
-  requireUser: vi.fn(async () => ({ id: "viewer", email: "viewer@example.com" })),
+vi.mock("@/lib/auth/guards", () => ({
+  requirePlayer: vi.fn(async () => ({ id: "viewer", email: "viewer@example.com" })),
 }));
 vi.mock("@/lib/booking/reads", () => ({ listMyGames: vi.fn() }));
 
@@ -20,6 +20,7 @@ const game = (n: number, over: Partial<GameSummary> = {}): GameSummary => ({
   endsAt: null,
   locationText: null,
   venue: null,
+  city: null,
   skillLevel: null,
   capacity: 4,
   confirmedCount: 1,

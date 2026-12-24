@@ -1,15 +1,21 @@
-import { redirect } from "next/navigation";
-import { getAccountType } from "@/lib/auth/account";
-import { getCurrentUser } from "@/lib/auth/session";
-import { homeFor } from "@/lib/auth/routing";
+import { Suspense } from "react";
+import { requireOwner } from "@/lib/auth/guards";
 
-// Guard for the owner's pages: venue accounts only. The proxy knows whether someone is
-// signed in, not what their account is for. Reads and writes check ownership themselves.
-export default async function OwnerLayout({ children }: { children: React.ReactNode }) {
-  const user = await getCurrentUser();
-  if (!user) redirect("/signin");
-  const type = await getAccountType(user.id);
-  if (type === null) redirect("/venue/setup");
-  if (type !== "venue") redirect(homeFor(type));
-  return <>{children}</>;
+// The guard for the owner's pages, beside the page and not before it, as in
+// (client)/app/layout.tsx. Each page keeps its content back by awaiting requireOwner
+// itself. ../layouts.test.tsx checks that every page does.
+export default function OwnerLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <Suspense>
+        <Guard />
+      </Suspense>
+      {children}
+    </>
+  );
+}
+
+async function Guard() {
+  await requireOwner();
+  return null;
 }

@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { and, count, eq } from "drizzle-orm";
+import { createUser } from "@/lib/booking/booking.fixtures";
 import { client, db } from "./client";
 import { newId } from "./id";
 import {
@@ -11,20 +12,6 @@ import {
   profiles,
   sports,
 } from "./schema";
-
-// Create a Supabase auth user by inserting directly into auth.users (the
-// integration DB connects as the `postgres` superuser, which may write the auth
-// schema). The on_auth_user_created trigger then creates the public.profiles row.
-async function createAuthUser(displayName: string): Promise<string> {
-  const id = newId();
-  const email = `it-${id}@example.com`;
-  await client`
-    insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
-    values ('00000000-0000-0000-0000-000000000000', ${id}, 'authenticated', 'authenticated',
-            ${email}, ${`{"full_name":"${displayName}","display_name":"${displayName}"}`}::jsonb, now(), now())
-  `;
-  return id;
-}
 
 async function footballId(): Promise<number> {
   const [row] = await db.select().from(sports).where(eq(sports.key, "football"));
@@ -54,7 +41,7 @@ describe("sports seed", () => {
 
 describe("handle_new_user trigger", () => {
   it("creates a profiles row from auth.users metadata", async () => {
-    const id = await createAuthUser("Trigger User");
+    const id = await createUser("Trigger User");
     const [profile] = await db.select().from(profiles).where(eq(profiles.id, id));
     expect(profile?.displayName).toBe("Trigger User");
   });
@@ -62,7 +49,7 @@ describe("handle_new_user trigger", () => {
 
 describe("client_profiles", () => {
   it("accepts a client profile with no role flags (any client can play and organize)", async () => {
-    const u = await createAuthUser("Client");
+    const u = await createUser("Client");
     await db.insert(clientProfiles).values({ profileId: u });
     const [row] = await db.select().from(clientProfiles).where(eq(clientProfiles.profileId, u));
     expect(row?.profileId).toBe(u);
@@ -71,9 +58,9 @@ describe("client_profiles", () => {
 
 describe("constraints", () => {
   it("blocks a duplicate (game_id, player_id) participation", async () => {
-    const organizer = await createAuthUser("Org");
+    const organizer = await createUser("Org");
     await db.insert(clientProfiles).values({ profileId: organizer });
-    const player = await createAuthUser("Player");
+    const player = await createUser("Player");
     await db.insert(clientProfiles).values({ profileId: player });
 
     const gameId = newId();
@@ -93,7 +80,7 @@ describe("constraints", () => {
   });
 
   it("rejects a game with capacity <= 0", async () => {
-    const organizer = await createAuthUser("Org2");
+    const organizer = await createUser("Org2");
     await db.insert(clientProfiles).values({ profileId: organizer });
     await expect(
       db.insert(games).values({
@@ -110,7 +97,7 @@ describe("constraints", () => {
 
 describe("derived spots-remaining", () => {
   it("counts approved participations for a game", async () => {
-    const organizer = await createAuthUser("Org3");
+    const organizer = await createUser("Org3");
     await db.insert(clientProfiles).values({ profileId: organizer });
     const gameId = newId();
     await db.insert(games).values({
@@ -122,9 +109,9 @@ describe("derived spots-remaining", () => {
       capacity: 5,
     });
 
-    const p1 = await createAuthUser("P1");
+    const p1 = await createUser("P1");
     await db.insert(clientProfiles).values({ profileId: p1 });
-    const p2 = await createAuthUser("P2");
+    const p2 = await createUser("P2");
     await db.insert(clientProfiles).values({ profileId: p2 });
 
     await db
@@ -152,7 +139,7 @@ describe("cities seed", () => {
 
 describe("handle_new_user trigger (full_name)", () => {
   it("populates full_name from auth metadata", async () => {
-    const id = await createAuthUser("Aydan Mammadova");
+    const id = await createUser("Aydan Mammadova");
     const [profile] = await db.select().from(profiles).where(eq(profiles.id, id));
     expect(profile?.fullName).toBe("Aydan Mammadova");
   });
@@ -160,7 +147,7 @@ describe("handle_new_user trigger (full_name)", () => {
 
 describe("client_sport_skills", () => {
   it("stores one level per (player, sport) and rejects a duplicate", async () => {
-    const u = await createAuthUser("Skilled");
+    const u = await createUser("Skilled");
     await db.insert(clientProfiles).values({ profileId: u });
     const sport = await footballId();
     await db
@@ -174,7 +161,7 @@ describe("client_sport_skills", () => {
 
 describe("games timing + skill", () => {
   it("rejects ends_at on or before starts_at, accepts a later ends_at", async () => {
-    const organizer = await createAuthUser("Timer");
+    const organizer = await createUser("Timer");
     await db.insert(clientProfiles).values({ profileId: organizer });
     const sport = await footballId();
     const starts = new Date(Date.now() + 86_400_000);
@@ -215,7 +202,7 @@ describe("games timing + skill", () => {
 
 describe("skill is advisory (no DB gate)", () => {
   it("allows a participation even when the player's level is below the game's", async () => {
-    const organizer = await createAuthUser("Org");
+    const organizer = await createUser("Org");
     await db.insert(clientProfiles).values({ profileId: organizer });
     const sport = await footballId();
     const gameId = newId();
@@ -229,7 +216,7 @@ describe("skill is advisory (no DB gate)", () => {
       skillLevel: "advanced",
     });
 
-    const player = await createAuthUser("Beginner");
+    const player = await createUser("Beginner");
     await db.insert(clientProfiles).values({ profileId: player });
     await db
       .insert(clientSportSkills)
@@ -247,7 +234,7 @@ describe("skill is advisory (no DB gate)", () => {
 
 describe("participations.cancelled_by (migration 0006)", () => {
   it("is set exactly when the status is cancelled", async () => {
-    const organizerId = await createAuthUser("Organizer 0006");
+    const organizerId = await createUser("Organizer 0006");
     await db.insert(clientProfiles).values({ profileId: organizerId });
     const gameId = newId();
     await db.insert(games).values({
@@ -258,7 +245,7 @@ describe("participations.cancelled_by (migration 0006)", () => {
       startsAt: new Date(Date.now() + 86_400_000),
       capacity: 4,
     });
-    const playerId = await createAuthUser("Player 0006");
+    const playerId = await createUser("Player 0006");
     const id = newId();
 
     await expect(

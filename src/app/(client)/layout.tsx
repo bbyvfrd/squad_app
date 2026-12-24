@@ -3,15 +3,18 @@ import { ClientChrome } from "@/components/booking/client-chrome";
 import { hasLiveVenues } from "@/lib/venues/reads";
 import "./core-loop.css";
 import "./venues.css";
+import "./profile.css";
+import "./search.css";
 
 // The client surface: one centered phone-width column. Screens own their padding
 // (tab roots pad, detail screens run flush; see core-loop.css .v1-scroll), and
 // ClientChrome adds the tab bar on the tab roots plus the toast lane.
 export default async function ClientLayout({ children }: { children: React.ReactNode }) {
   await connection(); // the tabs depend on the database now, not at build time
-  // A failed check must not take the whole app down with it: this layout sits above every
-  // error screen of the surface. Without an answer the app opens with two tabs.
-  const showVenues = await hasLiveVenues().catch(() => false);
+  // Not awaited: nothing under a layout shows while it waits. A failed check must not take
+  // the whole app down with it either: this layout sits above every error screen of the
+  // surface. Without an answer the app opens without the Venues tab.
+  const showVenues = hasLiveVenues().catch(() => false);
   return (
     <div
       className="mx-auto flex min-h-dvh w-full max-w-md flex-col"

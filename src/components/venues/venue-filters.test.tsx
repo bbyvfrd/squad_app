@@ -2,7 +2,9 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import Link from "next/link";
+import { use, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FilterScope } from "@/components/ui/filter-scope";
 import { VenueFilters } from "./venue-filters";
 
 let query = "";
@@ -12,10 +14,10 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(query),
 }));
 
-const CITIES = [
+const CITIES = Promise.resolve([
   { key: "baku", name: "Baku" },
   { key: "ganja", name: "Ganja" },
-];
+]);
 const screenAt = (q: string) => {
   query = q;
   return (
@@ -48,7 +50,10 @@ beforeEach(() => {
     this.open = false;
   };
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe("venue search", () => {
   it("changes the URL once, 300 ms after the last key, and keeps the other filters", () => {
@@ -125,7 +130,7 @@ describe("a link followed while the search is not in the URL yet", () => {
     fireEvent.click(screen.getByRole("link", { name: "Padel" }));
     wait(1000);
     expect(router.replace).not.toHaveBeenCalled();
-    expect(router.push).toHaveBeenCalledExactlyOnceWith("/app/venues?city=baku&sport=padel&q=sah");
+    expect(router.push).toHaveBeenCalledExactlyOnceWith("/app/venues?sport=padel&city=baku&q=sah");
   });
   it("keeps a filter that is still loading when a search follows it", () => {
     render(screenAt("city=baku"));
@@ -133,9 +138,67 @@ describe("a link followed while the search is not in the URL yet", () => {
     type("sah");
     wait(300);
     expect(router.replace).toHaveBeenCalledExactlyOnceWith(
-      "/app/venues?city=baku&sport=padel&q=sah",
+      "/app/venues?sport=padel&city=baku&q=sah",
       { scroll: false },
     );
+  });
+});
+
+// On the Venues page the filters share a scope with the list, so a change shows before its
+// list has arrived.
+describe("while a changed list is on its way", () => {
+  // The list, which never arrives once someone goes anywhere.
+  function SlowList() {
+    const [coming, setComing] = useState<Promise<void> | null>(null);
+    router.push.mockImplementation(() => setComing(new Promise(() => {})));
+    router.replace.mockImplementation(() => setComing(new Promise(() => {})));
+    if (coming) use(coming);
+    return null;
+  }
+  // awaited, because a component is suspended meanwhile
+  const run = (does: () => void) => act(async () => does());
+  const scoped = (q: string) => {
+    query = q;
+    return run(() => {
+      render(
+        <FilterScope>
+          <VenueFilters cities={CITIES} />
+          <SlowList />
+        </FilterScope>,
+      );
+    });
+  };
+  const tap = (name: string) => run(() => screen.getByRole("button", { name }).click());
+  beforeEach(() => {
+    vi.stubGlobal("fetch", () => new Promise(() => {})); // the count
+  });
+
+  it("adds a search to what the sheet has just applied, and keeps the text and focus", async () => {
+    await scoped("city=baku");
+    await tap("Filters");
+    await tap("Per hour");
+    await tap("Lowest price");
+    await tap("Show venues");
+    expect(screen.getByRole("button", { name: "Filters, 1 on" })).toBeInTheDocument();
+    box().focus();
+    await run(() => type("sah"));
+    await run(() => vi.advanceTimersByTime(300));
+    expect(router.replace).toHaveBeenCalledExactlyOnceWith(
+      "/app/venues?city=baku&unit=hour&sort=price&q=sah",
+      { scroll: false },
+    );
+    expect(box()).toHaveValue("sah");
+    expect(box()).toHaveFocus();
+  });
+  it("keeps a search that is still loading when the sheet is applied", async () => {
+    await scoped("");
+    await run(() => type("sah"));
+    await run(() => vi.advanceTimersByTime(300));
+    await tap("Filters");
+    await tap("Has upcoming games");
+    await tap("Show venues");
+    expect(router.push).toHaveBeenCalledExactlyOnceWith("/app/venues?q=sah&games=1");
+    expect(box()).toHaveValue("sah");
   });
 });
 
@@ -146,7 +209,7 @@ describe("sport chips", () => {
     expect(chips.getByRole("link", { name: "Padel" })).toHaveAttribute("aria-current", "page");
     expect(chips.getByRole("link", { name: "Tennis" })).toHaveAttribute(
       "href",
-      "/app/venues?city=baku&q=sah&sport=tennis",
+      "/app/venues?sport=tennis&city=baku&q=sah",
     );
   });
 });
@@ -154,8 +217,19 @@ describe("sport chips", () => {
 describe("city filter", () => {
   const open = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
-  it("opens a sheet with every city, marks the current one, and keeps the sport and search", () => {
-    render(screenAt("sport=padel&city=baku&q=sah&cursor=abc"));
+  it("holds its place, like the filter button, while the cities load, and leaves what is typed alone", async () => {
+    query = "";
+    let arrive = (_: { key: string; name: string }[]) => {};
+    render(<VenueFilters cities={new Promise((done) => (arrive = done))} />);
+    expect(screen.queryByRole("button", { name: /City|Filters/ })).toBeNull();
+    type("sah");
+    await act(async () => arrive(await CITIES));
+    expect(screen.getByRole("button", { name: "City: All cities" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
+    expect(box()).toHaveValue("sah");
+  });
+  it("opens a sheet with every city, marks the current one, and keeps the sport and search", async () => {
+    await act(async () => render(screenAt("sport=padel&city=baku&q=sah&cursor=abc")));
     open("City: Baku");
     const sheet = within(screen.getByRole("dialog", { name: "City" }));
     expect(sheet.getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
@@ -165,15 +239,16 @@ describe("city filter", () => {
     ]);
     expect(sheet.getByRole("link", { current: "page" })).toHaveTextContent("Baku");
   });
-  it("says All cities for none, and closes once a city is chosen", () => {
-    render(screenAt(""));
+  it("says All cities for none, and closes once a city is chosen", async () => {
+    await act(async () => render(screenAt("")));
     open("City: All cities");
     follow(screen.getByRole("link", { name: "Ganja" }));
     expect(screen.queryByRole("link", { name: "Ganja" })).toBeNull();
   });
-  it("is left out when the cities could not be read", () => {
-    render(<VenueFilters cities={[]} />);
+  it("is left out when the cities could not be read", async () => {
+    await act(async () => render(<VenueFilters cities={Promise.resolve([])} />));
     expect(screen.queryByRole("button", { name: /City/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
     expect(box()).toBeInTheDocument();
   });
 });

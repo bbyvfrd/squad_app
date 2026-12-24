@@ -58,6 +58,19 @@ describe("GET /api/v1/games", () => {
     expect(res.status).toBe(400);
     expect(listOpenGames).not.toHaveBeenCalled();
   });
+  it("takes a limit from 1 to 20", async () => {
+    vi.mocked(listOpenGames).mockResolvedValue({ items: [], nextCursor: null });
+    const get = (limit: string) => GET(new Request(`http://localhost/api/v1/games?limit=${limit}`));
+    for (const limit of [1, 5, 20]) {
+      expect((await get(String(limit))).status).toBe(200);
+      expect(listOpenGames).toHaveBeenLastCalledWith("u1", { limit });
+    }
+    vi.mocked(listOpenGames).mockClear();
+    for (const limit of ["0", "21", "-5", "2.5", "1e1", "five", ""]) {
+      expect((await get(limit)).status, limit).toBe(400);
+    }
+    expect(listOpenGames).not.toHaveBeenCalled();
+  });
   it("is 401 without a session", async () => {
     vi.mocked(requireUser).mockRejectedValue(new AuthError("UNAUTHORIZED", 401));
     expect((await GET(new Request("http://localhost/api/v1/games"))).status).toBe(401);

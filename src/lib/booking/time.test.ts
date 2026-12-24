@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  bakuDays,
   bakuLocalToIso,
   bakuToday,
   formatAsked,
   formatDate,
+  formatDayHeading,
   formatDayLong,
   formatDayShort,
   formatTime,
@@ -101,5 +103,29 @@ describe("formatDate", () => {
   it("always has the year, and goes by the Baku day", () => {
     expect(formatDate("2026-05-28T09:00:00.000Z")).toBe("28 May 2026");
     expect(formatDate("2026-05-27T20:30:00.000Z")).toBe("28 May 2026");
+  });
+});
+
+describe("bakuDays", () => {
+  it("holds 14 days from today in Baku, across a month and a year", () => {
+    // 23:30 on 23 December in Baku, then half an hour later
+    expect(bakuDays(new Date("2026-12-23T19:30:00Z"))[0]).toBe("2026-12-23");
+    expect(bakuDays(new Date("2026-12-23T20:00:00Z"))).toEqual([
+      ...["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29"],
+      ...["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04"],
+      ...["2027-01-05", "2027-01-06"],
+    ]);
+  });
+});
+
+describe("formatDayHeading", () => {
+  const now = "2026-12-23T20:30:00.000Z"; // 00:30 on the 24th in Baku
+  it.each([
+    ["2026-12-24", "Today"],
+    ["2026-12-25", "Tomorrow"],
+    ["2026-12-26", "Saturday, 26 December"],
+    ["2027-01-02", "Saturday, 2 January 2027"],
+  ])("calls %s %s", (day, name) => {
+    expect(formatDayHeading(day, now)).toBe(name);
   });
 });

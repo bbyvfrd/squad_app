@@ -2,13 +2,18 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   actOn,
+  arrived,
   cleanUp,
   createGame,
+  dayInBaku,
   expectColors,
   expectStatus,
+  holdPages,
   overflowing,
   requestSpot,
+  shapes,
   tokenColor,
+  typePlace,
   tomorrowInBaku,
   setTheme,
   withUsers,
@@ -20,29 +25,70 @@ test.afterEach(cleanUp);
 // The action area on game detail is a group named by what it says.
 const status = (page: Page, text: RegExp) => page.getByRole("group", { name: text });
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name });
-const inDialog = (page: Page, name: string) =>
+// A number on Profile, by the word it stands under. Visible: while the page streams in, its
+// placeholder has the same words.
+const stat = (page: Page, term: string) =>
+  page
+    .locator("dl > div")
+    .filter({ has: page.getByText(term, { exact: true }), visible: true })
+    .locator("dd");
+// By role: "Capacity" has the word in it too.
+const cityField = (page: Page) => page.getByRole("combobox", { name: /^City/ });
+const inDialog = (page: Page, name: string | RegExp) =>
   page.getByRole("dialog").getByRole("button", { name });
 
 test("organizer creates, player requests, organizer approves, player is confirmed", async ({
   browser,
   baseURL,
 }) => {
+  test.slow(); // it waits for a game to start
   await withUsers(browser, baseURL, 2, async (organizer, player) => {
-    const title = `Core loop ${Date.now()}`;
+    const run = Date.now();
+    const title = `Core loop ${run}`;
 
-    // Organizer creates a game.
+    // For Profile, at the end: a game the player is confirmed in before it starts. Made first,
+    // so that a slow server has time for the request and the approval, and the rest of the test
+    // runs while the start comes closer.
+    const startsAt = Date.now() + 20_000;
+    const played = await createGame(organizer, {
+      title: `Played ${run}`,
+      startsAt: new Date(startsAt).toISOString(),
+    });
+    await actOn(organizer, await requestSpot(player, played.id), "approve");
+
+    // Organizer creates a game at a typed place, with its city.
     await organizer.goto("/app/games/new");
     await organizer.getByRole("button", { name: "Football" }).click();
     await organizer.getByLabel("Title").fill(title);
     await organizer.getByLabel("Date").fill(tomorrowInBaku());
     await organizer.getByLabel("Start time").fill("19:30");
+    await typePlace(organizer, "School yard");
+    await cityField(organizer).selectOption({ label: "Ganja" });
     await organizer.getByRole("button", { name: /create game/i }).click();
     await expect(organizer).toHaveURL(/\/app\/games\/[0-9a-f-]{36}$/);
     await expect(organizer.getByRole("heading", { name: title })).toBeVisible();
     const gameUrl = organizer.url();
+    await expect(organizer.getByText("Ganja", { exact: true })).toBeVisible();
 
-    // Player requests a spot.
-    await player.goto(gameUrl);
+    // The next form starts with that city.
+    await organizer.goto("/app/games/new");
+    await typePlace(organizer, "Another yard");
+    await expect(cityField(organizer)).toHaveValue("ganja");
+
+    // Player finds it by its city, not under another, and requests a spot.
+    const tomorrow = `day=${tomorrowInBaku()}`;
+    await player.goto(`/app/games?${tomorrow}`);
+    const pickCity = async (from: string, to: string) => {
+      await button(player, `City: ${from}`).click();
+      await player.getByRole("dialog").getByRole("link", { name: to }).click();
+      await expect(button(player, `City: ${to}`)).toBeVisible();
+      await expect(player.locator('[aria-busy="false"]')).toBeVisible();
+    };
+    await pickCity("All cities", "Baku");
+    await expect(player.getByRole("link", { name: title })).toHaveCount(0);
+    await pickCity("Baku", "Ganja");
+    await player.getByRole("link", { name: title }).click();
+    await expect(player).toHaveURL(gameUrl);
     await player.getByRole("button", { name: /request spot/i }).click();
     await player.getByRole("button", { name: /skip for now/i }).click();
     await player.getByRole("button", { name: /send request/i }).click();
@@ -67,6 +113,38 @@ test("organizer creates, player requests, organizer approves, player is confirme
     await expect(player.getByRole("link", listed)).toContainText("Confirmed");
     await organizer.goto("/app/my-games?role=hosting");
     await expect(organizer.getByRole("link", listed)).toContainText("Hosting");
+
+    // Once a game has started, Profile counts it and leads to it.
+    await player.goto("/app");
+    await player.getByRole("link", { name: "Profile" }).click();
+    await expect(player.getByRole("heading", { name: "Profile" })).toBeVisible();
+    await expect(async () => {
+      await player.reload();
+      await expect(stat(player, "Played")).toHaveText("1", { timeout: 2_000 });
+    }).toPass({ timeout: Math.max(0, startsAt - Date.now()) + 15_000 });
+    await expect(stat(player, "Hosted")).toHaveText("0");
+    await expect(stat(player, "Most played")).toContainText("Football");
+    await organizer.goto("/app/profile");
+    await expect(stat(organizer, "Played")).toHaveText("1"); // not tomorrow's game
+    await expect(stat(organizer, "Hosted")).toHaveText("1");
+
+    await player.getByRole("link", { name: "Past games" }).click();
+    await expect(player.getByRole("link", { name: played.title })).toContainText("Confirmed");
+
+    // Back leads to where My games was opened from: Profile here, and then Home.
+    const back = player.getByRole("link", { name: "Back" });
+    await player.getByRole("link", { name: "Hosting" }).click();
+    await expect(player).toHaveURL(/role=hosting/);
+    await back.click();
+    await expect(player).toHaveURL(/\/app\/profile$/);
+    await player.getByRole("link", { name: "Past games" }).click();
+    await player.getByRole("link", { name: played.title }).click();
+    await expect(player.getByRole("heading", { name: played.title })).toBeVisible();
+    await player.goto("/app");
+    await player.getByRole("link", { name: "See all: Playing" }).click();
+    await expect(player.getByRole("heading", { name: "My games" })).toBeVisible();
+    await back.click();
+    await expect(player).toHaveURL(/\/app$/);
   });
 });
 
@@ -124,7 +202,10 @@ test("a declined player is told, and cannot ask again", async ({ browser, baseUR
   });
 });
 
-test("a player can cancel a request and ask again", async ({ browser, baseURL }) => {
+test("a player can cancel a request, set a level on Profile and ask again", async ({
+  browser,
+  baseURL,
+}) => {
   await withUsers(browser, baseURL, 2, async (organizer, player) => {
     const game = await createGame(organizer);
     await requestSpot(player, game.id);
@@ -134,8 +215,18 @@ test("a player can cancel a request and ask again", async ({ browser, baseURL })
     await inDialog(player, "Cancel request").click();
     await expect(status(player, /You cancelled your request\./)).toBeFocused();
 
+    await player.goto("/app/profile");
+    await button(player, /^Football.*Not set/).click();
+    await player.getByRole("dialog").getByText("Amateur", { exact: true }).click();
+    await inDialog(player, "Save").click();
+    await expect(button(player, /^Football.*Amateur/)).toBeVisible();
+    await player.reload();
+    await expect(button(player, /^Football.*Amateur/)).toBeVisible();
+
+    // so the request doesn't ask for it
+    await player.goto(game.url);
     await button(player, "Request spot").click();
-    await button(player, "Skip for now").click();
+    await expect(player.getByRole("dialog")).toContainText("Your level: Amateur");
     await button(player, "Send request").click();
     await expect(status(player, /Waiting for/)).toBeFocused();
     await expect(status(player, /Pending/)).toBeVisible();
@@ -171,6 +262,7 @@ test("a full game takes no more requests", async ({ browser, baseURL }) => {
     // controls, and the unbridged badges stay readable while looking wrong.
     await setTheme(third, "dark");
     await third.reload();
+    await arrived(third);
     await expectColors(button(third, "Request spot"), "--bg-track", "--fg-caption");
     await expectColors(
       third.getByText("Full", { exact: true }).first(),
@@ -179,6 +271,7 @@ test("a full game takes no more requests", async ({ browser, baseURL }) => {
     );
     await setTheme(organizer, "dark");
     await organizer.goto(game.url);
+    await arrived(organizer);
     await expectColors(
       organizer.getByText("Hosting", { exact: true }),
       "--fg-primary",
@@ -203,14 +296,36 @@ test("a cancelled game says so to its players", async ({ browser, baseURL }) => 
   });
 });
 
-test("Back after Create game shows Home with the game under Hosting", async ({
-  browser,
-  baseURL,
-}) => {
+test("Home shows a new game and a new name without a reload", async ({ browser, baseURL }) => {
   await withUsers(browser, baseURL, 1, async (page) => {
     const title = `Back home ${Date.now()}`;
     await page.goto("/app");
+    await expect(page.getByRole("heading", { name: "No games yet" })).toBeVisible();
+
+    // On a slow connection a tap shows the shape of the form at once, without motion for
+    // someone who asked for none, and nothing moves when the form takes its place.
+    await page.waitForLoadState("networkidle");
+    let release = await holdPages(page);
     await page.getByRole("link", { name: "Create game" }).click();
+    await expect(page.getByRole("heading", { name: "Create game" })).toBeVisible();
+    await expect(shapes(page).first()).toBeVisible();
+    await expect(button(page, "Football")).toHaveCount(0);
+    const sheen = () =>
+      shapes(page)
+        .first()
+        .evaluate((el) => getComputedStyle(el, "::after").animationName);
+    expect(await sheen()).toBe("none");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    expect(await sheen()).not.toBe("none");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    // Down to Location: the field is 6px taller as a picker, which it is once a venue is listed.
+    const place = () => page.locator(".v1-label", { hasText: /^Location/ }).boundingBox();
+    const before = await place();
+    release();
+    await expect(button(page, "Football")).toBeVisible();
+    await expect(shapes(page)).toHaveCount(0);
+    expect((await place())!.y).toBeCloseTo(before!.y, 0);
+
     await page.getByRole("button", { name: "Football" }).click();
     await page.getByLabel("Title").fill(title);
     await page.getByLabel("Date").fill(tomorrowInBaku());
@@ -222,6 +337,68 @@ test("Back after Create game shows Home with the game under Hosting", async ({
     await expect(page).toHaveURL(/\/app$/);
     await expect(page.getByRole("heading", { name: "Hosting" })).toBeVisible();
     await expect(page.getByRole("link", { name: title }).first()).toBeVisible();
+
+    // A new name, which the network loses twice on the way.
+    const alert = page.getByRole("dialog").getByRole("alert");
+    const kept = async () => {
+      await expect(alert).toContainText("could not confirm");
+      await expect(page.getByLabel("Name")).toHaveValue("Nigar Quliyeva");
+      await expect(page.getByLabel("City")).toHaveValue("ganja");
+    };
+    await expect(page.getByRole("heading", { name: "Hi, E2E" })).toBeVisible();
+    await page.getByRole("link", { name: "Profile" }).click();
+    await button(page, "Edit your details").click();
+    await page.getByLabel("Name").fill("Nigar Quliyeva");
+    await page.getByLabel("City").selectOption("Ganja");
+    await page.context().setOffline(true);
+    await inDialog(page, "Save").click();
+    await kept();
+    await page.context().setOffline(false);
+    await page.route(
+      "**/api/v1/me/profile",
+      async (route) => {
+        await route.fetch(); // saved, but the browser never hears it
+        await route.abort("connectionreset");
+      },
+      { times: 1 },
+    );
+    await inDialog(page, "Save").click();
+    await expect(inDialog(page, "Save")).toBeEnabled();
+    await kept();
+    await inDialog(page, "Save").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByText("Nigar Quliyeva")).toBeVisible();
+    await expect(page.getByText("Ganja")).toBeVisible();
+
+    await page.goBack(); // to the Home the browser already had
+    await expect(page.getByRole("heading", { name: "Hi, Nigar" })).toBeVisible();
+    await page.getByRole("link", { name: title }).first().click();
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(page.getByText("Nigar Quliyeva").first()).toBeVisible();
+    await expect(page.getByText("E2E Tester")).toHaveCount(0);
+
+    // Create game starts with the saved city: no game of theirs has one.
+    await page.goto("/app/games/new");
+    await typePlace(page, "School yard");
+    await expect(cityField(page)).toHaveValue("ganja");
+
+    // and the city can be taken away again
+    await page.goto("/app/profile");
+    await button(page, "Edit your details").click();
+    await page.getByLabel("City").selectOption("Not set");
+    await inDialog(page, "Save").click();
+    await expect(page.getByText("City not set")).toBeVisible();
+
+    // A choice that stays on its screen has no placeholder: what was tapped answers itself.
+    await page.goto("/app/my-games");
+    await expect(page.getByRole("link", { name: title })).toBeVisible();
+    release = await holdPages(page);
+    const playing = page.getByRole("link", { name: "Playing" });
+    await playing.click();
+    await expect(playing).toHaveCSS("opacity", "0.6");
+    release();
+    await expect(playing).toHaveAttribute("aria-current", "page");
+    await expect(playing).toHaveCSS("opacity", "1");
   });
 });
 
@@ -244,6 +421,7 @@ test("no core loop screen scrolls sideways at 390px with long words", async ({
       const long = () => ({
         title: `W${Date.now()}${"w".repeat(60)}`,
         locationText: url.slice(0, 120),
+        city: "nakhchivan",
         notes: `Meet here ${url}`,
         // soon, so it is on Home and on the first page of Games
         startsAt: new Date(Date.now() + 30 * 60_000).toISOString(),
@@ -262,6 +440,11 @@ test("no core loop screen scrolls sideways at 390px with long words", async ({
 
       await fits(organizer, "/app", listed(organizer));
       await fits(organizer, "/app/games", listed(organizer));
+      const noMatch = `/app/games?sport=gym&city=nakhchivan&day=${dayInBaku(13)}`;
+      await fits(organizer, noMatch, heading(organizer, "No games match"));
+      await button(organizer, "Filters").click();
+      await expect(inDialog(organizer, "Show 0 games")).toBeVisible();
+      expect.soft(await overflowing(organizer), "filter sheet").toEqual([]);
       await fits(organizer, "/app/games/new", button(organizer, "Create game"));
       await fits(organizer, asked.url, heading(organizer, asked.title));
       await fits(organizer, `${asked.url}/requests`, button(organizer, /^Approve /));
@@ -270,9 +453,10 @@ test("no core loop screen scrolls sideways at 390px with long words", async ({
       await fits(player, asked.url, button(player, "Cancel request"));
 
       await fits(player, "/app", listed(player));
-      await player.getByRole("button", { name: "Account" }).click();
-      await expect(button(player, "Sign out")).toBeVisible();
-      expect.soft(await overflowing(player), "account sheet").toEqual([]);
+      await fits(player, "/app/profile", button(player, "Sign out"));
+      await button(player, "Edit your details").click();
+      await expect(inDialog(player, "Save")).toBeVisible();
+      expect.soft(await overflowing(player), "details sheet").toEqual([]);
 
       await fits(player, fresh.url, button(player, "Request spot"));
       await button(player, "Request spot").click();
@@ -287,7 +471,7 @@ test("no core loop screen scrolls sideways at 390px with long words", async ({
 });
 
 test("every core loop screen passes axe in light and dark", async ({ browser, baseURL }) => {
-  test.slow(); // twenty six audits
+  test.slow(); // thirty four audits
   // a deployment is slower. Either way it ends well before the game below starts, and
   // the cleanup cancels that game, so a retry never meets it
   if (process.env.PLAYWRIGHT_BASE_URL) test.setTimeout(240_000);
@@ -303,6 +487,21 @@ test("every core loop screen passes axe in light and dark", async ({ browser, ba
       await expect(player.locator("html")).toHaveAttribute("data-theme", theme);
       await expect(player.getByRole("heading", { name: "No games yet" })).toBeVisible();
       await expectAccessible(player, `${theme} empty /app`);
+
+      await player.goto("/app/profile");
+      await expect(player.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(player.getByRole("heading", { name: "Your levels" })).toBeVisible();
+      await expect(button(player, "Sign out")).toBeVisible();
+      await expectAccessible(player, `${theme} /app/profile`);
+      await button(player, "Edit your details").click();
+      await player.getByLabel("Name").fill("");
+      await inDialog(player, "Save").click();
+      await expect(player.getByText("Enter your name")).toBeVisible();
+      await expectAccessible(player, `${theme} details sheet`);
+      await inDialog(player, "Close").click();
+      await button(player, /^Padel/).click();
+      await expect(inDialog(player, "Save")).toBeVisible();
+      await expectAccessible(player, `${theme} level sheet on Profile`);
     }
 
     // the player's request is pending. It starts in minutes, so it is among the two
@@ -321,6 +520,7 @@ test("every core loop screen passes axe in light and dark", async ({ browser, ba
       const audit = async (page: Page, path: string, ready: Locator, name = path) => {
         await page.goto(path);
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+        await arrived(page);
         await expect(ready).toBeVisible();
         await expectAccessible(page, `${theme} ${name}`);
       };
@@ -331,7 +531,22 @@ test("every core loop screen passes axe in light and dark", async ({ browser, ba
         await expect(organizer.getByRole("link", { name: asked.title })).toHaveCount(2);
       }
       await audit(organizer, "/app/games", heading(organizer, /open game/i));
+      const itsDay = new Date(Date.parse(startsAt) + 4 * 3_600_000).toISOString().slice(0, 10);
+      await audit(organizer, `/app/games?day=${itsDay}`, listed(organizer), "Games on a day");
+      const noMatch = `/app/games?sport=gym&city=nakhchivan&day=${dayInBaku(13)}`;
+      // every day of it is faded
+      await audit(organizer, noMatch, heading(organizer, "No games match"), "Games, no match");
+      await expect(organizer.getByRole("link", { name: /, no games$/ }).first()).toBeVisible();
+      const narrowed = `/app/games?day=${itsDay}&time=morning,afternoon,evening,night&spots=1`;
+      await audit(organizer, narrowed, listed(organizer), "Games with filters on");
+      await button(organizer, "Filters, 2 on").click();
+      await inDialog(organizer, "Beginner").click();
+      await expect(inDialog(organizer, /^Show \d/)).toBeVisible();
+      await expectAccessible(organizer, `${theme} filter sheet`);
       await audit(organizer, "/app/games/new", button(organizer, "Create game"));
+      await typePlace(organizer, "School yard");
+      await expect(cityField(organizer)).toBeVisible();
+      await expectAccessible(organizer, `${theme} Create game with a city`);
       await audit(organizer, asked.url, heading(organizer, asked.title), "organizer detail");
       await audit(organizer, "/app/my-games?role=hosting", listed(organizer));
       await audit(player, "/app/my-games?role=playing", listed(player));

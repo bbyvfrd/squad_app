@@ -59,7 +59,9 @@ src/
     db/               # Drizzle schema + client (only module that knows it's Supabase)
     auth/             # AuthProvider interface + supabase adapter
     booking/          # games and participations, the core loop
-    venues/           # venue listings, search and the owner's side
+    venues/           # venue listings, their filters and the owner's side
+    profile/          # a player's own details and stats
+    search/           # text search shared by games and venues
     storage/          # Storage interface + adapter (wired only when uploads are needed)
 migrations/           # SQL migrations = source of truth for schema
 infra/terraform/

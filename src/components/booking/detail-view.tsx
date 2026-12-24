@@ -1,11 +1,10 @@
 "use client";
 
 import { useId, useRef, useState, useTransition } from "react";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { IconLink } from "@/components/ui/icon-button";
 import { SkillTag } from "@/components/ui/skill-tag";
 import { SportGlyph, SportTint } from "@/components/ui/sport-chip";
 import { Spots } from "@/components/ui/spots";
@@ -21,6 +20,7 @@ import { initials } from "@/lib/ui/initials";
 import { sportLabel } from "@/lib/ui/mappings";
 import { Banner } from "./banner";
 import { ConfirmSheet, type ConfirmKind } from "./confirm-sheet";
+import { BackToList, ReturnHere } from "./list-return";
 import { RequestFlow } from "./request-flow";
 import { useFocusAfterWrite } from "./use-focus-after-write";
 
@@ -229,7 +229,7 @@ export function DetailView({
         className={cn("v1-hero", game.status === "cancelled" && "is-muted")}
       >
         <div className="v1-hero-top">
-          <IconLink href="/app/games" icon="arrow_back" label="Back" className="v1-back" />
+          <BackToList fallback="/app/games" />
           <div className="v1-badges">
             {organizing && <StatusBadge kind="viewer" status="hosting" />}
             <StatusBadge kind="game" status={game.status} />
@@ -257,7 +257,7 @@ export function DetailView({
         </div>
       )}
 
-      <div className="v1-info">
+      <ReturnHere inItem className="v1-info">
         <div className="v1-infocard">
           <span className="v1-info-ic">
             <Icon name="event" size={24} />
@@ -271,7 +271,7 @@ export function DetailView({
           </div>
         </div>
         <Place game={game} />
-      </div>
+      </ReturnHere>
 
       {organizing && <PendingRow game={game} names={pendingNames} />}
 
@@ -340,8 +340,8 @@ export function DetailView({
   );
 }
 
-// A listed venue links to its page; a typed or saved place is text.
-function Place({ game: { venue, locationText } }: { game: GameDetail }) {
+// A listed venue links to its page; a typed or saved place is text, with its city.
+function Place({ game: { venue, locationText, city } }: { game: GameDetail }) {
   if (venue) {
     return (
       <Link href={`/app/venues/${venue.id}`} className="v1-infocard">
@@ -367,6 +367,7 @@ function Place({ game: { venue, locationText } }: { game: GameDetail }) {
         <div className={cn("v1-info-title", !locationText && "is-unset")}>
           {locationText || "Location not set"}
         </div>
+        {locationText && city && <div className="v1-info-sub">{city.name}</div>}
       </div>
     </div>
   );

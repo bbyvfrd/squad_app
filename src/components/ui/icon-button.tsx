@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "./link";
 import { cn } from "@/lib/ui/cn";
 import { Icon } from "./icon";
 import type { IconName } from "@/lib/ui/icon-names";

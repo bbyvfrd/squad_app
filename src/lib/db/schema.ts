@@ -68,7 +68,8 @@ export const profiles = pgTable(
       foreignColumns: [authUsers.id],
       name: "profiles_id_auth_users_fk",
     }).onDelete("cascade"),
-    // Holds only display fields, so a broad SELECT to all signed-in users is safe.
+    // Every signed-in user may read every row, but not city_id: migration 0010 grants the
+    // other columns by name. A new column stays hidden until a migration grants it.
     pgPolicy("profiles_select", { for: "select", to: authenticatedRole, using: sql`true` }),
     pgPolicy("profiles_update", {
       for: "update",
