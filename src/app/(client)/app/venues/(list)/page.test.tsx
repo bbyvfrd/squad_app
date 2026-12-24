@@ -182,8 +182,10 @@ describe("VenuesPage without a venue to show", () => {
     async (params) => {
       await show(params);
       expect(heading()).toBe("No venues yet");
-      expect(screen.getByText("Nothing is listed here so far.")).toBeInTheDocument();
-      expect(screen.queryByRole("link")).toBeNull();
+      expect(screen.getByRole("link", { name: "Create game" })).toHaveAttribute(
+        "href",
+        "/app/games/new",
+      );
     },
   );
 });

@@ -23,7 +23,7 @@
 | V4 | Required: name, one or more sports, city, address, phone. Optional: description, one price | Founder, 2026-12-23 |
 | V5 | Price is whole manat, per hour or per visit, shown as "From 80 ₼ / hour", hidden when empty | Founder, 2026-12-23 |
 | V6 | Listings go live on save. Preview is optional. No drafts, no review. Up to 10 per owner. Duplicates are cleaned up by hand | Founder, 2026-12-23 |
-| V7 | Venues is the third tab, shown only when at least one live venue exists | Founder, 2026-12-23 |
+| V7 | Venues is the third tab, always there. Until 2026-12-24 it showed only when at least one live venue existed | Founder, 2026-12-23 and 2026-12-24 |
 | V8 | One list, all cities by default, A to Z; sport and city filters; search by name or address. The [discovery spec](2026-12-23-discovery-and-profile-design.md) adds price, upcoming games and a second order, lowest price | Founder, 2026-12-23 |
 | V9 | Location in Create game is a listed venue or typed text, optional, fixed after creation | Founder, 2026-12-23 |
 | V10 | A game shows the venue's current name and address, or the ones saved at creation if the listing is removed | Founder, 2026-12-23 |
@@ -177,7 +177,7 @@ type GameVenue = { id: string; name: string; address: string; city: City } | nul
 - The preview renders the same component as the player's venue page, with its buttons off. It shows what is in the form, so it also works before the first save. Opened from the dashboard, where the listing is already live, it has only an Edit button.
 - The picker loads venues for the chosen sport first, then all others. It has the same search as the tab.
 - Create game's venue location is hidden while no live venue exists. The field is then the plain text field used today.
-- Because V7 and that rule depend on live venues, merging the player side early shows nothing on production, which has none.
+- Without a live venue the Venues tab says so and offers Create game (V7).
 
 ## 9. Design brief
 

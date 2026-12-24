@@ -4,6 +4,7 @@ import { ListHead, NotOnTheMap, onTheMap } from "@/components/map/list-head";
 import { VenuesMap } from "@/components/map/venues-map";
 import { buttonClass, ButtonLink } from "@/components/ui/button";
 import { FilterLink } from "@/components/ui/filter-scope";
+import { Icon } from "@/components/ui/icon";
 import { VenueCard } from "@/components/venues/venue-card";
 import { requirePlayer } from "@/lib/auth/guards";
 import { getStartingCity } from "@/lib/booking/reads";
@@ -61,7 +62,12 @@ export default async function VenuesPage({ searchParams }: { searchParams: Promi
         {result}
       </p>
       {none ? (
-        <EmptyBlock icon="stadium" title={result} sub="Nothing is listed here so far." />
+        <EmptyBlock icon="stadium" title={result} sub="You can still create a game at any place.">
+          <ButtonLink href="/app/games/new">
+            <Icon name="add" size={20} />
+            Create game
+          </ButtonLink>
+        </EmptyBlock>
       ) : empty ? (
         <EmptyBlock icon="search_off" title={result} sub="Try a shorter search or fewer filters.">
           <FilterLink

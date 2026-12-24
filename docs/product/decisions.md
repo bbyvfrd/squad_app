@@ -28,7 +28,7 @@ Decided by the founder on 2026-12-23. Built the same day, not released yet. The 
 - A listing can have one cover photo. It is optional: without one, the listing keeps its sport's color and icon. Planned as the step after venues, built 2026-12-24.
 - A listing needs a name, at least one sport, a city, an address and a phone number. A description and one "from" price are optional. The price is in whole manat, per hour or per visit, and is information only.
 - An owner can have up to 10 listings. They go live when saved, after an optional preview. There are no drafts and no review.
-- Venues is the third tab, after Home and Games. It is one list with sport and city filters and a search by name or address. The order is A to Z unless someone changes it.
+- Venues is the third tab, after Home and Games. Since 2026-12-24 it is always there, also while no venue is listed. It is one list with sport and city filters and a search by name or address. The order is A to Z unless someone changes it.
 - An organizer can pick a listed venue or type any place. Location stays optional.
 - A game shows the venue's current details. If the listing is removed, it shows the name and address saved when the venue was picked.
 - SQUAD doesn't book venues. The venue picker and the venue page both say so.

@@ -271,7 +271,8 @@ SMTP service: Supabase's own sender only writes to the project's team. See the
 `scripts/seed-demo-venues.mjs` puts 12 made-up venues and their two owner accounts on
 local or staging. It has no production option, and it stops unless `DATABASE_URL` and
 `NEXT_PUBLIC_SUPABASE_URL` both belong to the target named. Without `--yes` it only prints
-what it would do. Running it again resets the venues to how they were.
+what it would do. Running it again resets the venues to how they were. Every deploy to staging
+runs it, so staging always has them.
 
 ```bash
 DEMO_VENUE_PASSWORD=... pnpm dotenv -e .env.local -- node scripts/seed-demo-venues.mjs --target local --yes
