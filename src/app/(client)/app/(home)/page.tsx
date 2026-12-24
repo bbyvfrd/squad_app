@@ -12,6 +12,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { VenueTile } from "@/components/venues/venue-tile";
 import { requirePlayer } from "@/lib/auth/guards";
+import { gamesHref } from "@/lib/booking/filters";
 import {
   getDisplayName,
   getNextGame,
@@ -22,6 +23,7 @@ import {
 import { formatDayLong } from "@/lib/booking/time";
 import type { GameSummary } from "@/lib/booking/types";
 import { countForBell } from "@/lib/notifications/reminders";
+import { getMySports } from "@/lib/profile/reads";
 import { venuesHref } from "@/lib/venues/filters";
 import { listVenues } from "@/lib/venues/reads";
 
@@ -47,7 +49,7 @@ export default async function Home() {
       activeOnly: true,
       limit: ROWS + 1,
     }),
-    listOpenGames(user.id, { limit: 2 }),
+    soonGames(user.id),
     someVenues(user.id),
     countForBell(user.id),
   ]);
@@ -120,7 +122,7 @@ export default async function Home() {
 
       {open.items.length > 0 && (
         <Rise order={2}>
-          <SectionHead title="Open games soon" href="/app/games" />
+          <SectionHead title={open.title} href={open.href} all={open.all} />
           <ReturnHere className="v1-list">
             {open.items.map((g) => (
               <GameCard key={g.id} game={g} now={now} />
@@ -150,6 +152,21 @@ const MY_GAMES = {
   hosting: { title: "Hosting", href: "/app/my-games?role=hosting" },
   playing: { title: "Playing", href: "/app/my-games?role=playing" },
 };
+
+// Open games in the sports the player saved, or in any sport when none are saved or none of
+// those has a game. The Games screen filters by one sport, so "See all" does too, or by none.
+async function soonGames(userId: string) {
+  const sports = await getMySports(userId);
+  if (sports.length > 0) {
+    const { items } = await listOpenGames(userId, { sports, limit: 2 });
+    const sport = sports.length === 1 ? sports[0] : undefined;
+    const all = sport ? undefined : "Open games";
+    if (items.length > 0)
+      return { items, title: "Games in your sports", href: gamesHref({ sport }), all };
+  }
+  const { items } = await listOpenGames(userId, { limit: 2 });
+  return { items, title: "Open games soon", href: gamesHref({}), all: undefined };
+}
 
 // Venues in the player's city, or in any city when theirs is unknown or has none.
 async function someVenues(userId: string) {

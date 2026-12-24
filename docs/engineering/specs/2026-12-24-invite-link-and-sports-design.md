@@ -31,7 +31,7 @@ It is drawn by `next/og` with files in `src/components/invite/`: Montserrat 600 
 - The board's other two groups, "What you're here for" and "Your pace", are gone. They saved nothing, and nothing in the app would use the answers.
 - Profile has a "Your sports" row to change them.
 - They are in `client_sports` (migration 0011), private to the player. `GET` and `PATCH /api/v1/me/profile` have them as `sports`; a list that is sent replaces the saved one.
-- `listOpenGames` takes several `sports`, and `getMySports` reads the saved ones, so that Home can show games in them first.
+- `listOpenGames` takes several `sports`, and `getMySports` reads the saved ones, so Home shows the next games in them as "Games in your sports". Without a pick, or without a game in those sports, it shows "Open games soon" as before.
 
 ## To confirm
 

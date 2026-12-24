@@ -122,11 +122,12 @@ test("a player picks an avatar, adds a photo that others see, and removes it", a
   });
 });
 
-test("a new player picks sports and an avatar right after signing up", async ({
+test("a new player picks a sport and an avatar right after signing up, and gets both", async ({
   browser,
   baseURL,
 }) => {
-  await withUsers(browser, baseURL, 1, async (player) => {
+  await withUsers(browser, baseURL, 2, async (player, organizer) => {
+    await createGame(organizer, { sport: "padel" });
     await player.setViewportSize({ width: 390, height: 844 });
     await player.goto("/intent");
     const woman = button(player, "Woman");
@@ -136,10 +137,12 @@ test("a new player picks sports and an avatar right after signing up", async ({
     }).toPass();
     const given = (await address(woman).getAttribute("src"))!;
     expect(given).toMatch(/^\/avatars\/woman-\d\.svg$/);
+    await button(player, "Padel").click();
     await expectAccessible(player, "how will you use SQUAD");
     expect(await overflowing(player)).toEqual([]);
     await player.getByRole("button", { name: /continue/i }).click();
     await expect(player).toHaveURL(/\/app$/);
+    await expect(player.getByRole("heading", { name: "Games in your sports" })).toBeVisible();
     await player.goto("/app/profile");
     await expect(address(mine(player))).toHaveAttribute("src", given);
   });
