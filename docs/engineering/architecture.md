@@ -102,6 +102,7 @@ _Why build the container even though Vercel builds its own:_ it keeps the portab
 merge to main → [ci.yml gates pass]
   → deploy to STAGING (Vercel staging project + Supabase staging)
   → smoke test staging
+  → stop here unless the repo variable PRODUCTION_DEPLOYS is "on"   [off during development]
   → ⏸ manual approval  (GitHub Environments protection)   [kept; relax to auto for solo speed if desired]
   → deploy to PRODUCTION  (atomic alias swap)
   → post-deploy health gate (/api/health + 1 core-loop check)

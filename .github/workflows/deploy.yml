@@ -85,8 +85,11 @@ jobs:
           retention-days: 7
 
   # The staging smoke runs the full e2e suite, including e2e/core-loop.spec.ts (two users, create to confirmed). The production health gate stays read only on purpose: it must not write games to prod.
+  # Off unless the repo variable PRODUCTION_DEPLOYS is exactly "on". Off, the run ends after
+  # staging and nothing waits for an approval. On, a deploy still needs the approval.
   production:
     needs: staging
+    if: ${{ vars.PRODUCTION_DEPLOYS == 'on' }}
     runs-on: ubuntu-latest
     environment: production
     # Production serializes on its own group (never cancel an in-flight prod deploy),
