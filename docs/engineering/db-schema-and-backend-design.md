@@ -157,6 +157,7 @@ CREATE TABLE venues (
   description   text,
   price_amount  integer,            -- whole manat, 1 to 10000
   price_unit    price_unit,         -- 'hour' | 'visit'; set only together with the amount
+  photo_id      uuid,               -- names the cover photo's files in storage; null = none
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now(),
   deleted_at    timestamptz,        -- a removed listing keeps its row: games still point to it
@@ -401,6 +402,8 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `GET /venues/:id`                                    | One live venue                                           | any auth           | shipped                                       |
 | `POST /venues`                                       | Publish a listing, at most 10 per owner                  | venue              | shipped                                       |
 | `PUT /venues/:id` · `DELETE /venues/:id`             | Replace or remove a listing                              | its owner          | shipped                                       |
+| `GET /venues/:id/photo`                              | The cover photo as WebP, `size=card` or `page`           | any auth           | shipped                                       |
+| `PUT` · `DELETE /venues/:id/photo`                   | Replace or remove it. The body is the photo              | its owner          | shipped                                       |
 | `GET /me/venues`                                     | Venue-owner dashboard                                    | venue              | shipped                                       |
 | `GET /invites/:id`                                   | What an invite link shows a stranger                     | public             | shipped                                       |
 
@@ -451,7 +454,7 @@ Outside-in; infra layers reuse the foundation plan, data layers come from this d
 - Revocable invite links. The [invite link](specs/2026-12-24-invite-link-and-sports-design.md) uses the game id; `games.share_token` is reserved and unused.
 - Cross-surface account behavior: since 2026-12-23 an account is either a player or a venue, never both. Linking the two is left for later.
 - Capacity counter optimization (maintained count vs. live `count(*)`) — only if profiling demands it.
-- Rate limiting, file/avatar storage, real venue→game booking, payments, ratings, teams — deferred-with-seams per the foundation plan.
+- Rate limiting, avatar storage, real venue→game booking, payments, ratings, teams — deferred-with-seams per the foundation plan.
 
 ## 9. Supabase implementation notes (from skill review)
 

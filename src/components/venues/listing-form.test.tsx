@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "@/components/ui/toast";
 import { ApiClientError } from "@/lib/api/client";
 import { venuesClient } from "@/lib/venues/client";
+import { shrinkPhoto } from "@/lib/ui/shrink-photo";
 import type { VenueDetail } from "@/lib/venues/types";
 import { ListingForm } from "./listing-form";
 
@@ -15,9 +16,16 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/components/ui/toast", () => ({ toast: vi.fn() }));
 vi.mock("@/lib/venues/client", () => ({
-  venuesClient: { create: vi.fn(), update: vi.fn(), remove: vi.fn() },
+  venuesClient: {
+    create: vi.fn(),
+    update: vi.fn(),
+    remove: vi.fn(),
+    setPhoto: vi.fn(),
+    removePhoto: vi.fn(),
+  },
 }));
-const { create, update, remove } = vi.mocked(venuesClient);
+vi.mock("@/lib/ui/shrink-photo", () => ({ shrinkPhoto: vi.fn() }));
+const { create, update, remove, setPhoto, removePhoto } = vi.mocked(venuesClient);
 
 const CITIES = [
   { key: "baku", name: "Baku" },
@@ -31,6 +39,7 @@ const VENUE: VenueDetail = {
   address: "12 Shore Street, Sabail",
   phone: "+994005550101",
   price: { amount: 80, unit: "hour" },
+  photo: null,
   description: "Two outdoor turf pitches.",
   updatedAt: "2026-05-28T09:00:00.000Z",
 };
@@ -43,6 +52,8 @@ const BODY = {
   description: null,
   price: null,
 };
+
+const SMALL = new Blob(["small"], { type: "image/jpeg" });
 
 const field = (label: RegExp) => screen.getByLabelText(label);
 const type = (label: RegExp, value: string) =>
@@ -75,6 +86,9 @@ beforeAll(() => {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubGlobal("scrollTo", vi.fn());
+  URL.createObjectURL = vi.fn(() => "blob:chosen"); // jsdom has neither
+  URL.revokeObjectURL = vi.fn();
+  vi.mocked(shrinkPhoto).mockResolvedValue(SMALL);
   create.mockResolvedValue({ id: "v1", replayed: false });
   update.mockResolvedValue(undefined);
   remove.mockResolvedValue(undefined);
@@ -354,5 +368,119 @@ describe("editing a listing", () => {
   it("a new listing has nothing to remove", () => {
     showNew();
     expect(screen.queryByRole("button", { name: "Remove venue" })).toBeNull();
+  });
+});
+
+describe("the cover photo", () => {
+  const PHOTO = { card: "/photo?size=card", page: "/photo?size=page" };
+  const choosePhoto = () =>
+    fireEvent.change(screen.getByLabelText("Cover photo file"), {
+      target: { files: [new File(["large"], "pitch.jpg", { type: "image/jpeg" })] },
+    });
+  const editWithPhoto = () =>
+    render(
+      <ListingForm cities={CITIES} phone="+994005550101" venue={{ ...VENUE, photo: PHOTO }} />,
+    );
+
+  it("is optional: without one nothing about photos is sent", async () => {
+    showNew();
+    fillValid();
+    click("Publish venue");
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/venue"));
+    expect(setPhoto).not.toHaveBeenCalled();
+    expect(removePhoto).not.toHaveBeenCalled();
+  });
+
+  it("is shown at once, also in the preview, and sent after the venue is made", async () => {
+    showNew();
+    fillValid();
+    choosePhoto();
+    expect(await screen.findByAltText("Your cover photo")).toHaveAttribute("src", "blob:chosen");
+    expect(setPhoto).not.toHaveBeenCalled();
+    click("Preview");
+    expect(screen.getByAltText("Photo of Sahil Park")).toHaveAttribute("src", "blob:chosen");
+    click("Publish venue");
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/venue"));
+    expect(setPhoto).toHaveBeenCalledWith("v1", SMALL);
+    expect(create.mock.invocationCallOrder[0]).toBeLessThan(setPhoto.mock.invocationCallOrder[0]!);
+  });
+
+  it("can't be left behind: saving waits until the photo is ready", async () => {
+    let ready: (photo: Blob) => void = () => {};
+    vi.mocked(shrinkPhoto).mockReturnValue(new Promise((done) => (ready = done)));
+    showNew();
+    fillValid();
+    choosePhoto();
+    expect(await screen.findByText("Adding photo")).toBeInTheDocument();
+    expect(button("Publish venue")).toBeDisabled();
+    fireEvent.submit(field(/^name/i).closest("form")!);
+    expect(create).not.toHaveBeenCalled();
+    ready(SMALL);
+    await waitFor(() => expect(button("Publish venue")).toBeEnabled());
+  });
+
+  it("says so when the file is not a photo", async () => {
+    vi.mocked(shrinkPhoto).mockRejectedValue(new Error("not a picture"));
+    showNew();
+    choosePhoto();
+    expect(await screen.findByText("Choose a JPEG, PNG or WebP photo")).toBeInTheDocument();
+    expect(button("Add photo")).toHaveAccessibleDescription("Choose a JPEG, PNG or WebP photo");
+  });
+
+  it("that fails leaves the venue saved, says so, and a retry sends only what is missing", async () => {
+    setPhoto.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    create
+      .mockResolvedValueOnce({ id: "v1", replayed: false })
+      .mockResolvedValueOnce({ id: "v1", replayed: true });
+    showNew();
+    fillValid();
+    choosePhoto();
+    await screen.findByAltText("Your cover photo");
+    click("Publish venue");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Your venue is saved, but not its photo. It is safe to try again.",
+    );
+    expect(replace).not.toHaveBeenCalled();
+    click("Publish venue");
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/venue"));
+    expect(create.mock.calls[1]![1]).toBe(create.mock.calls[0]![1]); // the same venue
+    expect(setPhoto).toHaveBeenCalledTimes(2);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("dropped after a lost answer is taken off the venue too", async () => {
+    setPhoto.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    showNew();
+    fillValid();
+    choosePhoto();
+    await screen.findByAltText("Your cover photo");
+    click("Publish venue");
+    await screen.findByRole("alert");
+    click("Remove photo");
+    click("Publish venue");
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/venue"));
+    expect(removePhoto).toHaveBeenCalledWith("v1");
+  });
+
+  it("of a live listing stays when nothing about it changed", async () => {
+    editWithPhoto();
+    expect(screen.getByAltText("Your cover photo")).toHaveAttribute("src", PHOTO.page);
+    click("Save changes");
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/venue"));
+    expect(setPhoto).not.toHaveBeenCalled();
+    expect(removePhoto).not.toHaveBeenCalled();
+  });
+
+  it("of a live listing can be removed, and focus moves to Add photo", async () => {
+    editWithPhoto();
+    button("Remove photo").focus();
+    click("Remove photo");
+    await waitFor(() => expect(button("Add photo")).toHaveFocus());
+    expect(removePhoto).not.toHaveBeenCalled();
+    click("Preview");
+    expect(button("Save changes")).toBeInTheDocument(); // the photo alone is a change
+    click("Save changes");
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/venue"));
+    expect(removePhoto).toHaveBeenCalledWith("v1");
   });
 });

@@ -22,6 +22,7 @@ Listed in Plan 10, "Differences from the boards". Add to this section when the b
 - Sport tags and small header glyphs use the app's icon sizes (16 and 24px), and list sports in the app's order.
 - Placeholders use `--fg-body` in every form of the app, as these boards draw them. The core loop's `--fg-muted` is under 4.5:1.
 - 54 while loading and when the list fails (not drawn): the tab's card skeletons, and its `Venues didn't load` block with `Try again`. A typed place can still be used in both.
+- Cover photos (not drawn here; the older Venues boards draw them in richer cards): a photo takes the place of the sport tint in the 76px cover of 50 and 62 and in the header of 52 and 64. The form of 63 and 65 ends with an optional `Cover photo` field.
 - A sheet taller than the screen stops 24px under the top and scrolls.
 - 61 in dark: Back and the second pager dot follow the theme. The board draws them bright, from the light-only `auth.css`.
 - 61 while saving and when it fails (not drawn): as in Create game, `Saving` with a spinner, then the error banner above the fields. A clear refusal says `Your details were not saved. Nothing you entered is lost.`

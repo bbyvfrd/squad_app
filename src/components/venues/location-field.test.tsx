@@ -19,6 +19,7 @@ const venue = (id: string, name: string, sports: SportKey[]): VenueSummary => ({
   city: { key: "baku", name: "Baku" },
   address: "12 Shore Street, Sabail",
   price: null,
+  photo: null,
 });
 const SAHIL = venue("v1", "Sahil Park", ["football"]);
 const STONE = venue("v2", "Stone Court", ["football", "tennis"]);

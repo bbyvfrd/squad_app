@@ -9,7 +9,7 @@
 
 **In:** account type (player or venue); venue owner onboarding; create, edit, preview and remove a listing; the Venues tab with filters and search; the venue page; picking a venue in Create game; the venue on a game; demo venues; a takedown script and an account-type script.
 
-**Out:** photos, ratings, distance, maps, featured, popular and saved venues, booking or availability, opening hours, editing a game, editing business details after onboarding, several staff on one venue, notifications to owners.
+**Out:** photos (added later, see the [venue photos spec](2026-12-24-venue-photos-design.md)), ratings, distance, maps, featured, popular and saved venues, booking or availability, opening hours, editing a game, editing business details after onboarding, several staff on one venue, notifications to owners.
 
 **Before public launch, not in this build:** real venues added by SQUAD, their "Added by SQUAD" label, the "Is this your venue?" line, the handover script and the contact address.
 

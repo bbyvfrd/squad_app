@@ -1,9 +1,9 @@
 // src/components/venues/venue-card.tsx
 import { Link } from "@/components/ui/link";
-import { SportCover } from "@/components/ui/sport-chip";
 import { sportLabel } from "@/lib/ui/mappings";
 import { venuePlace } from "@/lib/venues/format";
 import type { VenueSummary } from "@/lib/venues/types";
+import { VenueCover } from "./venue-cover";
 
 const SPORTS_SHOWN = 3;
 
@@ -14,7 +14,7 @@ export function VenueCard({ venue, href }: { venue: VenueSummary; href?: string 
   const more = sports.length - SPORTS_SHOWN;
   const inner = (
     <>
-      <SportCover sport={sports[0]} className="vv-cover" />
+      <VenueCover venue={venue} className="vv-cover" />
       <span className="vv-body">
         <span className="vv-name">{name}</span>
         <span className="vv-addr">{venuePlace(venue)}</span>

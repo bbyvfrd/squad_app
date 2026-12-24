@@ -1,5 +1,6 @@
 // e2e/venues.spec.ts
 import { expect, request, test, type Locator, type Page } from "@playwright/test";
+import sharp from "sharp";
 import {
   api,
   arrived,
@@ -105,6 +106,81 @@ test("an owner lists a venue, a player creates a game there, and it keeps its pl
     await expect(heading(player, "This venue is not available")).toBeVisible();
     await player.goto(`/app/venues?${new URLSearchParams({ q: name })}`);
     await expect(heading(player, "No venues match")).toBeVisible();
+  });
+});
+
+test("an owner adds a cover photo, players see it, and it can be removed", async ({
+  browser,
+  baseURL,
+}) => {
+  test.slow(); // both sides, one after the other
+  // Larger than what is kept, as a phone's photo is.
+  const photo = await sharp({
+    create: { width: 2400, height: 1800, channels: 3, background: "#3a7d44" },
+  })
+    .jpeg()
+    .toBuffer();
+  await withUsers(browser, baseURL, 2, async (owner, player) => {
+    await setUpVenue(owner);
+    const venue = await listVenue(owner);
+    const edit = `/venue/listings/${venue.id}/edit`;
+    const loaded = (image: Locator) =>
+      expect
+        .poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
+        .toBeGreaterThan(0);
+
+    // A file that is no picture is refused before anything is sent.
+    await owner.goto(edit);
+    const file = owner.getByLabel("Cover photo file");
+    // Again until it answers: a file chosen before the page is interactive goes nowhere.
+    await expect(async () => {
+      await file.setInputFiles({
+        name: "notes.jpg",
+        mimeType: "image/jpeg",
+        buffer: Buffer.from("not a picture"),
+      });
+      await expect(owner.getByText("Choose a JPEG, PNG or WebP photo")).toBeVisible({
+        timeout: 1000,
+      });
+    }).toPass();
+
+    await file.setInputFiles({ name: "pitch.jpg", mimeType: "image/jpeg", buffer: photo });
+    await loaded(owner.getByAltText("Your cover photo"));
+    await owner.setViewportSize({ width: 390, height: 844 });
+    await expectAccessible(owner, "form with a photo");
+    expect(await overflowing(owner)).toEqual([]);
+    await button(owner, "Preview").click();
+    await loaded(owner.getByAltText(`Photo of ${venue.name}`));
+    await button(owner, "Save changes").click();
+    await expect(owner).toHaveURL(/\/venue$/);
+    await loaded(owner.locator(`img[src*="${venue.id}"]`));
+
+    await player.goto(`/app/venues?${new URLSearchParams({ q: venue.name })}`);
+    await loaded(link(player, venue.name).locator("img"));
+    await link(player, venue.name).click();
+    const hero = player.getByAltText(`Photo of ${venue.name}`);
+    await loaded(hero);
+    await expectAccessible(player, "venue with a photo");
+
+    // Only signed-in people see it, and a browser keeps it.
+    const address = (await hero.getAttribute("src"))!;
+    const caching = await player.evaluate(
+      async (url) => (await fetch(url)).headers.get("cache-control"),
+      address,
+    );
+    expect(caching).toBe("private, max-age=31536000, immutable");
+    const anyone = await request.newContext({ baseURL });
+    expect((await anyone.get(address)).status()).toBe(401);
+    await anyone.dispose();
+
+    await owner.goto(edit);
+    await button(owner, "Remove photo").click();
+    await expect(button(owner, "Add photo")).toBeFocused();
+    await button(owner, "Save changes").click();
+    await expect(owner).toHaveURL(/\/venue$/);
+    await player.reload();
+    await expect(heading(player, venue.name)).toBeVisible();
+    await expect(hero).toHaveCount(0);
   });
 });
 

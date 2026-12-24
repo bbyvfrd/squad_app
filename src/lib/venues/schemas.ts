@@ -11,6 +11,7 @@ import {
   DESCRIPTION_MAX,
   MAX_PRICE,
   NAME_MAX,
+  PHOTO_SIZES,
   PRICE_MAX,
   PRICE_UNITS,
   VENUE_ORDERS,
@@ -53,6 +54,8 @@ export const venueProfileSchema = z.object({
   contactPhone: phone,
 });
 export type VenueProfileInput = z.output<typeof venueProfileSchema>;
+
+export const photoSizeSchema = z.enum(PHOTO_SIZES).default("page");
 
 // The most a venue may cost. The top of the slider is any price, so it comes out as none.
 const maxPrice = z

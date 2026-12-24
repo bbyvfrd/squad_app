@@ -25,6 +25,7 @@ Decided by the founder on 2026-12-23. Built the same day, not released yet. The 
 - The player side and the owner side go public in the same release. The player side is built first.
 - The "Own or run a venue?" button on the "How will you use SQUAD?" screen is how someone becomes a venue owner. Continue and Skip lead to a player account. There is no separate choice screen. The account becomes a venue account when the business name and phone are saved, so a mistaken tap can be undone with Back.
 - An account is either a player or a venue. Only the founder can switch it, and only when it has no games, requests or listings. Existing accounts are players.
+- A listing can have one cover photo. It is optional: without one, the listing keeps its sport's color and icon. Planned as the step after venues, built 2026-12-24.
 - A listing needs a name, at least one sport, a city, an address and a phone number. A description and one "from" price are optional. The price is in whole manat, per hour or per visit, and is information only.
 - An owner can have up to 10 listings. They go live when saved, after an optional preview. There are no drafts and no review.
 - Venues is the third tab, after Home and Games. It is one list with sport and city filters and a search by name or address. The order is A to Z unless someone changes it.
@@ -88,7 +89,6 @@ Older notes disagreed on these points. The founder's rule was that the built app
 | Payments | The need is unproven | Evidence that deposits or payments matter at launch |
 | How SQUAD makes money | No local evidence on who would pay | Evidence of willingness to pay. See [revenue](../growth/revenue.md) |
 | Maps and distance | v1 uses a text location and a city | A feature that needs real distance |
-| Venue photos | The app has no file storage | The first venues release. One cover photo per venue comes next |
 | Real venues added by SQUAD | A demo doesn't need them | Before public launch: 20 to 30 checked venues marked "Added by SQUAD", an "Is this your venue?" line, a handover script and a public contact address |
 | Editing a game, including its venue | It also affects confirmed players | Its own spec |
 

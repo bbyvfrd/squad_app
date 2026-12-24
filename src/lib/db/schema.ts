@@ -230,6 +230,7 @@ export const venues = pgTable(
     priceAmount: integer("price_amount"), // whole manat, the lowest price
     priceUnit: priceUnit("price_unit"),
     description: text("description"),
+    photoId: uuid("photo_id"), // names the files in storage (lib/venues/photo-files.ts)
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),

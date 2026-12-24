@@ -5,6 +5,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { SportGlyph, SportTint } from "@/components/ui/sport-chip";
 import { SportTag } from "@/components/ui/sport-tag";
 import { formatDate } from "@/lib/booking/time";
+import { cn } from "@/lib/ui/cn";
 import type { IconName } from "@/lib/ui/icon-names";
 import { formatPhone, formatPrice } from "@/lib/venues/format";
 import type { VenueDetail } from "@/lib/venues/types";
@@ -40,7 +41,11 @@ export function VenueView({
           </span>
         </div>
       )}
-      <SportTint sport={first} className="v1-hero">
+      <SportTint sport={first} className={cn("v1-hero", venue.photo && "vv-hero-photo")}>
+        {venue.photo && (
+          // eslint-disable-next-line @next/next/no-img-element -- see venue-cover.tsx
+          <img src={venue.photo.page} alt={`Photo of ${venue.name}`} />
+        )}
         <div className="v1-hero-top">
           {backHref ? (
             <BackToList fallback={backHref} />
@@ -48,12 +53,14 @@ export function VenueView({
             <IconButton onClick={onBack} icon="arrow_back" label="Back" className="v1-back" />
           )}
         </div>
-        <div className="vv-hero-glyphs">
-          <SportGlyph sport={first} className="v1-hero-glyph" />
-          {rest.slice(0, 3).map((sport) => (
-            <SportGlyph key={sport} sport={sport} size={24} className="vv-glyph-sm" />
-          ))}
-        </div>
+        {!venue.photo && (
+          <div className="vv-hero-glyphs">
+            <SportGlyph sport={first} className="v1-hero-glyph" />
+            {rest.slice(0, 3).map((sport) => (
+              <SportGlyph key={sport} sport={sport} size={24} className="vv-glyph-sm" />
+            ))}
+          </div>
+        )}
       </SportTint>
 
       <div className="v1-titleblock">

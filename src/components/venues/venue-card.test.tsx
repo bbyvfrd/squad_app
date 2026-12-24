@@ -12,6 +12,7 @@ const VENUE: VenueSummary = {
   city: { key: "baku", name: "Baku" },
   address: "90 Union Avenue, Xətai",
   price: { amount: 70, unit: "hour" },
+  photo: null,
 };
 
 describe("VenueCard", () => {
@@ -27,6 +28,13 @@ describe("VenueCard", () => {
   it("counts no more sports when three are all of them", () => {
     render(<VenueCard venue={{ ...VENUE, sports: ["football", "tennis", "gym"] }} />);
     expect(screen.getByText("Football, Tennis, Gym / Fitness")).toBeInTheDocument();
+  });
+  it("shows the photo when there is one, and lets the card name the venue", () => {
+    const photo = { card: "/photo?size=card", page: "/photo?size=page" };
+    const { container } = render(<VenueCard venue={{ ...VENUE, photo }} href="/app/venues/v1" />);
+    const image = container.querySelector("img");
+    expect(image).toHaveAttribute("src", photo.card);
+    expect(image).toHaveAttribute("alt", "");
   });
   it("has no price line without a price", () => {
     render(<VenueCard venue={{ ...VENUE, price: null }} />);
