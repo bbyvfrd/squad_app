@@ -25,7 +25,7 @@ test("an invited player sees the game, signs up and comes back to it", async ({
     await expect(organizer.getByRole("button", { name: /^Invite players/ })).toBeVisible();
     // the organizer is a player, so the link leads to the game itself
     await organizer.goto(`/g/${id}`);
-    await expect(organizer).toHaveURL(new RegExp(`/app/games/${id}$`));
+    await expect(organizer).toHaveURL(`/app/games/${id}`);
 
     const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
     try {
@@ -49,7 +49,7 @@ test("an invited player sees the game, signs up and comes back to it", async ({
       await cleanUpLater(context);
       await guest.getByRole("button", { name: "Padel" }).click();
       await guest.getByRole("button", { name: /continue/i }).click();
-      await expect(guest).toHaveURL(new RegExp(`/app/games/${id}$`));
+      await expect(guest).toHaveURL(`/app/games/${id}`);
       await expect(guest.getByRole("button", { name: "Request spot" })).toBeVisible();
 
       // the sport picked on the way is on Profile
