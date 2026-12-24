@@ -54,11 +54,19 @@ export function SpotField({
                   data-main
                   aria-label="Change the spot"
                   aria-describedby={describedBy}
+                  size="sm"
                   onClick={pick}
                 >
+                  <Icon name="map" size={16} />
                   Change
                 </Button>
-                <Button variant="ghost" aria-label="Remove the spot" onClick={() => change(null)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label="Remove the spot"
+                  onClick={() => change(null)}
+                >
+                  <Icon name="delete" size={16} />
                   Remove
                 </Button>
               </div>

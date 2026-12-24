@@ -81,7 +81,9 @@ CREATE TABLE cities (
   key            text NOT NULL UNIQUE,        -- 'baku', 'ganja', ...
   name           text NOT NULL,
   display_order  smallint NOT NULL DEFAULT 0,
-  is_active      boolean NOT NULL DEFAULT true
+  is_active      boolean NOT NULL DEFAULT true,
+  lat            double precision,            -- the centre, where a map starts
+  lng            double precision             -- CONSTRAINT cities_point_check: both or neither
 );   -- seeded with major Azerbaijani cities via migration
 
 -- Identity (Option B: shared account + split surface profiles)
@@ -157,6 +159,8 @@ CREATE TABLE venues (
   description   text,
   price_amount  integer,            -- whole manat, 1 to 10000
   price_unit    price_unit,         -- 'hour' | 'visit'; set only together with the amount
+  lat           double precision,   -- the exact spot, for the map; null = not set
+  lng           double precision,   -- CONSTRAINT venues_point_check: both or neither
   photo_id      uuid,               -- names the cover photo's files in storage; null = none
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now(),
@@ -178,6 +182,8 @@ CREATE TABLE games (
   city_id       smallint REFERENCES cities(id) ON DELETE SET NULL,
   capacity      smallint NOT NULL CHECK (capacity > 0),
   location_text text,                          -- nullable in v1 (validation later)
+  lat           double precision,              -- the spot of location_text; CONSTRAINT games_point_check
+  lng           double precision,
   notes         text,
   status        game_status NOT NULL DEFAULT 'open',
   share_token   text,                          -- ★ invite/share seam
@@ -388,6 +394,7 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `GET /sports`                                        | Reference list                                           | any                | not built                                     |
 | `GET /games`                                         | Browse, filter and search open upcoming games            | any auth           | shipped; filters below                        |
 | `GET /games/counts`                                  | How many games the same filters leave, in all and by day | any auth           | shipped                                       |
+| `GET /games/map`                                     | Every game the same filters leave that has a spot        | any auth           | shipped                                       |
 | `POST /games`                                        | Create game                                              | organizer          | shipped                                       |
 | `GET /games/:id`                                     | Detail + venue context + spots-remaining + viewer status | client             | shipped                                       |
 | `PATCH /games/:id`                                   | Edit / cancel                                            | owning organizer   | shipped: `{action: cancel}` only, no edit     |
@@ -401,6 +408,7 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `PUT /me/sport-skills/:sport`                        | Save own level for a sport                               | self               | shipped                                       |
 | `GET /venues`                                        | Browse, filter, search and sort live venues              | any auth           | shipped; filters below                        |
 | `GET /venues/count`                                  | How many venues the same filters leave                   | any auth           | shipped                                       |
+| `GET /venues/map`                                    | Every venue the same filters leave that has a spot       | any auth           | shipped                                       |
 | `GET /venues/:id`                                    | One live venue                                           | any auth           | shipped                                       |
 | `POST /venues`                                       | Publish a listing, at most 10 per owner                  | venue              | shipped                                       |
 | `PUT /venues/:id` · `DELETE /venues/:id`             | Replace or remove a listing                              | its owner          | shipped                                       |
@@ -417,10 +425,13 @@ The auth endpoints under `/api/v1/auth` are also live; this table does not list 
 - `GET /venues` and `GET /venues/count`: `sport`, `city`, `q`, `unit` (`hour` or `visit`), `maxPrice` (5 to 150 in steps of 5; below 150 it needs `unit`, and 150 means any price), `games=1` (has upcoming games).
 - The two lists also take `limit` (1 to 20, 20 by default) and `cursor`. `GET /venues` takes `sort` (`name` or `price`), and refuses a cursor from the other order.
 - `GET /games/counts` returns `{total, days}`, with `days` holding the next 14 Baku days. `total` follows `day`, and `days` doesn't. `GET /venues/count` returns `{total}`.
+- `GET /games/map` and `GET /venues/map` take the same filters and return `{items}`, at most 300, without a cursor.
 
 **`GET /me/starting-city`** returns `{city}`: the profile's city, or else the city of the organizer's last created game that had one, or null.
 
 **`city` on `POST /games`** is a city key, for a typed place (`locationText`) only. With a `venueId`, without a place, or unknown, it is `INVALID_INPUT`. A returned game has `city`: the listed venue's current one, or the one saved with the game.
+
+**`point`** is `{lat, lng}` or null: the exact spot of a venue or a game, and `center` that of a city. `POST /games` takes it for a typed place only. The [maps spec](specs/2026-12-24-maps-design.md) has the rules.
 
 **`GET /me/games`** takes `role=hosting|playing` and `when=upcoming|past`. It returns at most 50 games and has no cursor. `playing` leaves out the viewer's own games.
 

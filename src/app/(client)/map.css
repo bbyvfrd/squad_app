@@ -235,7 +235,7 @@
   display: flex;
   flex-direction: column;
   height: calc(100dvh - var(--mp-tabs) - env(safe-area-inset-bottom, 0px));
-  min-height: 560px; /* on a phone lying on its side the page scrolls after all */
+  min-height: 480px; /* on a phone lying on its side the page scrolls after all */
   padding-bottom: 0;
   --mp-tabs: 62px;
 }

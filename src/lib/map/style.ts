@@ -252,7 +252,6 @@ function layers(c: Palette): LayerSpecification[] {
           "school",
           "college",
           "hospital",
-          "shop",
           "museum",
         ]),
         ["<=", ["coalesce", ["get", "rank"], 99], 20],

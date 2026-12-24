@@ -31,3 +31,4 @@ Listed in Plan 10, "Differences from the boards". Add to this section when the b
 - 64 opened on a live listing without changes shows its real update date. With unsaved changes it says `Updated today`.
 - 63 to 65 when the answer is lost (not drawn): `We could not confirm it was saved. It is safe to try again.` In the preview the banner sits above its buttons.
 - 65 for a listing that can't be opened (not drawn): the not available screen of 52, with `It may have been removed.` and a `Your venues` button.
+- Maps (not drawn, 2026-12-24): 50 has the Map or List button described in the [core loop README](../core-loop/README.md). 52 has a small map and a Directions button under the facts, and 64 the map without the button. 63 and 65 have an optional "Exact spot" after the address.
