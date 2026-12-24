@@ -31,18 +31,18 @@ const SLIDES: Slide[] = [
   {
     scene: "planet",
     tags: [
-      { icon: "sports_soccer", text: "Football · 0.8 km" },
-      { icon: "sports_basketball", text: "Basketball · 1.2 km" },
-      { icon: "sports_tennis", text: "Tennis · 1.5 km" },
-      { icon: "sports_volleyball", text: "Volleyball · 2.1 km" },
+      { icon: "sports_soccer", text: "Football · Tue 20:00" },
+      { icon: "sports_basketball", text: "Basketball · Wed 19:00" },
+      { icon: "sports_tennis", text: "Tennis · Sat 10:00" },
+      { icon: "sports_volleyball", text: "Volleyball · Sun 18:30" },
     ],
     eyebrow: "01 · Discover",
     title: (
       <>
-        Find games <em>near you</em>
+        Find games <em>in your city</em>
       </>
     ),
-    sub: "Open pickup games across Baku, with time, format and skill level up front.",
+    sub: "Open pickup games across Baku, with sport, time and skill level up front.",
   },
   {
     scene: "locker",
@@ -56,13 +56,13 @@ const SLIDES: Slide[] = [
         Claim your spot in <em>one tap</em>
       </>
     ),
-    sub: "Reserve a place, see who else is playing, and get a reminder before kickoff.",
+    sub: "Request a spot and see who else is playing. The organizer approves, and you are in.",
   },
   {
     scene: "weekly",
     tags: [
       { icon: "lock_open", text: "Filling · Tue 20:00" },
-      { icon: "lock", text: "Locked · Tue 20:00" },
+      { icon: "lock", text: "Full · Tue 20:00" },
     ],
     eyebrow: "03 · Organize",
     title: (
@@ -70,7 +70,7 @@ const SLIDES: Slide[] = [
         Run a squad that <em>shows up</em>
       </>
     ),
-    sub: "Create games, lock your roster, and keep your regulars coming back every week.",
+    sub: "Create a game, choose who plays, and watch the spots fill up.",
   },
 ];
 
