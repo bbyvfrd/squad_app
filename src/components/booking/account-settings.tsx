@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/alert";
 import { Icon } from "@/components/ui/icon";
 import { ThemeChoice, useHydrated } from "@/components/ui/theme-toggle";
 import { authClient } from "@/lib/auth/client";
+import { turnOff } from "@/lib/notifications/device";
 
 // The theme choice and sign out, as rows: on a player's Profile and in the owner's Account
 // sheet. Sign out clears the session cookie via /api/v1/auth/signout, then replaces to
@@ -29,6 +30,7 @@ export function AccountSettings() {
       setBusy(false);
       return;
     }
+    await turnOff().catch(() => {}); // this phone's notifications end with the session
     router.replace("/welcome");
     router.refresh(); // drops the signed-in screens Back would otherwise show from memory
   }

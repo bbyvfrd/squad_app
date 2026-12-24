@@ -12,6 +12,7 @@ import { requirePlayer } from "@/lib/auth/guards";
 import { getDisplayName, listMyGames, listOpenGames } from "@/lib/booking/reads";
 import { formatDayLong } from "@/lib/booking/time";
 import type { GameSummary } from "@/lib/booking/types";
+import { countForBell } from "@/lib/notifications/reminders";
 
 export const dynamic = "force-dynamic";
 
@@ -19,11 +20,12 @@ export const dynamic = "force-dynamic";
 export default async function Home() {
   const user = await requirePlayer();
   const now = new Date().toISOString();
-  const [name, hosting, playing, open] = await Promise.all([
+  const [name, hosting, playing, open, unread] = await Promise.all([
     getDisplayName(user.id),
     listMyGames(user.id, { role: "hosting", when: "upcoming", limit: 2 }),
     listMyGames(user.id, { role: "playing", when: "upcoming", activeOnly: true, limit: 2 }),
     listOpenGames(user.id, { limit: 2 }),
+    countForBell(user.id),
   ]);
   // Games the player left or was declined from take no row, but keep the section, so
   // that "See all" still reaches them.
@@ -34,7 +36,7 @@ export default async function Home() {
 
   return (
     <div className="v1-scroll">
-      <HomeHeader name={name} today={formatDayLong(now, now)} />
+      <HomeHeader name={name} today={formatDayLong(now, now)} unread={unread} />
 
       <SearchLink />
 

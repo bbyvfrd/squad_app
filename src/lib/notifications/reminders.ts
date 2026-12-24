@@ -7,6 +7,7 @@ import { db } from "@/lib/db/client";
 import { games, notifications, participations } from "@/lib/db/schema";
 import { deliverPushes } from "./deliver";
 import { pushSoon } from "./notify";
+import { countUnread } from "./reads";
 import type { NotificationKind } from "./types";
 
 const KEEP_DAYS = 60;
@@ -62,4 +63,10 @@ export async function sendDueReminders(now: Date = new Date()): Promise<void> {
 // is late or not running.
 export async function remind(profileId: string, now: Date = new Date()): Promise<void> {
   if ((await saveDue(now, profileId)) > 0) pushSoon();
+}
+
+// For the bell: how many are unread, a reminder that is due just now included.
+export async function countForBell(profileId: string): Promise<number> {
+  await remind(profileId);
+  return (await countUnread([profileId])).get(profileId) ?? 0;
 }

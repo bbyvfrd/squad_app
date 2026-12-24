@@ -42,6 +42,8 @@ Vendor-specific features (e.g., Supabase RLS, Vercel edge middleware) may be use
 | Database                   | Supabase Postgres                                | Connection string + **Drizzle ORM** + SQL migrations                                                | RDS, Cloud SQL, self-hosted PG     |
 | Auth                       | Supabase Auth                                    | `AuthProvider` interface + one adapter                                                              | Auth0, Cognito, Clerk, self-hosted |
 | File storage _(if needed)_ | Supabase Storage                                 | `Storage` interface (S3-shaped); interface defined, adapter wired only when a feature needs uploads | S3, R2, GCS                        |
+| Phone notifications        | Web Push, the browsers' own standard             | `PushSender` interface in `src/lib/push/` + one adapter; no account or key to set up                | APNs and FCM for native apps       |
+| Scheduled job              | GitHub Actions, every 10 minutes                 | A plain `POST /api/jobs/reminders`                                                                  | Any scheduler that sends a request |
 | Secrets / config           | Vercel + Supabase + GitHub env                   | Typed `config` module — single read point                                                           | Doppler, Vault, cloud SM           |
 | CI                         | GitHub Actions                                   | Portable stages; vendor only in the deploy job                                                      | Same pipeline, new deploy target   |
 | Provisioning               | Terraform (Vercel + Supabase + GitHub providers) | Modular TF + per-env vars                                                                           | Add AWS/GCP modules                |
@@ -62,6 +64,8 @@ src/
     venues/           # venue listings, their filters and the owner's side
     profile/          # a player's own details and stats
     search/           # text search shared by games and venues
+    notifications/    # what people are told, reminders included; notify() is the one way in
+    push/             # PushSender interface + web push adapter
     storage/          # Storage interface + adapter (wired only when uploads are needed)
 migrations/           # SQL migrations = source of truth for schema
 infra/terraform/
@@ -77,6 +81,7 @@ Dockerfile            # built in CI from day one, even while deploying to Vercel
   ci.yml              # secret scan · lint+typecheck · test · security scan · build+containerize · e2e
   deploy.yml          # staging → approval → prod (vendor-specific; the only vendor-aware workflow)
   rollback.yml        # manual dispatch + auto-triggered by failed health gate
+  reminders.yml       # every 10 minutes: asks each deployed app to send what is due
 ```
 
 ## 5. CI/CD Pipeline

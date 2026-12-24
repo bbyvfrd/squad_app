@@ -3,6 +3,7 @@ paths:
   - "src/lib/booking/**/*"
   - "src/lib/venues/**/*"
   - "src/lib/profile/**/*"
+  - "src/lib/notifications/**/*"
   - "src/lib/db/**/*"
   - "src/app/api/v1/**/*"
   - "src/components/booking/**/*"
@@ -23,7 +24,7 @@ paths:
 
 ## Browser writes
 
-- Components write only through a client: `bookingClient` in `src/lib/booking/client.ts`, `venuesClient` in `src/lib/venues/client.ts` or `profileClient` in `src/lib/profile/client.ts`. A client must never import `lib/db`.
+- Components write only through a client: `bookingClient` in `src/lib/booking/client.ts`, `venuesClient` in `src/lib/venues/client.ts`, `profileClient` in `src/lib/profile/client.ts` or `notificationsClient` in `src/lib/notifications/client.ts`. A client must never import `lib/db`.
 - `attemptWrite` asks for `router.refresh()` only when the server answered. Refreshing while offline becomes a hard navigation and loses the user's input.
 - The create form refreshes only after a success: it replaces itself with the new game, then refreshes so Back shows current data.
 
@@ -37,6 +38,12 @@ paths:
 
 - Profile logic is in `src/lib/profile/`: the page calls its reads, the browser writes through `profileClient`. A level is saved through `bookingClient`.
 - A profile, its city and its stats are shown only to their owner.
+
+## Notifications
+
+- `notify()` in `src/lib/notifications/notify.ts` is the only way to tell someone something. Call it inside the transaction of the change it is about. The [spec](../../docs/engineering/specs/2026-12-24-notifications-design.md) shows how to add a kind.
+- Save no words. `text.ts` makes them from the game as it is now.
+- `/api/jobs/reminders` is public: keep it free of input and of anything it could tell.
 
 ## Schema
 
