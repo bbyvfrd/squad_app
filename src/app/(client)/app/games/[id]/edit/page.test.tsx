@@ -33,6 +33,7 @@ const hosted = {
   endsAt: "2099-06-02T17:00:00.000Z",
   locationText: "School yard",
   venue: null,
+  point: null,
   city: { key: "ganja", name: "Ganja" },
   skillLevel: null,
   notes: "Bring balls",
@@ -50,7 +51,7 @@ const open = (over: Partial<GameDetail> = {}, id = ID) => {
 
 beforeEach(() => {
   vi.mocked(hasLiveVenues).mockResolvedValue(false);
-  vi.mocked(listCities).mockResolvedValue([{ key: "ganja", name: "Ganja" }]);
+  vi.mocked(listCities).mockResolvedValue([{ key: "ganja", name: "Ganja", point: null }]);
 });
 
 describe("EditGamePage", () => {

@@ -135,6 +135,7 @@ export function CreateGameForm({
         : null,
   );
   const [city, setCity] = useState(initialCity?.key ?? ""); // kept while the place changes
+  const [point, setPoint] = useState(fields?.point ?? null); // a typed place's exact spot
   const [level, setLevel] = useState<SkillLevel | null>(fields?.skillLevel ?? null);
   const [notes, setNotes] = useState(fields?.notes ?? "");
   const [errors, setErrors] = useState<Errors>(
@@ -176,6 +177,7 @@ export function CreateGameForm({
     place: {
       locationText: typedPlace || null,
       city: (asksCity && city) || null,
+      point: typedPlace ? point : null,
       venueId: place?.kind === "venue" ? place.venue.id : null,
     },
   };
@@ -431,6 +433,7 @@ export function CreateGameForm({
             error={errors.location}
             onChange={(p) => {
               setPlace(p);
+              setPoint(null); // another place is another spot
               clear("location");
             }}
           />

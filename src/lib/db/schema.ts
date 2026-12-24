@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  doublePrecision,
   foreignKey,
   index,
   integer,
@@ -48,6 +49,14 @@ export const skillLevel = pgEnum("skill_level", [
 export const accountType = pgEnum("account_type", ["player", "venue"]);
 
 export const priceUnit = pgEnum("price_unit", ["hour", "visit"]);
+
+// ── A place on the map: both numbers or neither, in degrees (lib/map/point.ts) ──
+const pointColumns = () => ({ lat: doublePrecision("lat"), lng: doublePrecision("lng") });
+const pointCheck = (name: string) =>
+  check(
+    name,
+    sql`(lat is null) = (lng is null) and (lat is null or (lat between -90 and 90 and lng between -180 and 180))`,
+  );
 
 // ── Identity: shared account + split surface profiles ─────────────────────────
 // profiles.id === auth.users.id. Row is created by the handle_new_user trigger
@@ -192,8 +201,10 @@ export const cities = pgTable(
     name: text("name").notNull(),
     displayOrder: smallint("display_order").notNull().default(0),
     isActive: boolean("is_active").notNull().default(true),
+    ...pointColumns(), // the centre, where a map of the city starts
   },
   () => [
+    pointCheck("cities_point_check"),
     // Public reference; writes are service-role only (no write policy → denied).
     pgPolicy("cities_read", { for: "select", to: authenticatedRole, using: sql`true` }),
   ],
@@ -233,6 +244,7 @@ export const venues = pgTable(
     priceUnit: priceUnit("price_unit"),
     description: text("description"),
     photoId: uuid("photo_id"), // names the files in storage (lib/venues/photo-files.ts)
+    ...pointColumns(), // the exact spot, set by the owner on a map
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
@@ -252,6 +264,7 @@ export const venues = pgTable(
       "venues_price_check",
       sql`(price_amount is null) = (price_unit is null) and (price_amount is null or price_amount between 1 and 10000)`,
     ),
+    pointCheck("venues_point_check"),
     pgPolicy("venues_select", {
       for: "select",
       to: authenticatedRole,
@@ -286,6 +299,7 @@ export const games = pgTable(
     cityId: smallint("city_id").references(() => cities.id, { onDelete: "set null" }),
     capacity: smallint("capacity").notNull(),
     locationText: text("location_text"), // nullable in v1 (validation later)
+    ...pointColumns(), // a typed place's exact spot, or a copy of the listed venue's
     notes: text("notes"),
     status: gameStatus("status").notNull().default("open"),
     shareToken: text("share_token"), // invite/share seam
@@ -296,6 +310,7 @@ export const games = pgTable(
   (t) => [
     check("chk_games_capacity", sql`capacity > 0`),
     check("chk_games_ends_after_starts", sql`ends_at is null or ends_at > starts_at`),
+    pointCheck("games_point_check"),
     index("games_sport_starts_idx").on(t.sportId, t.startsAt),
     index("games_city_starts_idx")
       .on(t.cityId, t.startsAt)

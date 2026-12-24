@@ -25,6 +25,7 @@ const FIELDS: GameFields = {
   end: "",
   capacity: 10,
   place: "School yard",
+  point: null,
   skillLevel: null,
   notes: "",
 };

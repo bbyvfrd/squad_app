@@ -25,6 +25,7 @@ const game = (n: number): GameSummary => ({
   locationText: null,
   venue: null,
   city: null,
+  point: null,
   skillLevel: null,
   capacity: 14,
   confirmedCount: 1,
@@ -44,6 +45,7 @@ const venue = (n: number): VenueSummary => ({
   address: "12 Shore Street",
   price: null,
   photo: null,
+  point: null,
 });
 const some = <T,>(make: (n: number) => T, n: number) =>
   Array.from({ length: n }, (_, i) => make(i));

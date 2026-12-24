@@ -101,6 +101,13 @@
       "breakpoints": true
     },
     {
+      "idx": 14,
+      "version": "7",
+      "when": 1798144600815,
+      "tag": "0014_place_points",
+      "breakpoints": true
+    },
+    {
       "idx": 17,
       "version": "7",
       "when": 1798144609208,

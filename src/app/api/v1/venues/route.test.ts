@@ -142,6 +142,7 @@ describe("POST /api/v1/venues", () => {
     phone: "+994005550101",
     description: null,
     price: null,
+    point: null,
   };
   const post = (body: unknown, headers: Record<string, string> = { "x-squad-csrf": "1" }) =>
     POST(

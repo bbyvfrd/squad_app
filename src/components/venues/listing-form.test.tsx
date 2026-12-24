@@ -40,6 +40,7 @@ const VENUE: VenueDetail = {
   phone: "+994005550101",
   price: { amount: 80, unit: "hour" },
   photo: null,
+  point: null,
   description: "Two outdoor turf pitches.",
   updatedAt: "2026-05-28T09:00:00.000Z",
 };
@@ -48,6 +49,7 @@ const BODY = {
   sports: ["football"],
   city: "baku",
   address: "12 Shore Street",
+  point: null,
   phone: "+994005550101",
   description: null,
   price: null,

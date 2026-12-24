@@ -5,6 +5,7 @@ import { createUser } from "@/lib/booking/booking.fixtures";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { cities, sports, venues, venueSports } from "@/lib/db/schema";
+import { pointColumns } from "@/lib/map/point";
 import type { VenueInput } from "./schemas";
 import { createVenueProfile } from "./writes";
 
@@ -24,6 +25,7 @@ export function venueInput(over: Partial<VenueInput> = {}): VenueInput {
     phone: "+994005550101",
     description: null,
     price: null,
+    point: null,
     ...over,
   };
 }
@@ -47,6 +49,7 @@ export async function insertVenue(ownerId: string, over: Partial<VenueInput> = {
     description: v.description,
     priceAmount: v.price?.amount,
     priceUnit: v.price?.unit,
+    ...pointColumns(v.point),
   });
   await db.insert(venueSports).values(played.map((s) => ({ venueId: id, sportId: s.id })));
   return id;

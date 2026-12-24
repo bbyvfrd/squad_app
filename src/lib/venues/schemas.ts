@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { limitSchema, noNul } from "@/lib/booking/schemas";
 import { SPORT_KEYS } from "@/lib/booking/types";
+import { optionalPoint } from "@/lib/map/point";
 import { searchSchema } from "@/lib/search/text";
 import {
   ADDRESS_MAX,
@@ -40,6 +41,7 @@ export const venueSchema = z.object({
     .transform((chosen) => SPORT_KEYS.filter((k) => chosen.includes(k))),
   city: requiredText(CITY_KEY_MAX), // a city key; the write checks that it exists
   address: requiredText(ADDRESS_MAX),
+  point: optionalPoint, // the exact spot
   phone,
   description: text(DESCRIPTION_MAX)
     .nullish()

@@ -16,7 +16,8 @@ const phone = (n) => `+9940055501${String(n).padStart(2, "0")}`;
 const perHour = (amount) => ({ amount, unit: "hour" });
 const perVisit = (amount) => ({ amount, unit: "visit" });
 
-// Sports are in the app's order (SPORT_KEYS).
+// Sports are in the app's order (SPORT_KEYS). The spots are as made up as the addresses, and
+// one venue has none, as a real one may.
 export const DEMO_VENUES = [
   {
     owner: SAHIL_SPORTS,
@@ -24,6 +25,7 @@ export const DEMO_VENUES = [
     sports: ["football", "volleyball", "running"],
     city: "baku",
     address: "12 Shore Street, Sabail",
+    point: { lat: 40.3557, lng: 49.8352 },
     price: perHour(80),
     description:
       "Two outdoor turf pitches with lights, changing rooms and free parking. Bring your own ball. The gate is on the park side.",
@@ -34,6 +36,7 @@ export const DEMO_VENUES = [
     sports: ["football"],
     city: "khirdalan",
     address: "7 Bridge Street",
+    point: { lat: 40.4506, lng: 49.7487 },
     price: perHour(50),
     description: "One fenced five a side pitch with lights. Bibs are available at the desk.",
   },
@@ -43,6 +46,7 @@ export const DEMO_VENUES = [
     sports: ["tennis", "padel"],
     city: "baku",
     address: "4 Seaview Lane, Sabail",
+    point: { lat: 40.3442, lng: 49.8391 },
     price: perHour(60),
     description: "Three padel courts and one tennis court. Rackets can be rented.",
   },
@@ -52,6 +56,7 @@ export const DEMO_VENUES = [
     sports: ["basketball", "volleyball", "gym"],
     city: "baku",
     address: "21 Harbour Street, Nizami",
+    point: { lat: 40.4042, lng: 49.9445 },
     price: perHour(55),
     description: "Indoor hall with a wooden floor, showers and a small gym upstairs.",
   },
@@ -61,6 +66,7 @@ export const DEMO_VENUES = [
     sports: ["basketball"],
     city: "baku",
     address: "8 Garden Road, Nərimanov",
+    point: { lat: 40.4005, lng: 49.8517 },
     price: perHour(40),
     description: "Outdoor court with two hoops and lights until late.",
   },
@@ -70,6 +76,7 @@ export const DEMO_VENUES = [
     sports: ["swimming"],
     city: "sumqayit",
     address: "2 Pier Street",
+    point: { lat: 40.5982, lng: 49.6817 },
     price: perVisit(12),
     description: "Indoor 25 metre pool with six lanes. Bring a cap and slippers.",
   },
@@ -79,6 +86,7 @@ export const DEMO_VENUES = [
     sports: ["running"],
     city: "ganja",
     address: "1 River Walk",
+    point: null,
     price: null,
     description: null,
   },
@@ -88,6 +96,7 @@ export const DEMO_VENUES = [
     sports: ["tennis"],
     city: "ganja",
     address: "15 Orchard Street",
+    point: { lat: 40.6709, lng: 46.3512 },
     price: perHour(30),
     description: "Two clay courts. Closed when it rains.",
   },
@@ -97,6 +106,7 @@ export const DEMO_VENUES = [
     sports: ["gym"],
     city: "baku",
     address: "33 Station Road, Binəqədi",
+    point: { lat: 40.4657, lng: 49.826 },
     price: perVisit(10),
     description: "Weights, machines and a stretching room.",
   },
@@ -106,6 +116,7 @@ export const DEMO_VENUES = [
     sports: ["football", "basketball", "tennis", "volleyball"],
     city: "baku",
     address: "90 Union Avenue, Xətai",
+    point: { lat: 40.3843, lng: 49.9517 },
     price: perHour(70),
     description: "A large centre with an indoor hall, outdoor pitches and a cafe.",
   },
@@ -115,6 +126,7 @@ export const DEMO_VENUES = [
     sports: ["padel"],
     city: "baku",
     address: "5 Plane Tree Street, Yasamal",
+    point: { lat: 40.3869, lng: 49.8109 },
     price: perHour(45),
     description: "Two covered padel courts under old plane trees.",
   },
@@ -124,6 +136,7 @@ export const DEMO_VENUES = [
     sports: ["volleyball", "gym"],
     city: "lankaran",
     address: "18 Lighthouse Street",
+    point: { lat: 38.7591, lng: 48.8571 },
     price: perHour(35),
     description: "Indoor volleyball hall with a gym next door.",
   },

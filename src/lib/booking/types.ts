@@ -1,5 +1,6 @@
 // src/lib/booking/types.ts
 // Core loop vocabulary (spec §5). Pure: safe in server and browser code.
+import type { Point } from "@/lib/map/point";
 import type { City } from "@/lib/venues/types";
 
 export const SPORT_KEYS = [
@@ -40,6 +41,7 @@ export const LOCATION_MAX = 120;
 export const NOTES_MAX = 1000;
 export const REQUEST_NOTE_MAX = 200; // the database checks it too
 export const PAGE_SIZE = 20;
+export const MAP_MAX = 300; // the most a map view shows at once
 
 export type Person = { id: string; name: string };
 
@@ -82,6 +84,7 @@ export type GameSummary = {
   locationText: string | null; // for a live venue, its current name and address
   venue: GameVenue;
   city: City | null; // a live venue's current one, otherwise the one saved with the game
+  point: Point | null; // the exact spot, from the same place as the city
   skillLevel: SkillLevel | null; // null = all levels
   capacity: number;
   confirmedCount: number; // approved participations, organizer included
@@ -102,8 +105,11 @@ export type GameDetail = GameSummary & {
 };
 
 // What the invite page shows someone without an account: no players, no notes, and only the
-// organizer's first name. See getGameInvite.
-export type GameInvite = Omit<GameSummary, "organizer" | "going" | "viewer" | "pendingCount"> & {
+// organizer's first name, and the place in words but not its spot. See getGameInvite.
+export type GameInvite = Omit<
+  GameSummary,
+  "organizer" | "going" | "viewer" | "pendingCount" | "point"
+> & {
   organizerFirstName: string;
 };
 
