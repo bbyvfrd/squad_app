@@ -38,13 +38,10 @@ export async function authenticate(
 }
 
 // Sends the filled in form of /signup.
-export async function createAccount(
-  page: Page,
-  send = () => page.getByRole("button", { name: /create account/i }).click(),
-) {
+export async function createAccount(page: Page) {
   await inTurn(page, async () => {
     const answer = page.waitForResponse("**/api/v1/auth/signup");
-    await send();
+    await page.getByRole("button", { name: /create account/i }).click();
     return (await answer).status();
   });
 }
