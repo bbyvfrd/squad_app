@@ -29,6 +29,12 @@ paths:
 
 - After signing in or up, open `/app` or `/venue` as a new page (`useLeave`), never with `router.push`. After a sign-out the router still holds `/app`'s answer to a stranger, a redirect to `/signin`, and would follow it.
 
+## Keys and addresses
+
+- Supabase limits sign-ups, logins, codes and session renewals by address, and sees only our server's. Every auth client that acts for a person takes its key and headers from `connection()` (`src/lib/auth/connection.ts`), which passes the person's address on. Without that they all share one allowance.
+- It works only with a new secret key (`sb_secret_...`) in `SUPABASE_SERVICE_ROLE_KEY` and address forwarding turned on in the project (`infra/terraform/README.md`). Otherwise the publishable key is used and the allowance is shared again.
+- That key skips every policy. Besides `connection()`, only the `AccountAdmin` adapter (closing a deleted account) and `src/lib/storage/` use it. A captcha check in Supabase would be skipped for requests that carry it.
+
 ## Account changes
 
 - Changing the email or password and deleting the account ask for the password again. Put the check through `withPassword` in `src/lib/account/changes.ts`, which limits the guesses.
@@ -37,7 +43,6 @@ paths:
 - The right reset code doesn't sign in. It sets `squad-reset`, a 15-minute httpOnly cookie, which `resetPasswordWeb` takes only for a session that an emailed code began.
 - A deleted account keeps its `profiles` row with `deleted_at`. Its access token can still verify for a while, so `getAccountType` and the page guards refuse it. Don't read `account_type` any other way.
 - New personal data on an account must also be cleared in `forget` in `src/lib/account/delete.ts`.
-- `SUPABASE_SERVICE_ROLE_KEY` is used only by the `AccountAdmin` adapter in `src/lib/auth/supabase.ts`, to close a deleted account.
 
 ## Current state
 

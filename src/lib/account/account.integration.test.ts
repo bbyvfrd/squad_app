@@ -12,6 +12,7 @@ vi.mock("next/headers", () => ({
       options?.maxAge === 0 ? jar.delete(name) : jar.set(name, value),
     delete: (name: string) => jar.delete(name),
   }),
+  headers: async () => new Headers({ "x-forwarded-for": "203.0.113.7" }),
 }));
 
 import { getAccountAdmin, getAuthProvider } from "@/lib/auth";
@@ -63,7 +64,7 @@ describe("a forgotten password", () => {
     const elsewhere = new Map(jar);
     jar.clear();
 
-    await getAuthProvider().sendPasswordReset(email);
+    await (await getAuthProvider()).sendPasswordReset(email);
     const code = await codeFor(email);
     await checkResetCodeWeb({ email, code });
     expect(await getCurrentUser()).toBeNull(); // not before there is a new password
@@ -93,7 +94,7 @@ describe("a forgotten password", () => {
   it("signs in over another account that was here", async () => {
     const { id, email } = await signUp();
     await signIn((await signUp()).email);
-    await getAuthProvider().sendPasswordReset(email);
+    await (await getAuthProvider()).sendPasswordReset(email);
     await checkResetCodeWeb({ email, code: await codeFor(email) });
     await resetPasswordWeb("password2");
     expect((await getCurrentUser())?.id).toBe(id);
@@ -101,7 +102,7 @@ describe("a forgotten password", () => {
 
   it("may be the same password again", async () => {
     const { email } = await signUp();
-    await getAuthProvider().sendPasswordReset(email);
+    await (await getAuthProvider()).sendPasswordReset(email);
     await checkResetCodeWeb({ email, code: await codeFor(email) });
     await resetPasswordWeb(PASSWORD);
     expect(await getCurrentUser()).toMatchObject({ email });
@@ -109,7 +110,7 @@ describe("a forgotten password", () => {
 
   it("stays as it is with a wrong code, and signs nobody in", async () => {
     const { email } = await signUp();
-    await getAuthProvider().sendPasswordReset(email);
+    await (await getAuthProvider()).sendPasswordReset(email);
     const code = (await codeFor(email)) === "000000" ? "000001" : "000000";
     await expect(checkResetCodeWeb({ email, code })).rejects.toMatchObject({
       code: "INVALID_CODE",
@@ -124,10 +125,10 @@ describe("a forgotten password", () => {
 describe("the session of someone who signed in with their password", () => {
   it("can't stand in for a code", async () => {
     const { email } = await signUp();
-    const { data } = await createServerSideClient(
-      config.supabaseUrl,
-      config.supabasePublishableKey,
-    ).auth.signInWithPassword({ email, password: PASSWORD });
+    const { data } = await createServerSideClient(config.supabaseUrl, {
+      key: config.supabasePublishableKey,
+      headers: {},
+    }).auth.signInWithPassword({ email, password: PASSWORD });
     jar.set("squad-reset", data.session!.refresh_token);
     await expect(resetPasswordWeb("password2")).rejects.toMatchObject({ code: "RESET_EXPIRED" });
     expect(await canSignIn(email, PASSWORD)).toBe(true);
@@ -290,12 +291,12 @@ describe("deleting an account", () => {
 
   it("leaves no way in and nothing personal behind, and frees the email", async () => {
     const user = await signUp("Going Away");
-    const { token } = await getAuthProvider().signIn(user.email, PASSWORD);
+    const { token } = await (await getAuthProvider()).signIn(user.email, PASSWORD);
     await deleteAccount(user, PASSWORD);
 
     expect(await canSignIn(user.email, PASSWORD)).toBe(false);
     // a token made before it still verifies, but opens nothing
-    expect(await getAuthProvider().verify(token)).toMatchObject({ id: user.id });
+    expect(await (await getAuthProvider()).verify(token)).toMatchObject({ id: user.id });
     const over = { code: "UNAUTHORIZED", status: 401 };
     await expect(ensureClientProfile(user.id)).rejects.toMatchObject(over);
     await expect(createGame(user.id, gameInput())).rejects.toMatchObject(over);

@@ -2,6 +2,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { config } from "@/lib/config";
+import { connectionFor } from "./connection";
 import { SESSION_COOKIE_OPTIONS, REMEMBER_MAX_AGE } from "./cookie-options";
 
 // The ONE place the web session is refreshed and cookies are (re)written. Runs in
@@ -13,7 +14,9 @@ export async function updateSession(
 ): Promise<{ userId: string | null; response: NextResponse }> {
   let response = NextResponse.next({ request });
 
-  const supabase = createServerClient(config.supabaseUrl, config.supabasePublishableKey, {
+  const { key, headers } = connectionFor(request.headers);
+  const supabase = createServerClient(config.supabaseUrl, key, {
+    global: { headers },
     cookieOptions: SESSION_COOKIE_OPTIONS,
     cookies: {
       getAll: () => request.cookies.getAll(),

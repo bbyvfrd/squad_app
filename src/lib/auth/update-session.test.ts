@@ -56,9 +56,10 @@ const sdkSetOptions = () => ({
   maxAge: SDK_DEFAULT_MAX_AGE,
 });
 
-// A minimal NextRequest stand-in: only the cookie surface updateSession touches.
+// A minimal NextRequest stand-in: only what updateSession touches.
 const fakeRequest = () =>
   ({
+    headers: new Headers(),
     cookies: { getAll: () => [], set: vi.fn() },
   }) as never;
 

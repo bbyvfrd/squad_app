@@ -19,9 +19,9 @@ locals {
   # fails the plan — keeping the contract and this map honest.
   env_values = {
     NEXT_PUBLIC_SUPABASE_URL      = "https://${module.data.project_ref}.supabase.co"
-    NEXT_PUBLIC_SUPABASE_ANON_KEY = module.data.anon_key
+    NEXT_PUBLIC_SUPABASE_ANON_KEY = module.data.publishable_key
     DATABASE_URL                  = module.data.database_url
-    SUPABASE_SERVICE_ROLE_KEY     = module.data.service_role_key
+    SUPABASE_SERVICE_ROLE_KEY     = module.data.secret_key
   }
 }
 

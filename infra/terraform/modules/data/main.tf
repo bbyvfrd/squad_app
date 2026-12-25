@@ -69,6 +69,9 @@ locals {
     # The app asks for six digits, and sends an email change's code to the new address only.
     mailer_otp_length                  = 6
     mailer_secure_email_change_enabled = false
+    # Supabase limits sign-ups and logins by address. This makes it count the person's, which the
+    # app passes on, instead of our server's.
+    security_sb_forwarded_for_enabled = true
   }
 }
 

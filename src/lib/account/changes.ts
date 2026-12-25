@@ -19,7 +19,7 @@ export async function withPassword<T>(
   change: (signedIn: AuthProvider) => Promise<T>,
 ): Promise<T> {
   await takeAttempt("password", user.id);
-  const auth = getAuthProvider();
+  const auth = await getAuthProvider();
   let id: string;
   try {
     id = (await auth.signIn(user.email, password)).user.id;
@@ -72,7 +72,7 @@ export async function finishEmailChange(
   transport: Transport,
 ): Promise<AuthUser> {
   await takeAttempt("emailCode", user.id);
-  const auth = getAuthProvider();
+  const auth = await getAuthProvider();
   const changed = await auth.confirmEmail(input.email, input.code);
   await auth.signOut("").catch(() => {}); // the code opened a session of its own
   if (changed.id !== user.id) throw new AuthError("INVALID_CODE", 400);

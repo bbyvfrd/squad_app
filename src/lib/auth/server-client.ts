@@ -2,6 +2,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { config } from "@/lib/config";
+import { connection } from "./connection";
 import { SESSION_COOKIE_OPTIONS, REMEMBER_MAX_AGE } from "./cookie-options";
 
 // Cookie-bound Supabase client for route handlers / server actions (the WRITE path).
@@ -16,7 +17,9 @@ export async function createSupabaseServerClient(remember = true) {
   // hard-overwrites cookieOptions.maxAge with its own 400-day DEFAULT on every SET
   // (see @supabase/ssr cookies.js: `maxAge: DEFAULT_COOKIE_OPTIONS.maxAge` applied
   // LAST). So the remember/session lifetime can't be set here — we own it in setAll.
-  return createServerClient(config.supabaseUrl, config.supabasePublishableKey, {
+  const { key, headers } = await connection();
+  return createServerClient(config.supabaseUrl, key, {
+    global: { headers },
     cookieOptions: SESSION_COOKIE_OPTIONS,
     cookies: {
       getAll: () => cookieStore.getAll(),
