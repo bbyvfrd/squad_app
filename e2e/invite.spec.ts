@@ -1,6 +1,7 @@
 // e2e/invite.spec.ts
 // The invite link, from the organizer's phone to a new player's request.
 import { expect, test } from "@playwright/test";
+import { createAccount } from "./helpers/auth";
 import { expectAccessible } from "./helpers/axe";
 import {
   cleanUp,
@@ -44,7 +45,7 @@ test("an invited player sees the game, signs up and comes back to it", async ({
       await guest.getByLabel("Full name").fill("Invited Player");
       await guest.getByLabel("Email").fill(`e2e-invite-${Date.now()}@example.com`);
       await guest.getByLabel("Password", { exact: true }).fill("password1");
-      await guest.getByRole("button", { name: /create account/i }).click();
+      await createAccount(guest);
       await expect(guest).toHaveURL(/\/intent\?next=/);
       await cleanUpLater(context);
       await guest.getByRole("button", { name: "Padel" }).click();

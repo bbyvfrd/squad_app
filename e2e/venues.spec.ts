@@ -16,6 +16,7 @@ import {
   tomorrowInBaku,
   withUsers,
 } from "./helpers/booking";
+import { createAccount } from "./helpers/auth";
 import { expectAccessible } from "./helpers/axe";
 import { showMaps } from "./helpers/google";
 import { listVenue, setUpVenue, venueName } from "./helpers/venues";
@@ -44,7 +45,7 @@ test("an owner lists a venue, a player creates a game there, and it keeps its pl
   await owner.getByLabel("Full name").fill("E2E Owner");
   await owner.getByLabel("Email").fill(`${draft.replace(/\W/g, "-").toLowerCase()}@example.com`);
   await owner.getByLabel("Password", { exact: true }).fill("password1");
-  await button(owner, /create account/i).click();
+  await createAccount(owner);
   await expect(owner).toHaveURL(/\/intent$/);
   await cleanUpLater(owner.context());
   await link(owner, /own or run a venue/i).click();
