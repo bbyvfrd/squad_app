@@ -44,7 +44,7 @@ Vendor-specific features (e.g., Supabase RLS, Vercel edge middleware) may be use
 | File storage               | Supabase Storage                                 | `FileStorage` interface (S3-shaped) in `src/lib/storage/` + one adapter. Used by venue and profile photos   | S3, R2, GCS                        |
 | Maps                       | MapLibre GL JS over OpenFreeMap tiles            | `MapHandle` interface in `src/lib/map/` + one adapter. The host is `TILE_HOST` in `style.ts`        | Self-hosted tiles, MapTiler        |
 | Phone notifications        | Web Push, the browsers' own standard             | `PushSender` interface in `src/lib/push/` + one adapter; no account or key to set up                | APNs and FCM for native apps       |
-| Scheduled job              | GitHub Actions, every 10 minutes                 | A plain `POST /api/jobs/reminders`                                                                  | Any scheduler that sends a request |
+| Scheduled job              | `pg_cron` in the database, every 10 minutes      | A plain `POST /api/jobs/reminders`; GitHub Actions sends it too, as a spare                         | Any scheduler that sends a request |
 | Secrets / config           | Vercel + Supabase + GitHub env                   | Typed `config` module — single read point                                                           | Doppler, Vault, cloud SM           |
 | CI                         | GitHub Actions                                   | Portable stages; vendor only in the deploy job                                                      | Same pipeline, new deploy target   |
 | Provisioning               | Terraform (Vercel + Supabase + GitHub providers) | Modular TF + per-env vars                                                                           | Add AWS/GCP modules                |
@@ -86,7 +86,7 @@ Dockerfile            # built in CI from day one, even while deploying to Vercel
   ci.yml              # secret scan · lint+typecheck · test · security scan · build+containerize · e2e
   deploy.yml          # staging → approval → prod (vendor-specific; the only vendor-aware workflow)
   rollback.yml        # manual dispatch + auto-triggered by failed health gate
-  reminders.yml       # every 10 minutes: asks each deployed app to send what is due
+  reminders.yml       # the spare for the database's own schedule of the reminder job
 ```
 
 ## 5. CI/CD Pipeline

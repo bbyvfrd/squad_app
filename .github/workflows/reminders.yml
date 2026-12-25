@@ -1,12 +1,13 @@
 name: Reminders
 
-# Runs the reminder job of a deployed app: a plain request to its public address, so it works
-# with any host. The app itself decides what is due, and sends each reminder once
-# (src/app/api/jobs/reminders/route.ts). GitHub can start a run some minutes late; people who
-# open the app in the meantime get theirs then.
+# The spare for the reminder job. The database starts it every ten minutes
+# (scripts/schedule-reminders.mjs), because GitHub starts scheduled runs hours late. This one
+# covers a database whose own schedule has stopped, and running the job by hand. It is a plain
+# request to the app's public address. The app decides what is due, and sends each reminder
+# once (src/app/api/jobs/reminders/route.ts), so both can run.
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -24,8 +25,8 @@ jobs:
       # production only once it is deployed to (deploy.yml)
       PROD_URL: ${{ vars.PRODUCTION_DEPLOYS == 'on' && vars.PROD_URL || '' }}
     steps:
-      # A warning and not a failure: a paused database would otherwise mean a mail every ten
-      # minutes, and the next run catches up.
+      # A warning and not a failure: a paused database would otherwise mean a mail every hour,
+      # and the next run catches up.
       - name: Ask each app to send what is due
         run: |
           for url in "$STAGING_URL" "$PROD_URL"; do

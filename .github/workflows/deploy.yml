@@ -64,6 +64,14 @@ jobs:
         run: vercel build --prod
       - name: Deploy to staging
         run: vercel deploy --prebuilt --prod
+      # The database starts the reminder job every ten minutes. A failure here must not fail
+      # the deploy: reminders.yml still starts it, only less often.
+      - name: Schedule the reminder job
+        continue-on-error: true
+        run: node scripts/schedule-reminders.mjs
+        env:
+          DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL_STAGING }}
+          APP_URL: ${{ vars.STAGING_URL }}
       - name: Install Playwright chromium
         run: pnpm exec playwright install --with-deps chromium
       # Target the stable production domain (vars.STAGING_URL): the unique URL
@@ -150,6 +158,14 @@ jobs:
             echo "attempt $i: not healthy yet"; sleep 10
           done
           echo "production health gate FAILED"; exit 1
+      # The database starts the reminder job every ten minutes. A failure here must not fail
+      # the deploy: reminders.yml still starts it, only less often.
+      - name: Schedule the reminder job
+        continue-on-error: true
+        run: node scripts/schedule-reminders.mjs
+        env:
+          DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL_PROD }}
+          APP_URL: ${{ vars.PROD_URL }}
 
   rollback:
     needs: production
