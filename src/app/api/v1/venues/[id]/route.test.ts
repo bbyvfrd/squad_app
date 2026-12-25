@@ -110,7 +110,7 @@ it("PUT replaces the caller's listing", async () => {
   const res = await send("PUT", ID, BODY);
   expect(res.status).toBe(200);
   await expect(res.json()).resolves.toEqual({ venue: { id: ID } });
-  expect(updateVenue).toHaveBeenCalledWith("u1", ID, BODY);
+  expect(updateVenue).toHaveBeenCalledWith("u1", ID, { ...BODY, googlePlace: null });
 });
 it("PUT is 400 for a bad body", async () => {
   const res = await send("PUT", ID, { ...BODY, name: " " });

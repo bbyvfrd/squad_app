@@ -179,7 +179,7 @@ The grilling didn't cover these. They follow from the decisions above. The found
 | B8 | Create game asks for a city once a place is typed, and doesn't ask if the cities can't be read. "Last game" is the last created one, at a listed venue or cancelled ones included | The city must never stop a game from being created |
 | B9 | An account that hasn't chosen a side yet reads as an empty profile. Only a venue account is refused. Changing a profile makes the account a player | Reading must not write |
 | B10 | On Profile, all eight sports are listed, with "Not set" where there is no level. "Most played" is hidden until a first game | A new profile must look normal |
-| B11 | The place of the Venues tab stays empty until it is known whether there are venues | Tabs that move under a finger cause wrong taps |
+| B11 | The four tabs are always the same. Until 2026-12-24 the Venues tab showed only while a venue was listed | Tabs that move under a finger cause wrong taps |
 | B12 | The API takes a `day` outside the 14 days. The page ignores one | The slider's length belongs to the screen, and an API client may show another |
 | B13 | `PATCH /me/profile` returns the whole profile | A client can show the result without asking again |
 | B14 | Someone who may not see a page gets its placeholder, with none of the page's content, and is then sent away | A placeholder shows at once only if nothing waits for the account check before it |

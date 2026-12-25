@@ -2,6 +2,7 @@
 // Request validation at the /api/v1 boundary (spec §5). Pure: the create form reuses it.
 import { z } from "zod";
 import { optionalPoint } from "@/lib/map/point";
+import { optionalGooglePlace } from "@/lib/places/schemas";
 import { searchSchema } from "@/lib/search/text";
 import { CITY_KEY_MAX } from "@/lib/venues/types";
 import {
@@ -47,6 +48,7 @@ const placeFields = {
   locationText: optionalText(LOCATION_MAX),
   city: optionalText(CITY_KEY_MAX), // a city key; the write checks that it exists
   point: optionalPoint, // the exact spot of a typed place
+  googlePlace: optionalGooglePlace, // what it was picked as on Google Maps
   venueId: idSchema.nullish().transform((v) => v ?? null), // a listed venue
 };
 const placeSchema = z.object(placeFields);
@@ -55,7 +57,7 @@ export type PlaceInput = z.output<typeof placeSchema>;
 const onePlace = (p: PlaceInput) => !p.venueId || !p.locationText;
 // a listed venue brings its own city and spot, and neither of them alone is a place
 const cityOfPlace = (p: PlaceInput) => !p.city || !!p.locationText;
-const pointOfPlace = (p: PlaceInput) => !p.point || !!p.locationText;
+const pointOfPlace = (p: PlaceInput) => (!p.point && !p.googlePlace) || !!p.locationText;
 
 export const createGameSchema = z
   .object({

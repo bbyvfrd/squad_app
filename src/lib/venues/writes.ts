@@ -9,7 +9,7 @@ import type { Tx } from "@/lib/booking/facts";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { sports, venueOwnerProfiles, venues, venueSports } from "@/lib/db/schema";
-import { pointColumns } from "@/lib/map/point";
+import { changedSpotColumns, spotColumns } from "@/lib/places/columns";
 import { findCityId } from "./cities";
 import { VenueError } from "./errors";
 import { discardPhoto } from "./photo-files";
@@ -36,7 +36,8 @@ export async function createVenueProfile(
 const ownedLive = (ownerId: string, id: string) =>
   and(eq(venues.id, id), eq(venues.ownerId, ownerId), isNull(venues.deletedAt));
 
-// The input as columns. The city key is looked up here: an unknown one is bad input.
+// The input as columns, all but the spot's. The city key is looked up here: an unknown one is
+// bad input.
 async function columns(tx: Tx, input: VenueInput) {
   const cityId = await findCityId(tx, input.city);
   if (cityId === null) throw new VenueError("INVALID_INPUT");
@@ -44,7 +45,6 @@ async function columns(tx: Tx, input: VenueInput) {
     name: input.name,
     cityId,
     address: input.address,
-    ...pointColumns(input.point),
     phone: input.phone,
     description: input.description,
     priceAmount: input.price?.amount ?? null,
@@ -91,7 +91,7 @@ export async function createVenue(
 
     const inserted = await tx
       .insert(venues)
-      .values({ id, ownerId, ...(await columns(tx, input)) })
+      .values({ id, ownerId, ...(await columns(tx, input)), ...spotColumns(input, new Date()) })
       .onConflictDoNothing({ target: venues.id })
       .returning({ id: venues.id });
     // Another owner used the same key at the same moment. Ours can't: we hold the lock.
@@ -103,10 +103,15 @@ export async function createVenue(
 
 // Replaces the whole listing. The update locks the row, so two edits take turns.
 export async function updateVenue(ownerId: string, id: string, input: VenueInput): Promise<void> {
+  const now = new Date();
   await db.transaction(async (tx) => {
     const updated = await tx
       .update(venues)
-      .set({ ...(await columns(tx, input)), updatedAt: new Date() })
+      .set({
+        ...(await columns(tx, input)),
+        ...changedSpotColumns(venues, input, now),
+        updatedAt: now,
+      })
       .where(ownedLive(ownerId, id))
       .returning({ id: venues.id });
     if (updated.length === 0) throw new VenueError("NOT_FOUND");

@@ -45,6 +45,14 @@ describe("parseEnv", () => {
     expect(cfg.authAllowedOrigins).toBe("https://squad.example,https://app.squad.example");
   });
 
+  it("reads the keys for Google Maps, and an empty one as none", () => {
+    const keys = { GOOGLE_MAPS_BROWSER_KEY: " browser-key ", GOOGLE_PLACES_KEY: "" };
+    const cfg = parseEnv({ ...valid, ...keys });
+    expect(cfg.googleMapsBrowserKey).toBe("browser-key");
+    expect(cfg.googlePlacesKey).toBeUndefined();
+    expect(parseEnv(valid).googleMapsBrowserKey).toBeUndefined();
+  });
+
   it("requires at least one of publishable or anon key", () => {
     const { NEXT_PUBLIC_SUPABASE_ANON_KEY, ...noKeys } = valid;
     expect(() => parseEnv(noKeys)).toThrow();

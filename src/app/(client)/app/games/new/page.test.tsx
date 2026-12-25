@@ -1,6 +1,6 @@
 // src/app/(client)/app/games/new/page.test.tsx
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { requirePlayer } from "@/lib/auth/guards";
 import { BookingError } from "@/lib/booking/errors";
@@ -33,6 +33,7 @@ const VENUE = {
   price: null,
   photo: null,
   point: null,
+  googlePlace: null,
   description: null,
   updatedAt: "2026-05-28T09:00:00.000Z",
 };
@@ -44,6 +45,10 @@ const picker = () => screen.queryByRole("button", { name: /add a location/i });
 const gone = "That venue was removed. Pick another or type a place.";
 
 beforeEach(() => {
+  // jsdom has no showModal
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
   vi.clearAllMocks();
   vi.mocked(hasLiveVenues).mockResolvedValue(true);
   vi.mocked(getVenue).mockResolvedValue(VENUE);
@@ -52,22 +57,20 @@ beforeEach(() => {
 });
 
 describe("NewGamePage", () => {
-  it("offers the venue picker while venues are listed", async () => {
+  it("offers the venues while any is listed", async () => {
     await page();
-    expect(picker()).toBeInTheDocument();
+    expect(picker()).toHaveAccessibleName("Add a location A venue, or any other place");
     expect(back()).toHaveAttribute("href", "/app");
     expect(getVenue).not.toHaveBeenCalled();
   });
-  it("has the plain text field while none is", async () => {
-    vi.mocked(hasLiveVenues).mockResolvedValue(false);
+  it("doesn't look for venues while none is listed, or when the check fails", async () => {
+    vi.mocked(hasLiveVenues).mockResolvedValueOnce(false);
     await page();
-    expect(screen.getByRole("textbox", { name: /location/i })).toBeInTheDocument();
-    expect(picker()).toBeNull();
-  });
-  it("still opens, with the plain field, when the check fails", async () => {
-    vi.mocked(hasLiveVenues).mockRejectedValue(new Error("database down"));
+    expect(picker()).toHaveAccessibleName("Add a location Any place, with a pin on the map");
+    cleanup();
+    vi.mocked(hasLiveVenues).mockRejectedValueOnce(new Error("database down"));
     await page();
-    expect(screen.getByRole("textbox", { name: /location/i })).toBeInTheDocument();
+    expect(picker()).toHaveAccessibleName("Add a location Any place, with a pin on the map");
   });
   it("fills in the venue it was opened for, and goes back there", async () => {
     await page(ID);
@@ -87,9 +90,11 @@ describe("NewGamePage", () => {
     const typePlace = async () => {
       vi.mocked(hasLiveVenues).mockResolvedValue(false);
       await page();
-      fireEvent.change(screen.getByRole("textbox", { name: /location/i }), {
+      fireEvent.click(picker()!);
+      fireEvent.change(screen.getByRole("textbox", { name: "Name of the place" }), {
         target: { value: "School yard" },
       });
+      fireEvent.click(screen.getByRole("button", { name: /Use "School yard"/ }));
     };
     const city = () => screen.queryByRole("combobox", { name: /^City/ });
     it("starts as the one saved for this player", async () => {
@@ -121,6 +126,7 @@ describe("NewGamePage", () => {
       venue: { id: ID, name: VENUE.name, address: VENUE.address, city: VENUE.city },
       city: VENUE.city,
       point: null,
+      googlePlace: null,
       skillLevel: "advanced",
       capacity: 4,
       confirmedCount: 1,
@@ -169,8 +175,9 @@ describe("NewGamePage", () => {
     it("keeps a typed place and its city, not the player's own", async () => {
       await again({ venue: null, locationText: "School yard" });
       expect(getVenue).not.toHaveBeenCalled();
-      expect(screen.getByText("School yard")).toBeInTheDocument();
-      expect(screen.getByRole("combobox", { name: /^City/ })).toHaveDisplayValue("Baku");
+      expect(screen.getByRole("button", { name: "Change location" })).toHaveAccessibleDescription(
+        /^School yard Baku/,
+      );
     });
     it("ignores a game someone else organized", async () => {
       await again({ viewer: { ...played.viewer, role: "player" } });

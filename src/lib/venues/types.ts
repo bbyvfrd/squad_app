@@ -2,6 +2,7 @@
 // Venue vocabulary (venues spec §6). Pure: safe in server and browser code.
 import type { SportKey } from "@/lib/booking/types";
 import type { Point } from "@/lib/map/point";
+import type { GooglePlace } from "@/lib/places/types";
 
 export const NAME_MAX = 80;
 export const ADDRESS_MAX = 160;
@@ -44,6 +45,7 @@ export type VenueSummary = {
 };
 
 export type VenueDetail = VenueSummary & {
+  googlePlace: GooglePlace | null;
   phone: string;
   description: string | null;
   updatedAt: string; // ISO 8601 UTC

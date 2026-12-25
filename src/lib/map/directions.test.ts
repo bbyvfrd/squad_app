@@ -19,3 +19,10 @@ it("searches for the words of a place without one, whatever is in them", () => {
     expect(query.get("query") ?? query.get("q")).toBe(place);
   }
 });
+
+it("names the place to Google Maps when it is one there", () => {
+  const google = (links: { app: string; href: string }[]) => new URL(links[0]!.href).searchParams;
+  const way = google(directionLinks({ lat: 40.4, lng: 49.8 }, "ChIJ_abc"));
+  expect(way.get("destination_place_id")).toBe("ChIJ_abc");
+  expect(google(searchLinks("Yard", "ChIJ_abc")).get("query_place_id")).toBe("ChIJ_abc");
+});

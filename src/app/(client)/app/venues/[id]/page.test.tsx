@@ -33,6 +33,7 @@ const VENUE = {
   price: null,
   photo: null,
   point: null,
+  googlePlace: null,
   description: null,
   updatedAt: "2026-05-28T09:00:00.000Z",
 };

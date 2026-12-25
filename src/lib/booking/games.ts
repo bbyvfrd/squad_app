@@ -5,8 +5,8 @@ import { ensureClientProfile } from "@/lib/auth/bootstrap";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { games, participations, sports, venues } from "@/lib/db/schema";
-import { pointColumns, toPoint } from "@/lib/map/point";
 import { notify } from "@/lib/notifications/notify";
+import { changedSpotColumns, spotColumns } from "@/lib/places/columns";
 import { findCityId } from "@/lib/venues/cities";
 import { savedPlace } from "@/lib/venues/format";
 import { BookingError } from "./errors";
@@ -42,6 +42,8 @@ async function liveVenue(tx: Tx, id: string) {
       cityId: venues.cityId,
       lat: venues.lat,
       lng: venues.lng,
+      googlePlaceId: venues.googlePlaceId,
+      googleSpotAt: venues.googleSpotAt,
     })
     .from(venues)
     .where(and(eq(venues.id, id), isNull(venues.deletedAt)))
@@ -51,16 +53,15 @@ async function liveVenue(tx: Tx, id: string) {
 }
 
 // Where a game is, as its columns. All of them, so that nothing of an earlier place stays.
-async function placeColumns(tx: Tx, place: PlaceInput) {
-  const venue = place.venueId ? await liveVenue(tx, place.venueId) : null;
-  const typedCityId = place.city ? await findCityId(tx, place.city) : null;
-  if (place.city && typedCityId === null) throw new BookingError("INVALID_INPUT");
-  return {
-    venueId: place.venueId,
-    cityId: venue ? venue.cityId : typedCityId,
-    locationText: venue ? savedPlace(venue) : place.locationText,
-    ...pointColumns(venue ? toPoint(venue) : place.point),
-  };
+// `spot`: the columns of a typed place's own spot. A listed venue brings its own.
+async function placeColumns<Spot>(tx: Tx, place: PlaceInput, spot: Spot) {
+  if (place.venueId) {
+    const { name, address, ...venue } = await liveVenue(tx, place.venueId);
+    return { venueId: place.venueId, locationText: savedPlace({ name, address }), ...venue };
+  }
+  const cityId = place.city ? await findCityId(tx, place.city) : null;
+  if (place.city && cityId === null) throw new BookingError("INVALID_INPUT");
+  return { venueId: null, locationText: place.locationText, cityId, ...spot };
 }
 
 // `idempotencyKey` (a UUID the caller keeps across retries) becomes the game's primary
@@ -88,7 +89,7 @@ export async function createGame(
   if (!sport) throw new BookingError("INVALID_INPUT");
 
   return db.transaction(async (tx) => {
-    const place = await placeColumns(tx, input);
+    const place = await placeColumns(tx, input, spotColumns(input, now));
     const inserted = await tx
       .insert(games)
       .values({
@@ -187,7 +188,8 @@ export async function updateGame(
         notes: input.notes,
         startsAt,
         endsAt: endsAt ? new Date(endsAt) : null,
-        ...(input.place ? await placeColumns(tx, input.place) : {}),
+        ...(input.place &&
+          (await placeColumns(tx, input.place, changedSpotColumns(games, input.place, now)))),
         updatedAt: now,
       })
       .where(eq(games.id, gameId));

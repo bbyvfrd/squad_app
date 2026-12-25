@@ -1,6 +1,6 @@
 // src/lib/map/maplibre.ts
-// The map adapter: the only file that imports MapLibre. It is large, so load it through
-// loadMap in load.ts, never directly.
+// The free map behind the map adapter: the only file that imports MapLibre. It is large, so
+// load it through loadMap in load.ts, never directly.
 import {
   GPUInitializationError,
   LngLatBounds,
@@ -10,7 +10,7 @@ import {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Point } from "./point";
-import { mapStyle } from "./style";
+import { mapStyle } from "./maplibre-style";
 import { MAX_ZOOM, MapUnsupportedError, type MapHandle, type MapOptions } from "./types";
 
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString());
@@ -75,6 +75,7 @@ export function createMap(container: HTMLElement, options: MapOptions): MapHandl
     });
   }
 
+  let covered = 0;
   return {
     view: () => ({ center: point(map.getCenter()), zoom: map.getZoom() }),
     sees(at) {
@@ -90,12 +91,13 @@ export function createMap(container: HTMLElement, options: MapOptions): MapHandl
       points.forEach((p) => bounds.extend(p));
       map.fitBounds(bounds, { padding: EDGES, maxZoom, duration: jump ? 0 : 500 });
     },
-    reveal(at, coveredBelow) {
+    cover: (height) => void (covered = height),
+    reveal(at) {
       const { x, y } = map.project(at);
       const { clientWidth: w, clientHeight: h } = container;
-      const free = h - coveredBelow;
+      const free = h - covered;
       if (x > 30 && x < w - 30 && y > 60 && y < free - 20) return;
-      map.easeTo({ center: at, offset: [0, -coveredBelow / 2 + 20], duration: 400 });
+      map.easeTo({ center: at, offset: [0, -covered / 2 + 20], duration: 400 });
     },
     zoomBy: (step) => void map.zoomTo(map.getZoom() + step, { duration: 250 }),
     setTheme: (next) => void map.setStyle(mapStyle(next)),

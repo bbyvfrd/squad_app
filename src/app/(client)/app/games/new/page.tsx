@@ -26,7 +26,7 @@ export default async function NewGamePage({
   // "Create game here" on a venue page; anything that is not an id is ignored
   const id = again ? again.venue?.id : idSchema.safeParse(params.venue).data;
   const [listed, cities, city, venue] = await Promise.all([
-    // without an answer the location is plain text, as on a day with no venues
+    // without an answer no venues are offered, as on a day with none
     hasLiveVenues().catch(() => false),
     // the city is optional, so a failed read of it must not close the form
     listCities().catch(() => []),
@@ -56,8 +56,7 @@ export default async function NewGamePage({
         initialVenue={venue ?? undefined}
         venueGone={venue === null}
         cities={cities}
-        // a copied place keeps its own city, also when it had none
-        initialCity={again?.locationText && !again.venue ? again.city : city}
+        homeCity={city?.key}
         fields={again ? copyGame(again, now) : undefined}
       />
     </div>

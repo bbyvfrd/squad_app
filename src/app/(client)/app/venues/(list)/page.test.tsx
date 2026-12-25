@@ -57,7 +57,10 @@ describe("VenuesPage", () => {
     expect(heading()).toBe("10 venues");
     expect(screen.getByRole("status")).toHaveTextContent("10 venues");
     expect(screen.getByText("A to Z")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Venue 3/ })).toHaveAttribute("href", "/app/venues/v3");
+    expect(screen.getByRole("link", { name: /^Venue 3/ })).toHaveAttribute(
+      "href",
+      "/app/venues/v3",
+    );
     expect(screen.queryByRole("link", { name: "Show more" })).toBeNull();
   });
   it("counts one venue in the singular", async () => {
@@ -113,7 +116,7 @@ describe("VenuesPage", () => {
 it("remembers the list for the venue that is opened from it", async () => {
   history.replaceState(null, "", "/app/venues?unit=hour&sort=price");
   await show({ unit: "hour", sort: "price" });
-  const link = screen.getByRole("link", { name: /Venue 3/ });
+  const link = screen.getByRole("link", { name: /^Venue 3/ });
   link.addEventListener("click", (e) => e.preventDefault());
   fireEvent.click(link);
   expect(pageBehind("/app/venues/v3")).toBe("/app/venues?unit=hour&sort=price");
@@ -182,8 +185,10 @@ describe("VenuesPage without a venue to show", () => {
     async (params) => {
       await show(params);
       expect(heading()).toBe("No venues yet");
-      expect(screen.getByText("Nothing is listed here so far.")).toBeInTheDocument();
-      expect(screen.queryByRole("link")).toBeNull();
+      expect(screen.getByRole("link", { name: "Create game" })).toHaveAttribute(
+        "href",
+        "/app/games/new",
+      );
     },
   );
 });

@@ -947,6 +947,13 @@ button.v1-reqrow {
   border-top: 1px solid var(--rule-hairline);
   background: var(--bg-page);
 }
+/* on a long page: always within reach */
+.v1-action.is-sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 4; /* over the small map */
+  padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+}
 /* focus lands here after a booking write (detail-view.tsx) */
 .v1-action:focus-visible {
   outline: none;

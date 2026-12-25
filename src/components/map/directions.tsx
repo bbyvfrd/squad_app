@@ -12,10 +12,12 @@ import type { Point } from "@/lib/map/point";
 export function Directions({
   place,
   point,
+  placeId,
   className,
 }: {
   place: string; // its name and address, on one line
   point: Point | null;
+  placeId?: string; // on Google Maps, when the point is that place
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -28,20 +30,22 @@ export function Directions({
       </Button>
       <Sheet open={open} onClose={() => setOpen(false)} title={title} sub={place}>
         <ul className="mp-apps">
-          {(point ? directionLinks(point) : searchLinks(place)).map(({ app, href }) => (
-            <li key={app}>
-              <a
-                href={href}
-                target="_blank"
-                rel="noreferrer"
-                className="mp-app"
-                onClick={() => setOpen(false)}
-              >
-                {app}
-                <Icon name="open_in_new" size={20} />
-              </a>
-            </li>
-          ))}
+          {(point ? directionLinks(point, placeId) : searchLinks(place, placeId)).map(
+            ({ app, href }) => (
+              <li key={app}>
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mp-app"
+                  onClick={() => setOpen(false)}
+                >
+                  {app}
+                  <Icon name="open_in_new" size={20} />
+                </a>
+              </li>
+            ),
+          )}
         </ul>
       </Sheet>
     </>

@@ -42,9 +42,10 @@ Vendor-specific features (e.g., Supabase RLS, Vercel edge middleware) may be use
 | Database                   | Supabase Postgres                                | Connection string + **Drizzle ORM** + SQL migrations                                                | RDS, Cloud SQL, self-hosted PG     |
 | Auth                       | Supabase Auth                                    | `AuthProvider` interface + one adapter                                                              | Auth0, Cognito, Clerk, self-hosted |
 | File storage               | Supabase Storage                                 | `FileStorage` interface (S3-shaped) in `src/lib/storage/` + one adapter. Used by venue and profile photos   | S3, R2, GCS                        |
-| Maps                       | MapLibre GL JS over OpenFreeMap tiles            | `MapHandle` interface in `src/lib/map/` + one adapter. The host is `TILE_HOST` in `style.ts`        | Self-hosted tiles, MapTiler        |
+| Maps                       | Google Maps with a key, or else MapLibre over OpenFreeMap | `MapHandle` interface in `src/lib/map/` + two adapters, chosen in `load.ts`                | Self-hosted tiles, MapTiler        |
+| Place search               | Google Places API (New), asked by our server     | `src/lib/places/`, with Google in `google.ts` only                                                  | Another geocoder, or none          |
 | Phone notifications        | Web Push, the browsers' own standard             | `PushSender` interface in `src/lib/push/` + one adapter; no account or key to set up                | APNs and FCM for native apps       |
-| Scheduled job              | GitHub Actions, every 10 minutes                 | A plain `POST /api/jobs/reminders`                                                                  | Any scheduler that sends a request |
+| Scheduled jobs             | GitHub Actions, every 10 minutes                 | A plain `POST /api/jobs/reminders` and `/api/jobs/places`                                           | Any scheduler that sends a request |
 | Secrets / config           | Vercel + Supabase + GitHub env                   | Typed `config` module — single read point                                                           | Doppler, Vault, cloud SM           |
 | CI                         | GitHub Actions                                   | Portable stages; vendor only in the deploy job                                                      | Same pipeline, new deploy target   |
 | Provisioning               | Terraform (Vercel + Supabase + GitHub providers) | Modular TF + per-env vars                                                                           | Add AWS/GCP modules                |
@@ -69,7 +70,8 @@ src/
     safety/           # reporting and blocking other players
     search/           # text search shared by games and venues
     storage/          # FileStorage interface + Supabase adapter (venue and profile photos)
-    map/              # MapHandle interface + MapLibre adapter, our map style, spots and distance
+    map/              # MapHandle interface + Google and MapLibre adapters, our map styles, spots and distance
+    places/           # place and address search, and how long Google's spots are kept
     notifications/    # what people are told, reminders included; notify() is the one way in
     push/             # PushSender interface + web push adapter
 migrations/           # SQL migrations = source of truth for schema
@@ -86,7 +88,7 @@ Dockerfile            # built in CI from day one, even while deploying to Vercel
   ci.yml              # secret scan · lint+typecheck · test · security scan · build+containerize · e2e
   deploy.yml          # staging → approval → prod (vendor-specific; the only vendor-aware workflow)
   rollback.yml        # manual dispatch + auto-triggered by failed health gate
-  reminders.yml       # every 10 minutes: asks each deployed app to send what is due
+  reminders.yml       # every 10 minutes: asks each deployed app to send what is due and renew old spots
 ```
 
 ## 5. CI/CD Pipeline
@@ -271,7 +273,8 @@ SMTP service: Supabase's own sender only writes to the project's team. See the
 `scripts/seed-demo-venues.mjs` puts 12 made-up venues and their two owner accounts on
 local or staging. It has no production option, and it stops unless `DATABASE_URL` and
 `NEXT_PUBLIC_SUPABASE_URL` both belong to the target named. Without `--yes` it only prints
-what it would do. Running it again resets the venues to how they were.
+what it would do. Running it again resets the venues to how they were. Every deploy to staging
+runs it, so staging always has them.
 
 ```bash
 DEMO_VENUE_PASSWORD=... pnpm dotenv -e .env.local -- node scripts/seed-demo-venues.mjs --target local --yes

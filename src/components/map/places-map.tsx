@@ -104,8 +104,9 @@ export function PlacesMap<T extends Placed>({
   // The cards cover the bottom of the map: move the pin clear of them, and hand them the focus.
   const keepInSight = useEffectEvent((on: MapHandle) => {
     remember({ chosen });
+    on.cover(panel.current?.offsetHeight ?? 0);
     if (!open.length || !panel.current) return;
-    on.reveal(open[0].point, panel.current.offsetHeight);
+    on.reveal(open[0].point);
     if (tapped.current) panel.current.focus({ preventScroll: true });
     tapped.current = false;
   });

@@ -1,6 +1,7 @@
 // src/lib/booking/types.ts
 // Core loop vocabulary (spec §5). Pure: safe in server and browser code.
 import type { Point } from "@/lib/map/point";
+import type { GooglePlace } from "@/lib/places/types";
 import type { City } from "@/lib/venues/types";
 
 export const SPORT_KEYS = [
@@ -99,6 +100,7 @@ export type GameSummary = {
 };
 
 export type GameDetail = GameSummary & {
+  googlePlace: GooglePlace | null; // the place on Google Maps, from where the spot is
   notes: string | null;
   roster: Person[]; // every confirmed player, organizer first
   viewerLevel: SkillLevel | null; // the viewer's level for this game's sport

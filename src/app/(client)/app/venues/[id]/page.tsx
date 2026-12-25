@@ -3,6 +3,7 @@ import { GameCard } from "@/components/booking/game-card";
 import { ReturnHere } from "@/components/booking/list-return";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { newGameAt } from "@/components/venues/venue-card";
 import { VenueView } from "@/components/venues/venue-view";
 import { requirePlayer } from "@/lib/auth/guards";
 import { listOpenGames } from "@/lib/booking/reads";
@@ -28,7 +29,7 @@ export default async function VenuePage({ params }: { params: Promise<{ id: stri
       backHref="/app/venues"
       games={<OpenGames {...games} />}
       actions={
-        <ButtonLink href={`/app/games/new?venue=${id}`}>
+        <ButtonLink href={newGameAt(id)}>
           <Icon name="add" size={20} />
           Create game here
         </ButtonLink>
