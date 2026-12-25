@@ -45,7 +45,7 @@ Vendor-specific features (e.g., Supabase RLS, Vercel edge middleware) may be use
 | Maps                       | Google Maps with a key, or else MapLibre over OpenFreeMap | `MapHandle` interface in `src/lib/map/` + two adapters, chosen in `load.ts`                | Self-hosted tiles, MapTiler        |
 | Place search               | Google Places API (New), asked by our server     | `src/lib/places/`, with Google in `google.ts` only                                                  | Another geocoder, or none          |
 | Phone notifications        | Web Push, the browsers' own standard             | `PushSender` interface in `src/lib/push/` + one adapter; no account or key to set up                | APNs and FCM for native apps       |
-| Scheduled jobs             | GitHub Actions, every 10 minutes                 | A plain `POST /api/jobs/reminders` and `/api/jobs/places`                                           | Any scheduler that sends a request |
+| Scheduled jobs             | `pg_cron` in the database, every 10 minutes      | A plain `POST /api/jobs/reminders` and `/api/jobs/places`; GitHub Actions sends them too, as a spare | Any scheduler that sends a request |
 | Secrets / config           | Vercel + Supabase + GitHub env                   | Typed `config` module — single read point                                                           | Doppler, Vault, cloud SM           |
 | CI                         | GitHub Actions                                   | Portable stages; vendor only in the deploy job                                                      | Same pipeline, new deploy target   |
 | Provisioning               | Terraform (Vercel + Supabase + GitHub providers) | Modular TF + per-env vars                                                                           | Add AWS/GCP modules                |
@@ -88,7 +88,7 @@ Dockerfile            # built in CI from day one, even while deploying to Vercel
   ci.yml              # secret scan · lint+typecheck · test · security scan · build+containerize · e2e
   deploy.yml          # staging → approval → prod (vendor-specific; the only vendor-aware workflow)
   rollback.yml        # manual dispatch + auto-triggered by failed health gate
-  reminders.yml       # every 10 minutes: asks each deployed app to send what is due and renew old spots
+  reminders.yml       # the spare for the database's own schedule of the jobs
 ```
 
 ## 5. CI/CD Pipeline
