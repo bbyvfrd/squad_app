@@ -3,9 +3,8 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const push = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push, back: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
 }));
 vi.mock("next/link", () => ({
   default: ({ children, href }: { children: React.ReactNode; href: string }) => (
@@ -27,11 +26,14 @@ vi.mock("@/lib/auth/client", () => ({
 }));
 
 import { AuthClientError } from "@/lib/auth/client";
+import { newPage } from "@/components/auth/use-leave";
 import SignInPage from "./page";
+
+const openInstead = vi.spyOn(newPage, "openInstead");
 
 describe("SignInPage", () => {
   beforeEach(() => {
-    push.mockClear();
+    openInstead.mockReset().mockImplementation(() => {});
     signIn.mockReset();
     window.history.replaceState(null, "", "/signin");
   });
@@ -57,7 +59,7 @@ describe("SignInPage", () => {
     );
   });
 
-  it("calls authClient.signIn with remember and pushes /app on success", async () => {
+  it("calls authClient.signIn with remember and opens /app on success", async () => {
     signIn.mockResolvedValueOnce({ id: "u2", email: "c@d.co", accountType: "player" });
     render(<SignInPage />);
 
@@ -65,7 +67,7 @@ describe("SignInPage", () => {
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "password1" } });
     fireEvent.click(screen.getByRole("button", { name: /log in/i }));
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/app"));
+    await waitFor(() => expect(openInstead).toHaveBeenCalledWith("/app"));
     // "Stay signed in" defaults checked → remember:true forwarded.
     expect(signIn).toHaveBeenCalledWith({ email: "c@d.co", password: "password1", remember: true });
   });
@@ -83,7 +85,7 @@ describe("SignInPage", () => {
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "c@d.co" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "password1" } });
     fireEvent.click(screen.getByRole("button", { name: /log in/i }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith(target));
+    await waitFor(() => expect(openInstead).toHaveBeenCalledWith(target));
   });
 
   it("keeps the page to go back to for someone who still needs an account", () => {
@@ -131,7 +133,7 @@ describe("SignInPage", () => {
       expect(await screen.findByRole("alert")).toHaveTextContent("Wrong email or password");
       expect(screen.getByLabelText("Email")).toBeInvalid();
       expect(screen.getByLabelText("Password")).toBeInvalid();
-      expect(push).not.toHaveBeenCalled();
+      expect(openInstead).not.toHaveBeenCalled();
       expect(button()).toHaveTextContent("Log in"); // ready for another try
     },
   );
@@ -170,6 +172,23 @@ describe("SignInPage", () => {
     expect(signIn).toHaveBeenCalledTimes(1);
     expect(signIn).toHaveBeenCalledWith({ email: "c@d.co", password: "password1", remember: true });
     finish({ id: "u2", email: "c@d.co", accountType: "player" });
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/app"));
+    await waitFor(() => expect(openInstead).toHaveBeenCalledWith("/app"));
+    expect(button()).toHaveTextContent("Logging in"); // until the next page shows
+  });
+
+  // Chrome on Android: the fields change without typing, then Enter comes by itself.
+  it("waits for a tap after the browser filled in a saved password", async () => {
+    signIn.mockResolvedValue({ id: "u2", email: "c@d.co", accountType: "player" });
+    render(<SignInPage />);
+    const fill = (label: string, value: string) =>
+      fireEvent.input(screen.getByLabelText(label), { target: { value } });
+    fill("Email", "c@d.co");
+    fill("Password", "password1");
+    fireEvent.click(button(), { detail: 0 }); // what Enter does
+    expect(signIn).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Password")).toHaveValue("password1");
+    fireEvent.click(button(), { detail: 1 });
+    await waitFor(() => expect(openInstead).toHaveBeenCalledWith("/app"));
+    expect(signIn).toHaveBeenCalledTimes(1);
   });
 });
