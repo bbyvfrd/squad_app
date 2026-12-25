@@ -6,7 +6,19 @@
 // Email confirmations are OFF for the demo (§9), so signup returns a usable session
 // immediately. The CSRF gate (§7) needs both the x-squad-csrf custom header and a
 // same-origin Origin — so we resolve the origin from the configured baseURL and send both.
-import { expect, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+// A hosted Supabase project takes 30 sign-ups in five minutes from one address, then one more
+// every ten seconds, and the app's server is one address for everybody. The suite needs more
+// than that, so on a deployment a refused sign-up waits for its turn. Its test gets the time back.
+async function inTurn(page: Page, signUp: () => Promise<number>) {
+  const info = test.info();
+  while ((await signUp()) === 429) {
+    const wait = 10_000 + Math.random() * 5_000; // the workers don't ask at the same moment
+    info.setTimeout(info.timeout + wait);
+    await page.waitForTimeout(wait);
+  }
+}
 
 export async function authenticate(
   page: Page,
@@ -15,9 +27,21 @@ export async function authenticate(
 ) {
   const origin = new URL(baseURL ?? "http://127.0.0.1:3000").origin;
   const email = `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
-  const res = await page.request.post("/api/v1/auth/signup", {
-    headers: { "content-type": "application/json", "x-squad-csrf": "1", origin },
-    data: { email, password: "password1", fullName, displayName: null },
+  await inTurn(page, async () => {
+    const res = await page.request.post("/api/v1/auth/signup", {
+      headers: { "content-type": "application/json", "x-squad-csrf": "1", origin },
+      data: { email, password: "password1", fullName, displayName: null },
+    });
+    if (res.status() !== 429) expect(res.status(), await res.text()).toBe(201);
+    return res.status();
   });
-  expect(res.status(), await res.text()).toBe(201);
+}
+
+// Sends the filled in form of /signup.
+export async function createAccount(page: Page) {
+  await inTurn(page, async () => {
+    const answer = page.waitForResponse("**/api/v1/auth/signup");
+    await page.getByRole("button", { name: /create account/i }).click();
+    return (await answer).status();
+  });
 }
