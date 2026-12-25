@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties, type FormEvent } from "react";
+import { useRef, useState, type CSSProperties, type FormEvent, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AuField } from "@/components/auth/auth-field";
@@ -62,6 +62,8 @@ const NO_PASSWORD: FormError = {
   fields: ["password"],
 };
 
+const BROWSER_ENTER_MS = 500;
+
 export default function SignInPage() {
   const router = useRouter();
   const next = useNext();
@@ -74,9 +76,20 @@ export default function SignInPage() {
   const [leaving, leave] = useLeave();
   const busy = submitting || leaving;
 
+  // Chrome on Android presses Enter itself, right after someone picks a saved password. Whether
+  // to log in is theirs to say, so an Enter that close to a field being filled in is ignored. A
+  // tap never is: Enter's own click on the button has no `detail`.
+  const filledAt = useRef(-Infinity);
+  const onInput = (e: FormEvent) => {
+    if (!(e.nativeEvent as InputEvent).inputType) filledAt.current = performance.now(); // not typed
+  };
+  const onClick = (e: MouseEvent) => {
+    if (e.detail > 0) filledAt.current = -Infinity;
+  };
+
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || performance.now() - filledAt.current < BROWSER_ENTER_MS) return;
     const address = email.trim(); // a phone's keyboard adds a space after it
     const missing = emailError(address) ?? (password ? null : NO_PASSWORD);
     setError(missing);
@@ -99,7 +112,13 @@ export default function SignInPage() {
       <h1 style={{ ...titleStyle, marginTop: 26, marginBottom: 6 }}>Welcome back</h1>
       <p style={subStyle}>Sign in with your email.</p>
 
-      <form noValidate onSubmit={submit} style={{ display: "contents" }}>
+      <form
+        noValidate
+        onInput={onInput}
+        onClick={onClick}
+        onSubmit={submit}
+        style={{ display: "contents" }}
+      >
         <div style={{ display: "flex", flexDirection: "column", gap: 15 }}>
           <AuField
             label="Email"

@@ -10,6 +10,7 @@
 // false). If confirmations are ON, signup never returns a session and these specs
 // hang at /intent — that's the documented demo precondition, not a test bug.
 import { expect, test } from "@playwright/test";
+import { authenticate } from "./helpers/auth";
 
 // Unique credentials per run so reruns don't collide on "email already registered".
 function freshEmail() {
@@ -68,10 +69,57 @@ test("an existing account can sign in to /app", async ({ page }) => {
   await page.getByRole("button", { name: /sign out/i }).click();
   await expect(page).toHaveURL(/\/welcome$/);
 
-  // Now sign in fresh.
-  await page.goto("/signin");
+  // Sign in again without a reload: what the router fetched ahead for a stranger, "/app sends
+  // you to /signin", must not be used now.
+  await page.getByRole("button", { name: "Skip" }).click();
+  await page.getByRole("link", { name: "Log in" }).click();
+  await expect(page).toHaveURL(/\/signin$/);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: /log in/i }).click();
+  await expect(page).toHaveURL(/\/app$/);
+});
+
+// The same for someone else who signs up on this phone.
+test("a sign-up after a sign-out goes on to /app", async ({ page, baseURL }) => {
+  await authenticate(page, baseURL);
+  await page.goto("/app/profile");
+  await page.getByRole("button", { name: /sign out/i }).click();
+  await page.getByRole("button", { name: "Skip" }).click();
+  await page.getByLabel("Full name").fill("E2E Second");
+  await page.getByLabel("Email").fill(freshEmail());
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: /create account/i }).click();
+  await expect(page).toHaveURL(/\/intent$/);
+  await page.getByRole("button", { name: /continue/i }).click();
+  await expect(page).toHaveURL(/\/app$/);
+});
+
+// Chrome on Android fills in the saved password someone picks, then presses Enter itself.
+test("a saved password waits for a tap", async ({ page, context, baseURL }) => {
+  await authenticate(page, baseURL);
+  await page.goto("/app");
+  const { user } = await page.evaluate(
+    async () =>
+      (await fetch("/api/v1/auth/session")).json() as Promise<{ user: { email: string } }>,
+  );
+  await context.clearCookies();
+  await page.goto("/signin");
+  await expect(page.getByRole("button", { name: /log in/i })).toBeEnabled();
+  let sent = 0;
+  page.on("request", (r) => (sent += r.url().endsWith("/auth/signin") ? 1 : 0));
+  // As a browser does it: no typing, so the event has no inputType. Playwright's fill() types.
+  const filledIn = (input: HTMLInputElement, value: string) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  await page.getByLabel("Email").evaluate(filledIn, user.email);
+  await page.getByLabel("Password", { exact: true }).focus();
+  await page.getByLabel("Password", { exact: true }).evaluate(filledIn, PASSWORD);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(500);
+  expect(sent).toBe(0);
+  await expect(page.getByLabel("Email")).toHaveValue(user.email);
   await page.getByRole("button", { name: /log in/i }).click();
   await expect(page).toHaveURL(/\/app$/);
 });

@@ -6,6 +6,7 @@ import { AuButton } from "@/components/auth/auth-button";
 import { AuthScreen } from "@/components/auth/auth-screen";
 import { BackButton } from "@/components/auth/back-button";
 import { AvatarChip, IntentChip, ChipGroup } from "@/components/auth/intent-chip";
+import { newPage, useLeave } from "@/components/auth/use-leave";
 import { VendorLaunch } from "@/components/auth/vendor-launch";
 import { Alert } from "@/components/ui/alert";
 import { ApiClientError } from "@/lib/api/client";
@@ -57,7 +58,8 @@ export default function IntentPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // the game of an invite link, or Home
-  const leave = () => router.push(afterIntent(readNext()));
+  const [leaving, open] = useLeave(newPage.open);
+  const leave = () => open(afterIntent(readNext()));
 
   async function submit() {
     if (picked.length === 0 && !avatar) return leave(); // nothing to save
@@ -72,6 +74,7 @@ export default function IntentPage() {
     } catch (e) {
       const refused = e instanceof ApiClientError && e.status < 500;
       setError(refused ? e.message : "Your choices were not saved. Try again, or skip for now.");
+    } finally {
       setSaving(false);
     }
   }
@@ -136,7 +139,7 @@ export default function IntentPage() {
         </Alert>
       )}
 
-      <AuButton trailingArrow onClick={submit} disabled={saving}>
+      <AuButton trailingArrow onClick={submit} disabled={saving || leaving}>
         Continue
       </AuButton>
     </AuthScreen>

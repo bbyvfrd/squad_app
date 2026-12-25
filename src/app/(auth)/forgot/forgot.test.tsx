@@ -3,11 +3,13 @@ import "@testing-library/jest-dom/vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const push = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, back: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }) }));
 
 import { AuthClientError, authClient } from "@/lib/auth/client";
+import { newPage } from "@/components/auth/use-leave";
 import ForgotPage from "./page";
+
+const openInstead = vi.spyOn(newPage, "openInstead");
 
 const forgot = vi.spyOn(authClient, "forgotPassword");
 const check = vi.spyOn(authClient, "checkResetCode");
@@ -32,7 +34,7 @@ const enterCode = async () => {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  push.mockReset();
+  openInstead.mockReset().mockImplementation(() => {});
   forgot.mockReset().mockResolvedValue();
   check.mockReset().mockResolvedValue();
   reset
@@ -73,7 +75,7 @@ describe("ForgotPage", () => {
     type("New password", "new-password");
     await tap("Save password");
     expect(reset).toHaveBeenCalledWith("new-password");
-    expect(push).toHaveBeenCalledWith("/app/games/1");
+    expect(openInstead).toHaveBeenCalledWith("/app/games/1");
   });
 
   it("says that the code is wrong and stays there", async () => {
@@ -95,7 +97,7 @@ describe("ForgotPage", () => {
     await tap("Save password");
     expect(screen.getByRole("alert")).toHaveTextContent(/too easy to guess/);
     expect(screen.getByLabelText("New password")).toBeInvalid();
-    expect(push).not.toHaveBeenCalled();
+    expect(openInstead).not.toHaveBeenCalled();
   });
 
   it("starts again when the code was too long ago", async () => {
