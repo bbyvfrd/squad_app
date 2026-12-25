@@ -10,7 +10,6 @@ export type TabItem = {
   href: string;
   icon: IconName;
   label: string;
-  unsure?: boolean; // keeps its place, unseen and out of reach
 };
 
 export function Tabbar({ items }: { items: TabItem[] }) {
@@ -24,7 +23,6 @@ export function Tabbar({ items }: { items: TabItem[] }) {
   return (
     <nav className="sq-tabbar" aria-label="Primary">
       {items.map((t) => {
-        if (t.unsure) return <span key={t.href} className="sq-tab invisible" aria-hidden />;
         const active = t.href === activeHref;
         return (
           <Link

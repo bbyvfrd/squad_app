@@ -8,6 +8,7 @@ import { MAP_MAX, PAGE_SIZE, SPORT_KEYS, type Page, type SportKey } from "@/lib/
 import { db } from "@/lib/db/client";
 import { cities, sports, venueOwnerProfiles, venues, venueSports } from "@/lib/db/schema";
 import { toPoint } from "@/lib/map/point";
+import { toGooglePlace } from "@/lib/places/columns";
 import { hasText } from "@/lib/search/sql";
 import {
   decodePriceCursor,
@@ -235,6 +236,8 @@ async function readVenue(id: string, owned?: SQL): Promise<VenueDetail> {
         ...summaryColumns,
         phone: venues.phone,
         description: venues.description,
+        googlePlaceId: venues.googlePlaceId,
+        googleSpotAt: venues.googleSpotAt,
         updatedAt: venues.updatedAt,
       })
       .from(venues)
@@ -247,13 +250,15 @@ async function readVenue(id: string, owned?: SQL): Promise<VenueDetail> {
       .where(eq(venueSports.venueId, id)),
   ]);
   if (!row) throw new VenueError("NOT_FOUND");
-  const { priceAmount, priceUnit, photoId, lat, lng, updatedAt, ...venue } = row;
+  const { priceAmount, priceUnit, photoId, lat, lng, updatedAt, ...rest } = row;
+  const { googlePlaceId, googleSpotAt, ...venue } = rest;
   return {
     ...venue,
     sports: inAppOrder(played.map((s) => s.key)),
     price: toPrice(priceAmount, priceUnit),
     photo: photoId ? photoUrls(venue.id, photoId) : null,
     point: toPoint({ lat, lng }),
+    googlePlace: toGooglePlace({ googlePlaceId, googleSpotAt, lat }),
     updatedAt: updatedAt.toISOString(),
   };
 }

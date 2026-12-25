@@ -2,6 +2,7 @@
 paths:
   - "src/lib/booking/**/*"
   - "src/lib/venues/**/*"
+  - "src/lib/places/**/*"
   - "src/lib/profile/**/*"
   - "src/lib/chat/**/*"
   - "src/lib/notifications/**/*"
@@ -38,6 +39,7 @@ paths:
 - Removing a listing sets `deleted_at` and keeps the row, because games still point to it. Every read of a venue filters on it.
 - `games.location_text` is saved with the venue's name and address when the venue is picked. That is what a game shows once the listing is gone.
 - An exact spot is `lat` and `lng` in the database and `point` everywhere else (`src/lib/map/point.ts`). A game at a listed venue shows the venue's spot, and its own copy once the listing is gone. `GameInvite` has none on purpose: strangers can read it.
+- Google lets us keep a place's id for good, a spot of its own for 30 days, and its names and addresses not at all. Write every spot with `spotColumns` or `changedSpotColumns` from `src/lib/places/columns.ts`, which note whose spot it is, and never save a name or an address from Google that nobody confirmed in a form.
 - A venue's one photo is written only by `src/lib/venues/photos.ts`. Every upload is encoded again, which drops its location data. The bucket is private, and `/api/v1/venues/:id/photo` serves it to signed-in people.
 
 ## Profile

@@ -6,10 +6,10 @@ export default function Loading() {
   return (
     <ViewLoading>
       <div className="v1-list">
-        <VenueSkeleton />
-        <VenueSkeleton />
-        <VenueSkeleton />
-        <VenueSkeleton />
+        <VenueSkeleton create />
+        <VenueSkeleton create />
+        <VenueSkeleton create />
+        <VenueSkeleton create />
       </div>
     </ViewLoading>
   );

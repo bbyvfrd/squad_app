@@ -17,12 +17,15 @@ import {
   withUsers,
 } from "./helpers/booking";
 import { expectAccessible } from "./helpers/axe";
+import { showMaps } from "./helpers/google";
 import { listVenue, setUpVenue, venueName } from "./helpers/venues";
 
 test.afterEach(cleanUp);
 
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name });
 const link = (page: Page, name: string | RegExp) => page.getByRole("link", { name });
+// in the list, where another link under it creates a game there
+const card = (page: Page, name: string) => page.locator("a.vv-card", { hasText: name });
 const heading = (page: Page, name: string | RegExp) => page.getByRole("heading", { name });
 const dialog = (page: Page) => page.getByRole("dialog");
 
@@ -76,7 +79,7 @@ test("an owner lists a venue, a player creates a game there, and it keeps its pl
     await player.getByRole("link", { name: "Venues", exact: true }).click();
     await player.getByLabel("Search venues").fill(name);
     await expect(player).toHaveURL(/[?&]q=/);
-    await link(player, name).click();
+    await card(player, name).click();
     await expect(heading(player, name)).toBeVisible();
     const venuePath = new URL(player.url()).pathname;
     await link(player, "Create game here").click();
@@ -156,8 +159,8 @@ test("an owner adds a cover photo, players see it, and it can be removed", async
     await loaded(owner.locator(`img[src*="${venue.id}"]`));
 
     await player.goto(`/app/venues?${new URLSearchParams({ q: venue.name })}`);
-    await loaded(link(player, venue.name).locator("img"));
-    await link(player, venue.name).click();
+    await loaded(card(player, venue.name).locator("img"));
+    await card(player, venue.name).click();
     const hero = player.getByAltText(`Photo of ${venue.name}`);
     await loaded(hero);
     await expectAccessible(player, "venue with a photo");
@@ -721,7 +724,7 @@ test("every player venue screen passes axe in light and dark, and fits 390px wit
       );
 
       await player.goto(`/app/venues?q=${encodeURIComponent(name)}`);
-      await check(player, "tab", link(player, venue.name));
+      await check(player, "tab", card(player, venue.name));
       await button(player, /^City:/).click();
       await check(player, "city sheet", dialog(player).getByRole("link", { name: "All cities" }));
       const narrowed = new URLSearchParams({
@@ -731,7 +734,7 @@ test("every player venue screen passes axe in light and dark, and fits 390px wit
         sort: "price",
       });
       await player.goto(`/app/venues?${narrowed}`);
-      await check(player, "tab with filters on", link(player, venue.name));
+      await check(player, "tab with filters on", card(player, venue.name));
       await button(player, "Filters, 1 on").click();
       const show = dialog(player).getByRole("button", { name: "Show 1 venue" });
       await check(player, "filter sheet", show);
@@ -757,11 +760,11 @@ test("every player venue screen passes axe in light and dark, and fits 390px wit
       await player.goto("/app/games/new");
       await button(player, "Football").click();
       await button(player, /add a location/i).click();
-      await check(player, "picker", heading(player, "Football venues"));
-      await player.getByLabel("Search venues or type a place").fill(name);
+      await check(player, "location", heading(player, "Football venues"));
+      await dialog(player).getByRole("textbox").fill(name);
       const found = dialog(player).getByRole("button", { name: venue.name });
       await expect(dialog(player).getByRole("button", { name: /^Use "/ })).toBeVisible();
-      await check(player, "picker search", found);
+      await check(player, "location search", found);
       await found.click();
       await check(player, "create game at a venue", button(player, "Remove location"));
 
@@ -778,6 +781,7 @@ test("a browser that can't draw maps gets the list instead", async ({ browser, b
     const name = venueName();
     const point = { lat: 40.3776, lng: 49.854 };
     const { url } = await listVenue(owner, { name, point });
+    await showMaps(player, "free"); // Google's would do
     const errors: string[] = [];
     player.on("pageerror", (e) => errors.push(e.message));
     await player.goto(`/app/venues?${new URLSearchParams({ q: name, view: "map" })}`);
@@ -786,7 +790,7 @@ test("a browser that can't draw maps gets the list instead", async ({ browser, b
     await expectAccessible(player, "/app/venues, no map");
     await notice.getByRole("link", { name: "Show list" }).click();
     await expect(player).not.toHaveURL(/view=map/);
-    await link(player, name).click();
+    await card(player, name).click();
     await expect(player).toHaveURL(url);
     // the way there needs no map
     await button(player, "Directions").click();

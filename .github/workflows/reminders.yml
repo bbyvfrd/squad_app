@@ -1,10 +1,12 @@
 name: Reminders
 
-# The spare for the reminder job. The database starts it every ten minutes
-# (scripts/schedule-reminders.mjs), because GitHub starts scheduled runs hours late. This one
-# covers a database whose own schedule has stopped, and running the job by hand. It is a plain
-# request to the app's public address. The app decides what is due, and sends each reminder
-# once (src/app/api/jobs/reminders/route.ts), so both can run.
+# The spare for the app's jobs. The database starts them every ten minutes
+# (scripts/schedule-jobs.mjs), because GitHub starts scheduled runs hours late. This one covers
+# a database whose own schedule has stopped, and running the jobs by hand. It sends plain
+# requests to the app's public address, so it works with any host. The app itself decides what
+# is due, and does each thing once, so both can run: it sends the reminders
+# (src/app/api/jobs/reminders/route.ts), and renews the spots that came from Google Maps
+# (src/app/api/jobs/places/route.ts).
 on:
   schedule:
     - cron: "17 * * * *"
@@ -27,10 +29,12 @@ jobs:
     steps:
       # A warning and not a failure: a paused database would otherwise mean a mail every hour,
       # and the next run catches up.
-      - name: Ask each app to send what is due
+      - name: Ask each app to do what is due
         run: |
           for url in "$STAGING_URL" "$PROD_URL"; do
             [ -n "$url" ] || continue
-            curl -fsS --max-time 60 --retry 2 -X POST "$url/api/jobs/reminders" \
-              || echo "::warning::The reminder job did not answer"
+            for job in reminders places; do
+              curl -fsS --max-time 60 --retry 2 -X POST "$url/api/jobs/$job" \
+                || echo "::warning::The $job job did not answer"
+            done
           done

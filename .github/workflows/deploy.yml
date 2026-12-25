@@ -64,14 +64,25 @@ jobs:
         run: vercel build --prod
       - name: Deploy to staging
         run: vercel deploy --prebuilt --prod
-      # The database starts the reminder job every ten minutes. A failure here must not fail
-      # the deploy: reminders.yml still starts it, only less often.
-      - name: Schedule the reminder job
+      # The database starts the app's jobs every ten minutes. A failure here must not fail the
+      # deploy: reminders.yml still starts them, only less often.
+      - name: Schedule the jobs
         continue-on-error: true
-        run: node scripts/schedule-reminders.mjs
+        run: node scripts/schedule-jobs.mjs
         env:
           DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL_STAGING }}
           APP_URL: ${{ vars.STAGING_URL }}
+      # Made-up venues to try the app with (venues spec, V14). The script refuses any database
+      # but staging's, and running it again only resets them. Nobody signs in as their owners,
+      # so the password is thrown away. A staging without them is still a good deploy.
+      - name: Put the demo venues on staging
+        run: |
+          DEMO_VENUE_PASSWORD="$(openssl rand -hex 24)" \
+            pnpm exec dotenv -e .vercel/.env.production.local -- \
+            node scripts/seed-demo-venues.mjs --target staging --yes \
+            || echo "::warning::The demo venues are not on staging"
+        env:
+          DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL_STAGING }}
       - name: Install Playwright chromium
         run: pnpm exec playwright install --with-deps chromium
       # Target the stable production domain (vars.STAGING_URL): the unique URL
@@ -158,11 +169,11 @@ jobs:
             echo "attempt $i: not healthy yet"; sleep 10
           done
           echo "production health gate FAILED"; exit 1
-      # The database starts the reminder job every ten minutes. A failure here must not fail
-      # the deploy: reminders.yml still starts it, only less often.
-      - name: Schedule the reminder job
+      # The database starts the app's jobs every ten minutes. A failure here must not fail the
+      # deploy: reminders.yml still starts them, only less often.
+      - name: Schedule the jobs
         continue-on-error: true
-        run: node scripts/schedule-reminders.mjs
+        run: node scripts/schedule-jobs.mjs
         env:
           DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL_PROD }}
           APP_URL: ${{ vars.PROD_URL }}

@@ -77,6 +77,7 @@ const game = (over: Partial<GameDetail> = {}): GameDetail => ({
   venue: null,
   city: null,
   point: null,
+  googlePlace: null,
   skillLevel: null,
   capacity: 14,
   confirmedCount: 8,

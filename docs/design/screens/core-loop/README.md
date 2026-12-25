@@ -98,6 +98,7 @@ Not drawn. The [maps spec](../../../engineering/specs/2026-12-24-maps-design.md)
 
 - Games: the line above the list has the order under the count, and a 44px Map or List button at its end. The map takes the rest of the screen, without the Create game button. A pin is the sport's tile with a tip, and a tap opens the same game cards in a panel over the map.
 - Game detail: under the place, a small map and a Directions button. Without an exact spot the button says "Find on a map".
-- Create game and Edit game: "Exact spot" under a typed place, optional.
+- Create game and Edit game: Location is one card. Empty, it opens the location screen; filled, it has a small map, the name, the address, Change and Remove. The [Venues README](../venues/README.md) describes the screen.
+- With Google's keys the map is Google's, in the same colours. Its logo and terms are never covered: the map ends where the panel of cards begins.
 - The one terracotta element of a map view is the dot that says where you are.
 - Pins in dark have a grey edge (`--fg-caption`), because the land has the colour of a surface.

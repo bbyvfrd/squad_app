@@ -24,8 +24,7 @@ const FIELDS: GameFields = {
   start: "19:30",
   end: "",
   capacity: 10,
-  place: "School yard",
-  point: null,
+  place: { name: "School yard", city: "baku", point: null, googlePlace: null },
   skillLevel: null,
   notes: "",
 };

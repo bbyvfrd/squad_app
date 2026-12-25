@@ -24,7 +24,7 @@ export function VenuesMap({
       look={(v) => v.sports[0]}
       describe={([first, ...more]) => (more.length ? `${more.length + 1} venues` : first.name)}
       placeName={(v) => v.name}
-      card={(v) => <VenueCard key={v.id} venue={v} href={`/app/venues/${v.id}`} />}
+      card={(v) => <VenueCard key={v.id} venue={v} href={`/app/venues/${v.id}`} create />}
     />
   );
 }

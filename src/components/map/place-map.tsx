@@ -3,11 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { SportKey } from "@/lib/booking/types";
 import type { Point } from "@/lib/map/point";
+import { placesClient } from "@/lib/places/client";
+import type { GooglePlace } from "@/lib/places/types";
 import { cn } from "@/lib/ui/cn";
 import { Directions } from "./directions";
 import { MapDialog, MapDialogFoot } from "./map-dialog";
 import { MapButtons, MapFrame } from "./map-frame";
 import { OnMap, PlaceMark } from "./marks";
+import { useMapsSetup } from "./maps-setup";
 import { useMap } from "./use-map";
 
 const CLOSE = 15.5;
@@ -17,13 +20,19 @@ type Place = {
   address: string; // the whole place on one line, name first, for the map apps
   point: Point | null;
   sport?: SportKey;
+  googlePlace?: GooglePlace | null;
+  askAddress?: boolean; // nobody typed one: Google has it (place search spec, P3)
 };
 
 // Where a game or a venue is: a small map that opens to a large one, and the way there. A place
 // without an exact spot has only the button, which searches for its words.
 export function PlaceMap({ className, ...place }: Place & { className?: string }) {
   const [open, setOpen] = useState(false);
-  const { name, address, point, sport } = place;
+  const { name, address, point, sport, googlePlace, askAddress } = place;
+  const placeId = googlePlace && !googlePlace.ownSpot ? googlePlace.id : undefined;
+  const street = useStreet(open && askAddress ? placeId : undefined);
+  const rest = address.startsWith(name) ? address.slice(name.length + 2) : address;
+  const directions = <Directions place={address} point={point} placeId={placeId} />;
   return (
     <div className={cn("mp-place", className)}>
       {point && (
@@ -37,22 +46,37 @@ export function PlaceMap({ className, ...place }: Place & { className?: string }
           />
         </div>
       )}
-      <Directions place={address} point={point} />
+      {directions}
       {point && (
         <MapDialog
           open={open}
           onClose={() => setOpen(false)}
           title={name}
-          sub={address.startsWith(name) ? address.slice(name.length + 2) || undefined : address}
+          sub={[street, rest].filter(Boolean).join(", ") || undefined}
         >
           <LargeMap name={name} point={point} sport={sport} />
-          <MapDialogFoot>
-            <Directions place={address} point={point} />
-          </MapDialogFoot>
+          <MapDialogFoot>{directions}</MapDialogFoot>
         </MapDialog>
       )}
     </div>
   );
+}
+
+// The street of a place on Google Maps. It can't be kept with the game, so it is asked for when
+// someone opens the large map, and shown on that map only.
+function useStreet(placeId: string | undefined): string | null {
+  const { search } = useMapsSetup();
+  const [found, setFound] = useState<{ placeId: string; street: string | null } | null>(null);
+  useEffect(() => {
+    if (!placeId || !search) return;
+    const controller = new AbortController();
+    placesClient.get(placeId, undefined, controller.signal).then(
+      ({ address }) => setFound({ placeId, street: address }),
+      () => {}, // the map and the way there are enough
+    );
+    return () => controller.abort();
+  }, [placeId, search]);
+  return found && found.placeId === placeId ? found.street : null;
 }
 
 type Shown = { name: string; point: Point; sport?: SportKey };

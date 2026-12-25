@@ -4,8 +4,9 @@ import { useTheme } from "next-themes";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { loadMap } from "@/lib/map/load";
 import type { Point } from "@/lib/map/point";
-import type { MapTheme } from "@/lib/map/style";
+import type { MapTheme } from "@/lib/map/palette";
 import { MapUnsupportedError, type MapHandle, type View } from "@/lib/map/types";
+import { useMapsSetup } from "./maps-setup";
 
 // loading: pins and buttons work already, the map under them is on its way.
 export type MapStatus = "loading" | "ready" | "failed" | "unsupported";
@@ -28,6 +29,7 @@ export function useMap(options: {
   const [status, setStatus] = useState<MapStatus>("loading");
   const [attempt, setAttempt] = useState(0);
   const { resolvedTheme } = useTheme();
+  const { googleKey } = useMapsSetup();
 
   const retry = useCallback(() => {
     setStatus("loading");
@@ -37,7 +39,7 @@ export function useMap(options: {
   const moved = useEffectEvent((made: MapHandle) => options.onMove?.(made));
   const tapped = useEffectEvent((point: Point, made: MapHandle) => options.onTap?.(point, made));
   const make = useEffectEvent(
-    (create: (typeof import("@/lib/map/maplibre"))["createMap"], container: HTMLDivElement) => {
+    (create: Awaited<ReturnType<typeof loadMap>>["createMap"], container: HTMLDivElement) => {
       const { view, label, still, onMove, onTap } = options;
       const made: MapHandle = create(container, {
         view: view(),
@@ -61,7 +63,7 @@ export function useMap(options: {
       () => setStatus((s) => (s === "loading" ? "failed" : s)), // may still come, see onReady
       TOO_LONG,
     );
-    loadMap()
+    loadMap(googleKey)
       .then(({ createMap }) => {
         if (gone || !box.current) return;
         made = make(createMap, box.current);
@@ -76,7 +78,7 @@ export function useMap(options: {
       made?.destroy();
       setMap(null);
     };
-  }, [wait, attempt]);
+  }, [wait, attempt, googleKey]);
 
   useEffect(() => {
     if (status !== "failed") return;

@@ -12,7 +12,10 @@ import {
   type MapHandle,
   type MapOptions,
 } from "@/lib/map/types";
+import { placesClient } from "@/lib/places/client";
 import { GamesMap } from "./games-map";
+import { MapDialog } from "./map-dialog";
+import { MapsProvider } from "./maps-setup";
 import { PlaceMap } from "./place-map";
 import { SpotField } from "./spot-field";
 
@@ -26,6 +29,7 @@ vi.mock("@/lib/map/locate", async (original) => ({
   locate: vi.fn(),
 }));
 vi.mock("@/components/ui/toast", () => ({ toast: vi.fn() }));
+vi.mock("@/lib/places/client", () => ({ placesClient: { get: vi.fn() } }));
 
 const BAKU: Point = { lat: 40.4093, lng: 49.8671 };
 const GANJA: Point = { lat: 40.6828, lng: 46.3606 };
@@ -46,6 +50,7 @@ function createMap(container: HTMLElement, options: MapOptions): MapHandle {
     sees: () => true,
     go: vi.fn(move),
     fit: vi.fn(([first]: Point[], zoom: number) => first && move({ center: first, zoom })),
+    cover: vi.fn(),
     reveal: vi.fn(),
     zoomBy: vi.fn((step: number) => move({ zoom: view.zoom + step })),
     setTheme: vi.fn(),
@@ -148,7 +153,8 @@ describe("the map of a list", () => {
     expect(cards).toHaveFocus();
     expect(within(cards).getAllByRole("link")).toHaveLength(2);
     expect(button(/^2 games/)).toHaveAttribute("aria-expanded", "true");
-    expect(lastMap().reveal).toHaveBeenCalledWith(BAKU, expect.any(Number));
+    expect(lastMap().cover).toHaveBeenCalledWith(expect.any(Number)); // the cards
+    expect(lastMap().reveal).toHaveBeenCalledWith(BAKU);
     fireEvent.click(button("Close"));
     expect(screen.queryByRole("region")).toBeNull();
     fireEvent.click(button(/^2 games/));
@@ -276,6 +282,50 @@ describe("the place on a page", () => {
     expect(large.queryByRole("link", { name: "Google Maps" })).toBeNull();
     expect(large.getByRole("button", { name: "Directions" })).toBeInTheDocument();
   });
+  describe("that is one of Google's", () => {
+    const GOOGLE = { id: "ChIJ1", ownSpot: false };
+    const get = vi.mocked(placesClient.get);
+    async function openGoogle(place: Partial<React.ComponentProps<typeof PlaceMap>> = {}) {
+      render(
+        <MapsProvider setup={{ googleKey: "browser-key", search: true }}>
+          <PlaceMap name="School 20" address="School 20, Baku" point={BAKU} askAddress {...place} />
+        </MapsProvider>,
+      );
+      await settle();
+      expect(get).not.toHaveBeenCalled(); // each answer costs, so not before it is opened
+      fireEvent.click(button("Open the map of School 20"));
+      await settle();
+      return within(screen.getByRole("dialog"));
+    }
+    beforeEach(() => {
+      get.mockReset();
+      get.mockResolvedValue({ id: "ChIJ1", address: "Tbilisi Avenue 5", point: BAKU, city: null });
+    });
+
+    it("asks for its street on the large map, which is Google's too", async () => {
+      const large = await openGoogle({ googlePlace: GOOGLE });
+      expect(loadMap).toHaveBeenCalledWith("browser-key");
+      expect(get).toHaveBeenCalledExactlyOnceWith("ChIJ1", undefined, expect.any(AbortSignal));
+      expect(large.getByText("Tbilisi Avenue 5, Baku")).toBeInTheDocument();
+      fireEvent.click(large.getByRole("button", { name: "Directions" }));
+      expect(large.getByRole("link", { name: "Google Maps" })).toHaveAttribute(
+        "href",
+        expect.stringContaining("destination_place_id=ChIJ1"),
+      );
+    });
+    it("shows the map without a street that didn't come", async () => {
+      get.mockRejectedValue(new Error("offline"));
+      const large = await openGoogle({ googlePlace: GOOGLE });
+      expect(large.getByText("Baku")).toBeInTheDocument();
+    });
+    it.each([
+      ["a pin that was moved", { googlePlace: { ...GOOGLE, ownSpot: true } }],
+      ["a place with an address of its own", { googlePlace: GOOGLE, askAddress: false }],
+    ])("doesn't ask for %s", async (_, place) => {
+      await openGoogle(place);
+      expect(get).not.toHaveBeenCalled();
+    });
+  });
   it("has only a search for its words without an exact spot", () => {
     render(<PlaceMap {...PLACE} point={null} />);
     expect(screen.queryByRole("button", { name: /^Open the map/ })).toBeNull();
@@ -338,5 +388,31 @@ describe("the exact spot in a form", () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith(null);
     rerender(<SpotField value={null} near={null} onChange={onChange} />);
     await waitFor(() => expect(button("Set on the map")).toBeInTheDocument());
+  });
+});
+
+describe("a screen over the page", () => {
+  it("leaves room for the phone's keyboard, but not for a zoom with two fingers", () => {
+    const seen = Object.assign(new EventTarget(), { height: 768, offsetTop: 0, scale: 1 });
+    vi.stubGlobal("visualViewport", seen);
+    vi.stubGlobal("innerHeight", 768);
+    render(
+      <MapDialog open onClose={() => {}} title="Location">
+        a search
+      </MapDialog>,
+    );
+    const { style } = screen.getByRole("dialog");
+    const change = (to: Partial<typeof seen>) => {
+      Object.assign(seen, to);
+      seen.dispatchEvent(new Event("resize"));
+    };
+    expect(style.paddingBottom).toBe("0px");
+    change({ height: 468 });
+    expect(style.paddingBottom).toBe("300px");
+    change({ offsetTop: 40 }); // the browser moved the page up
+    expect([style.paddingTop, style.paddingBottom]).toEqual(["40px", "260px"]);
+    change({ height: 384, offsetTop: 0, scale: 2 });
+    expect([style.paddingTop, style.paddingBottom]).toEqual(["0px", "0px"]);
+    vi.unstubAllGlobals();
   });
 });

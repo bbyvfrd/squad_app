@@ -26,6 +26,7 @@ export function venueInput(over: Partial<VenueInput> = {}): VenueInput {
     description: null,
     price: null,
     point: null,
+    googlePlace: null,
     ...over,
   };
 }

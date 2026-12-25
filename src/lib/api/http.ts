@@ -6,6 +6,7 @@ import { messageFor } from "@/lib/auth/http";
 import { BOOKING_ERRORS, BookingError, isBookingError } from "@/lib/booking/errors";
 import { idSchema } from "@/lib/booking/schemas";
 import { CHAT_ERRORS, isChatError } from "@/lib/chat/errors";
+import { isPlaceError, PLACE_ERRORS } from "@/lib/places/errors";
 import { isProfileError, PROFILE_ERRORS } from "@/lib/profile/errors";
 import { isSafetyError, SAFETY_ERRORS } from "@/lib/safety/errors";
 import { isVenueError, VENUE_ERRORS } from "@/lib/venues/errors";
@@ -36,6 +37,10 @@ export function toApiErrorResponse(err: unknown, req?: Request): NextResponse {
     code = err.code;
     status = err.status;
     message = SAFETY_ERRORS[err.code].message;
+  } else if (isPlaceError(err)) {
+    code = err.code;
+    status = err.status;
+    message = PLACE_ERRORS[err.code].message;
   } else if (isAuthError(err)) {
     code = err.code;
     status = err.status;

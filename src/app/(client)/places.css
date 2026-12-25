@@ -1,0 +1,196 @@
+/* ───────────────────────────────────────────────────────────
+   SQUAD — choosing a place (place search spec). The card in the form and the screen it opens
+   take the look of the venue picker (boards 53 and 54) and of the maps. Role tokens only.
+   ─────────────────────────────────────────────────────────── */
+
+/* ===== THE STEPS OF THE LOCATION SCREEN ============================= */
+.lc-step {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lc-step[hidden] {
+  display: none;
+}
+
+/* Find it: the box and the pin stay where they are, only the results scroll. */
+.lc-find {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lc-find-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 4px 22px 14px;
+  border-bottom: 1px solid var(--rule-hairline);
+}
+.lc-find-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 22px calc(22px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.lc-find-list > * {
+  flex: 0 0 auto;
+}
+.lc-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 10px 0 14px;
+  border: none;
+  border-radius: 14px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 14.5px;
+  text-align: left;
+  color: var(--fg-primary);
+}
+.lc-line > :last-child {
+  margin-left: auto;
+  color: var(--fg-body);
+}
+/* Google asks for its name as it writes it, never in capitals or our label font */
+.lc-google {
+  margin: 4px 2px 0;
+  font-family: Roboto, Arial, sans-serif;
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--fg-primary);
+}
+.lc-none {
+  margin: 0 2px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--fg-body);
+}
+
+.lc-fill {
+  display: grid;
+  gap: 8px;
+}
+
+/* Check it */
+.lc-check {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: 22px;
+  padding: 4px 22px 18px;
+  overflow-y: auto;
+}
+.lc-check .mp-frame {
+  height: 210px;
+}
+.lc-spot {
+  position: relative;
+  display: grid;
+  gap: 10px;
+}
+/* on the map, in the look of the map's own buttons */
+.lc-move {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px 0 10px;
+  border: none;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  box-shadow:
+    var(--shadow-card-lift),
+    inset 0 0 0 1px var(--rule-hairline);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--fg-primary);
+}
+.lc-address {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--fg-body);
+  overflow-wrap: anywhere;
+}
+
+/* ===== THE CHOSEN PLACE IN THE FORM ================================= */
+.lc-card {
+  border-radius: 14px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  overflow: hidden;
+}
+.lc-card-top {
+  position: relative;
+}
+.lc-card .mp-still .mp-frame {
+  border-radius: 14px 14px 0 0;
+}
+.lc-card-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+}
+.lc-card-row .vv-body {
+  gap: 2px;
+}
+.lc-card-row .vv-name {
+  font-size: 15px;
+}
+.lc-card-tap {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  cursor: pointer;
+}
+/* what can be tapped on a map that didn't load stays above it */
+.lc-card:has(.mp-notice) .lc-card-tap {
+  top: 160px;
+}
+.lc-card-acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--rule-hairline);
+}
+.lc-card-acts > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--fg-primary);
+}
+.lc-card-acts > button + button {
+  border-left: 1px solid var(--rule-hairline);
+  color: var(--fg-body);
+}
+.lc-card-acts > button:focus-visible {
+  outline: 3px solid var(--fg-primary);
+  outline-offset: -3px;
+}

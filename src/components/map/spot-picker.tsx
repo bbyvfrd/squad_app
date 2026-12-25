@@ -29,12 +29,13 @@ export function SpotPicker({
 }: Props & { open: boolean; onClose: () => void }) {
   return (
     <MapDialog open={open} onClose={onClose} title="Exact spot">
-      <Picker {...picker} />
+      <SpotMap {...picker} />
     </MapDialog>
   );
 }
 
-function Picker({ start, near, onPick }: Props) {
+// The same without a dialog of its own, for a screen that is one already.
+export function SpotMap({ start, near, onPick }: Props) {
   const [exact, setExact] = useState(false);
   const [locating, setLocating] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);

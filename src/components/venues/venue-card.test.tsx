@@ -26,6 +26,14 @@ describe("VenueCard", () => {
     expect(card).toHaveTextContent("Football, Basketball, Tennis +1");
     expect(card).toHaveTextContent("From 70 ₼ / hour");
   });
+  it("starts a game there from a second link of its own", () => {
+    render(<VenueCard venue={VENUE} href="/app/venues/v1" create />);
+    const create = screen.getByRole("link", { name: "Create game at Union Sports Centre" });
+    expect(create).toHaveTextContent("Create game here");
+    expect(create).toHaveAttribute("href", "/app/games/new?venue=v1");
+    const card = screen.getByRole("link", { name: /^Union Sports Centre/ });
+    expect(card).not.toContainElement(create);
+  });
   it("counts no more sports when three are all of them", () => {
     render(<VenueCard venue={{ ...VENUE, sports: ["football", "tennis", "gym"] }} />);
     expect(screen.getByText("Football, Tennis, Gym / Fitness")).toBeInTheDocument();

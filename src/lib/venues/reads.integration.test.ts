@@ -77,6 +77,7 @@ describe("getVenue", () => {
       price: { amount: 80, unit: "hour" },
       photo: null,
       point: null,
+      googlePlace: null,
       updatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/),
     });
   });

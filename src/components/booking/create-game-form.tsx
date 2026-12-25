@@ -2,15 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { SpotField } from "@/components/map/spot-field";
+import { LocationField, savedOwnPlace, type Place } from "@/components/places/location-field";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Icon } from "@/components/ui/icon";
 import { SportChip } from "@/components/ui/sport-chip";
 import { Stepper } from "@/components/ui/stepper";
 import { toast } from "@/components/ui/toast";
-import { CityField } from "@/components/venues/city-field";
-import { LocationField, type Place } from "@/components/venues/location-field";
 import {
   BookingClientError,
   bookingClient,
@@ -29,17 +27,15 @@ import { bakuLocalToIso, bakuToday } from "@/lib/booking/time";
 import {
   CAPACITY_MAX,
   CAPACITY_MIN,
-  LOCATION_MAX,
   NOTES_MAX,
   SKILL_LEVELS,
   TITLE_MAX,
   type SkillLevel,
   type SportKey,
 } from "@/lib/booking/types";
-import type { Point } from "@/lib/map/point";
 import { cn } from "@/lib/ui/cn";
 import { SKILL_LABEL, sportLabel } from "@/lib/ui/mappings";
-import type { City, CityOnMap, VenueSummary } from "@/lib/venues/types";
+import type { CityOnMap, VenueSummary } from "@/lib/venues/types";
 import { Banner } from "./banner";
 import { SportGrid, V1Box, V1Field } from "./v1-field";
 
@@ -105,15 +101,15 @@ export function CreateGameForm({
   initialVenue,
   venueGone,
   cities = [],
-  initialCity = null,
+  homeCity = null,
   fields,
   editing,
 }: {
-  venues: boolean; // false while no venue is listed: the location is plain text
+  venues: boolean; // false while no venue is listed: the location step doesn't offer any
   initialVenue?: VenueSummary; // from "Create game here" on a venue page
   venueGone?: boolean; // that venue was removed since
-  cities?: CityOnMap[]; // for a typed place; without them the form doesn't ask
-  initialCity?: City | null;
+  cities?: CityOnMap[]; // for a place that is no venue; without them the form doesn't ask
+  homeCity?: string | null; // the key of the one a new place starts in
   fields?: GameFields; // to start with: a past game's from "Play again", or the edited one's
   editing?: {
     id: string;
@@ -133,11 +129,9 @@ export function CreateGameForm({
     initialVenue
       ? { kind: "venue", venue: initialVenue }
       : fields?.place
-        ? { kind: "typed", text: fields.place }
+        ? savedOwnPlace(fields.place)
         : null,
   );
-  const [city, setCity] = useState(initialCity?.key ?? ""); // kept while the place changes
-  const [point, setPoint] = useState<Point | null>(fields?.point ?? null); // of a typed place
   const [level, setLevel] = useState<SkillLevel | null>(fields?.skillLevel ?? null);
   const [notes, setNotes] = useState(fields?.notes ?? "");
   const [errors, setErrors] = useState<Errors>(
@@ -164,10 +158,7 @@ export function CreateGameForm({
     (target?.querySelector<HTMLElement>("button:enabled") ?? target)?.focus();
   }, [focus]);
 
-  const typedPlace = place?.kind === "typed" ? place.text.trim() : "";
-  // a listed venue brings its own city, and a city without a place is refused
-  const asksCity = !!typedPlace && cities.length > 0;
-
+  const own = place?.kind === "own" ? place : null; // a listed venue brings all of this itself
   const values: EditableFields = {
     title: title.trim(),
     date,
@@ -177,9 +168,10 @@ export function CreateGameForm({
     skillLevel: level,
     notes: notes.trim(),
     place: {
-      locationText: typedPlace || null,
-      city: (asksCity && city) || null,
-      point: typedPlace ? point : null,
+      locationText: own?.name ?? null,
+      city: own?.city ?? null,
+      point: own?.point ?? null,
+      googlePlace: own?.googlePlace ?? null,
       venueId: place?.kind === "venue" ? place.venue.id : null,
     },
   };
@@ -428,56 +420,18 @@ export function CreateGameForm({
           )}
         </V1Field>
 
-        {venues ? (
-          <LocationField
-            value={place}
-            sport={sport}
-            error={errors.location}
-            onChange={(p) => {
-              setPlace(p);
-              setPoint(null); // another place is another spot
-              clear("location");
-            }}
-          />
-        ) : (
-          <V1Field name="location" label="Location" error={errors.location}>
-            {(control) => (
-              <V1Box icon="location_on" error={errors.location}>
-                <input
-                  {...control}
-                  name="location"
-                  value={place?.kind === "typed" ? place.text : ""}
-                  onChange={(e) => {
-                    setPlace({ kind: "typed", text: e.target.value });
-                    if (!e.target.value.trim()) setPoint(null); // another place comes next
-                    clear("location");
-                  }}
-                  placeholder="Where is it"
-                  maxLength={LOCATION_MAX}
-                  autoComplete="off"
-                />
-              </V1Box>
-            )}
-          </V1Field>
-        )}
-
-        {asksCity && (
-          <CityField
-            cities={cities}
-            value={city}
-            onChange={setCity}
-            hint="Players can filter games by city."
-          />
-        )}
-
-        {typedPlace && (
-          <SpotField
-            value={point}
-            onChange={setPoint}
-            near={cities.find((c) => c.key === city)?.center ?? null}
-            hint="Players see the game on the map and get directions to it."
-          />
-        )}
+        <LocationField
+          value={place}
+          sport={sport}
+          venues={venues}
+          cities={cities}
+          homeCity={homeCity}
+          error={errors.location}
+          onChange={(p) => {
+            setPlace(p);
+            clear("location");
+          }}
+        />
 
         <V1Field name="level" label="Skill level" group>
           {(control) => (

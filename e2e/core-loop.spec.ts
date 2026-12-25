@@ -9,13 +9,14 @@ import {
   expectColors,
   expectStatus,
   holdPages,
+  namePlace,
   overflowing,
   requestSpot,
   shapes,
   tokenColor,
-  typePlace,
   tomorrowInBaku,
   setTheme,
+  acceptPlace,
   withUsers,
 } from "./helpers/booking";
 import { expectAccessible } from "./helpers/axe";
@@ -62,8 +63,9 @@ test("organizer creates, player requests, organizer approves, player is confirme
     await organizer.getByLabel("Title").fill(title);
     await organizer.getByLabel("Date").fill(tomorrowInBaku());
     await organizer.getByLabel("Start time").fill("19:30");
-    await typePlace(organizer, "School yard");
+    await namePlace(organizer, "School yard");
     await cityField(organizer).selectOption({ label: "Ganja" });
+    await acceptPlace(organizer);
     await organizer.getByRole("button", { name: /create game/i }).click();
     await expect(organizer).toHaveURL(/\/app\/games\/[0-9a-f-]{36}$/);
     await expect(organizer.getByRole("heading", { name: title })).toBeVisible();
@@ -72,7 +74,7 @@ test("organizer creates, player requests, organizer approves, player is confirme
 
     // The next form starts with that city.
     await organizer.goto("/app/games/new");
-    await typePlace(organizer, "Another yard");
+    await namePlace(organizer, "Another yard");
     await expect(cityField(organizer)).toHaveValue("ganja");
 
     // Player finds it by its city, not under another, and requests a spot.
@@ -431,7 +433,7 @@ test("Home shows a new game and a new name without a reload", async ({ browser, 
     await page.emulateMedia({ reducedMotion: "no-preference" });
     expect(await sheen()).not.toBe("none");
     await page.emulateMedia({ reducedMotion: "reduce" });
-    // Down to Location: the field is 6px taller as a picker, which it is once a venue is listed.
+    // down to Location
     const place = () => page.locator(".v1-label", { hasText: /^Location/ }).boundingBox();
     const before = await place();
     release();
@@ -492,7 +494,7 @@ test("Home shows a new game and a new name without a reload", async ({ browser, 
 
     // Create game starts with the saved city: no game of theirs has one.
     await page.goto("/app/games/new");
-    await typePlace(page, "School yard");
+    await namePlace(page, "School yard");
     await expect(cityField(page)).toHaveValue("ganja");
 
     // and the city can be taken away again
@@ -657,9 +659,14 @@ test("every core loop screen passes axe in light and dark", async ({ browser, ba
       await expect(inDialog(organizer, /^Show \d/)).toBeVisible();
       await expectAccessible(organizer, `${theme} filter sheet`);
       await audit(organizer, "/app/games/new", button(organizer, "Create game"));
-      await typePlace(organizer, "School yard");
-      await expect(cityField(organizer)).toBeVisible();
-      await expectAccessible(organizer, `${theme} Create game with a city`);
+      await button(organizer, /add a location/i).click();
+      await expect(organizer.getByRole("button", { name: "Put a pin on the map" })).toBeVisible();
+      await expectAccessible(organizer, `${theme} Location`);
+      await button(organizer, "Back").click();
+      await namePlace(organizer, "School yard");
+      await expectAccessible(organizer, `${theme} Check the place`);
+      await acceptPlace(organizer);
+      await expectAccessible(organizer, `${theme} Create game with a place`);
       await audit(organizer, asked.url, heading(organizer, asked.title), "organizer detail");
       await audit(organizer, "/app/my-games?role=hosting", listed(organizer));
       await audit(player, "/app/my-games?role=playing", listed(player));

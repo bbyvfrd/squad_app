@@ -44,6 +44,27 @@ vi.mock("@/components/map/spot-picker", () => ({
     ),
 }));
 vi.mock("@/components/map/place-map", () => ({ StillMap: () => "a map", PlaceMap: () => null }));
+const { FOUND } = vi.hoisted(() => ({
+  FOUND: {
+    name: "Ganja Arena",
+    address: "4 Mill Lane" as string | null,
+    city: "ganja" as string | null,
+    point: { lat: 40.68, lng: 46.36 },
+    googlePlace: { id: "ChIJ1", ownSpot: false },
+  },
+}));
+vi.mock("@/components/places/address-search", () => ({
+  AddressSearch: ({ near, onFound }: { near: unknown; onFound: (place: typeof FOUND) => void }) => (
+    <>
+      <button type="button" data-near={JSON.stringify(near)} onClick={() => onFound(FOUND)}>
+        Find
+      </button>
+      <button type="button" onClick={() => onFound({ ...FOUND, address: null, city: null })}>
+        Find a park with no street
+      </button>
+    </>
+  ),
+}));
 const { create, update, remove, setPhoto, removePhoto } = vi.mocked(venuesClient);
 
 const CITIES = [
@@ -60,6 +81,7 @@ const VENUE: VenueDetail = {
   price: { amount: 80, unit: "hour" },
   photo: null,
   point: null,
+  googlePlace: null,
   description: "Two outdoor turf pitches.",
   updatedAt: "2026-05-28T09:00:00.000Z",
 };
@@ -69,6 +91,7 @@ const BODY = {
   city: "baku",
   address: "12 Shore Street",
   point: null,
+  googlePlace: null,
   phone: "+994005550101",
   description: null,
   price: null,
@@ -140,6 +163,61 @@ describe("the exact spot", () => {
     click("Save changes");
     await waitFor(() => expect(update).toHaveBeenCalled());
     expect(update.mock.calls[0]![1]).toMatchObject({ point: null });
+  });
+});
+
+describe("an address from Google Maps", () => {
+  const spots = () => create.mock.calls[0]![0];
+  const publish = async () => {
+    click("Publish venue");
+    await waitFor(() => expect(create).toHaveBeenCalled());
+  };
+
+  it("fills in the name, the address, the city and the spot", async () => {
+    showNew();
+    click("Football");
+    click("Find");
+    expect(field(/^name/i)).toHaveValue("Ganja Arena");
+    expect(field(/^address/i)).toHaveValue("4 Mill Lane");
+    expect(field(/^city/i)).toHaveValue("ganja");
+    await publish();
+    const { point, googlePlace } = FOUND;
+    expect(spots()).toMatchObject({ address: "4 Mill Lane", city: "ganja", point, googlePlace });
+  });
+  it("keeps the name and the city that are there already", () => {
+    showNew();
+    type(/^name/i, "My hall");
+    type(/^city/i, "baku");
+    expect(button("Find").dataset.near).toBe(JSON.stringify(CITIES[0].center));
+    click("Find a park with no street");
+    expect(field(/^name/i)).toHaveValue("My hall");
+    expect(field(/^address/i)).toHaveValue("Ganja Arena"); // all there is to go by
+    expect(field(/^city/i)).toHaveValue("baku");
+  });
+  it("takes the messages of the fields it fills away", () => {
+    showNew();
+    click("Publish venue");
+    click("Find");
+    expect(screen.queryByText("Name your venue")).toBeNull();
+    expect(screen.queryByText("Enter the address")).toBeNull();
+    expect(screen.getByText("Choose at least one sport")).toBeInTheDocument();
+  });
+  it("makes the spot the owner's when they move it", async () => {
+    showNew();
+    click("Football");
+    click("Find");
+    click("Change the spot");
+    click("Pick");
+    await publish();
+    expect(spots()).toMatchObject({ point: SPOT, googlePlace: { id: "ChIJ1", ownSpot: true } });
+  });
+  it("forgets the place with its spot", async () => {
+    showNew();
+    click("Football");
+    click("Find");
+    click("Remove the spot");
+    await publish();
+    expect(spots()).toMatchObject({ point: null, googlePlace: null });
   });
 });
 

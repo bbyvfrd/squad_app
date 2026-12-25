@@ -15,6 +15,7 @@ const venue: VenueDetail = {
   price: { amount: 80, unit: "hour" },
   photo: null,
   point: null,
+  googlePlace: null,
   description: "Two outdoor turf pitches.\nThe gate is on the park side.",
   updatedAt: "2026-05-28T09:00:00.000Z",
 };

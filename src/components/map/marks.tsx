@@ -23,7 +23,8 @@ export function OnMap({
 }) {
   const [element] = useState(() => {
     const div = document.createElement("div");
-    // the map library names every marker it holds; the name belongs to what is inside
+    div.className = "mp-at";
+    // the free map names every marker it holds; the name belongs to what is inside
     div.setAttribute("role", "presentation");
     return div;
   });

@@ -104,6 +104,7 @@ export function VenueView({
           address={`${venue.name}, ${venuePlace(venue)}`}
           point={venue.point}
           sport={first}
+          googlePlace={venue.googlePlace}
         />
       )}
 
@@ -137,7 +138,7 @@ export function VenueView({
       <p className="vv-updated">
         Updated {venue.updatedAt ? formatDate(venue.updatedAt) : "today"}
       </p>
-      {actions && <div className="v1-action">{actions}</div>}
+      {actions && <div className={cn("v1-action", !preview && "is-sticky")}>{actions}</div>}
     </div>
   );
 }

@@ -1,7 +1,13 @@
 // src/lib/map/types.ts
-// What the screens know of a map. The library behind it is in maplibre.ts only.
+// What the screens know of a map. The libraries behind it are in google.ts and maplibre.ts only.
 import type { Point } from "./point";
-import type { MapTheme } from "./style";
+import type { MapTheme } from "./palette";
+
+// What this installation can show (lib/places/setup.ts).
+export type MapsSetup = {
+  googleKey: string | null; // none: the free map
+  search: boolean; // places and addresses, from Google Maps
+};
 
 export type View = { center: Point; zoom: number };
 
@@ -22,11 +28,14 @@ export interface MapHandle {
   go(view: Partial<View>): void;
   // Shows all of them, no closer than `maxZoom`. `jump`: at once, for the first view.
   fit(points: Point[], maxZoom: number, jump?: boolean): void;
-  // Moves only as far as it takes to have the point clear of what covers the bottom.
-  reveal(point: Point, coveredBelow: number): void;
+  // So many pixels at the bottom are under something else. 0 when it is gone.
+  cover(height: number): void;
+  // Moves only as far as it takes to have the point clear of what covers the map.
+  reveal(point: Point): void;
   zoomBy(step: number): void;
   setTheme(theme: MapTheme): void;
-  // Keeps an element at a point. Returns how to take it away.
+  // Keeps an element at a point. Returns how to take it away. The element's look and place in
+  // the page are the library's until then.
   pin(element: HTMLElement, point: Point, anchor: "center" | "bottom"): () => void;
   destroy(): void;
 }
