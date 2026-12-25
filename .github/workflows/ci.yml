@@ -85,10 +85,10 @@ jobs:
           version: 2.106.0
       - name: Start Supabase (provides auth schema, roles, auth.uid())
         run: supabase start
-      # Photos go through the storage service with this key. It is the local stack's own.
-      - name: Read the local service role key
+      # Photos and signing in go through Supabase with this key. It is the local stack's own.
+      - name: Read the local secret key
         run: |
-          key="$(supabase status -o env | sed -n 's/^SERVICE_ROLE_KEY="\(.*\)"$/\1/p')"
+          key="$(supabase status -o env | sed -n 's/^SECRET_KEY="\(.*\)"$/\1/p')"
           test -n "$key"
           echo "::add-mask::$key"
           echo "SUPABASE_SERVICE_ROLE_KEY=$key" >> "$GITHUB_ENV"
@@ -196,10 +196,10 @@ jobs:
           version: 2.106.0
       - name: Start Supabase
         run: supabase start
-      # Photos go through the storage service with this key. It is the local stack's own.
-      - name: Read the local service role key
+      # Photos and signing in go through Supabase with this key. It is the local stack's own.
+      - name: Read the local secret key
         run: |
-          key="$(supabase status -o env | sed -n 's/^SERVICE_ROLE_KEY="\(.*\)"$/\1/p')"
+          key="$(supabase status -o env | sed -n 's/^SECRET_KEY="\(.*\)"$/\1/p')"
           test -n "$key"
           echo "::add-mask::$key"
           echo "SUPABASE_SERVICE_ROLE_KEY=$key" >> "$GITHUB_ENV"

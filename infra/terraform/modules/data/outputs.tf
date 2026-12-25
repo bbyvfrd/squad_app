@@ -31,14 +31,21 @@ output "project_ref" {
   description = "Supabase project ref (used to build the public API URL)."
 }
 
-output "anon_key" {
-  value     = data.supabase_apikeys.this.anon_key
-  sensitive = true
+# Supabase is retiring the anon and service_role keys, and new projects come without them. Until
+# a project has the new ones, these fall back to the old.
+output "publishable_key" {
+  value       = coalesce(data.supabase_apikeys.this.publishable_key, data.supabase_apikeys.this.anon_key)
+  sensitive   = true
+  description = "Client-safe key."
 }
 
-output "service_role_key" {
-  value     = data.supabase_apikeys.this.service_role_key
-  sensitive = true
+output "secret_key" {
+  value = coalesce(
+    try(data.supabase_apikeys.this.secret_keys[0].api_key, null),
+    data.supabase_apikeys.this.service_role_key
+  )
+  sensitive   = true
+  description = "Server-only key. Supabase takes a person's address from the app only with a new one (sb_secret_...)."
 }
 
 output "database_url" {

@@ -32,6 +32,16 @@ Everyone together gets at most 30 emails an hour; raise `rate_limit_email_sent` 
 It also sends the texts in `supabase/templates/`. Whether new accounts must confirm their
 email is a separate setting, which this does not touch.
 
+## Keys, and limits per person
+
+Supabase limits sign-ups, logins and codes by address. The app passes on the person's address, and
+Supabase takes it only with a secret key of the new kind. A project from before those keys needs
+them made once: Settings > API Keys > "Create new API keys". After that `apply` puts the new keys
+in Vercel (the variables keep their old names) and turns on Authentication > Rate Limits >
+"Enable IP address forwarding". By hand, it is those same three steps. Then redeploy.
+
+Until then everyone shares one allowance, such as 30 sign-ups in five minutes.
+
 ## State
 
 Remote state on HCP Terraform (workspaces `squad-app-{repo,dev,staging,prod,deploy-secrets}`,

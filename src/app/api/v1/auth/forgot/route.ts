@@ -21,7 +21,7 @@ export async function POST(req: Request) {
     const requestId = req.headers.get("x-request-id") ?? undefined;
     after(async () => {
       try {
-        await getAuthProvider().sendPasswordReset(email);
+        await (await getAuthProvider()).sendPasswordReset(email);
       } catch (err) {
         logAuthError(`RESET_EMAIL_${isAuthError(err) ? err.code : "UNEXPECTED"}`, requestId);
       }
