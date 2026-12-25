@@ -69,11 +69,13 @@ The app sends with Web Push, the browsers' own standard. It needs no account wit
 
 ## 5. Reminders
 
-`.github/workflows/reminders.yml` calls `POST /api/jobs/reminders` every ten minutes, on staging, and on production once `PRODUCTION_DEPLOYS` is on. A run saves what is due, sends it, sends what an earlier request left behind, and deletes old lines.
+The database calls `POST /api/jobs/reminders` every ten minutes. `scripts/schedule-jobs.mjs` sets that up with `pg_cron` and `pg_net`, and `deploy.yml` runs it after each deploy, so the job always has the current address. A run saves what is due, sends it, sends what an earlier request left behind, and deletes old lines.
 
 - The endpoint is public, like `/api/health`. It takes no input, says nothing about anyone, and running it twice changes nothing. So there is no secret to set up.
 - Each reminder's key holds the start time. That is what makes a second run harmless, and what makes a moved game count as new.
-- GitHub can start a run late, and stops scheduled runs in a public repository after 60 days without a commit. Home and the list therefore save the person's own due reminders when they open. Only the buzz depends on the job.
+- It started out on GitHub's schedule. On the first night GitHub ran a ten minute schedule once in nine hours, so `.github/workflows/reminders.yml` is now only a spare.
+- Home and the list save the person's own due reminders when they open, so the list is right even when neither runs. Only the buzz depends on the job.
+- Locally nothing is scheduled. Send the request by hand to try it: `curl -X POST http://localhost:3000/api/jobs/reminders`.
 - Any scheduler can take over: it only has to send that request.
 - On staging, a request every ten minutes also keeps the free Supabase project from pausing.
 

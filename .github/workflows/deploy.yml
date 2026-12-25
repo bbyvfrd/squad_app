@@ -64,6 +64,14 @@ jobs:
         run: vercel build --prod
       - name: Deploy to staging
         run: vercel deploy --prebuilt --prod
+      # The database starts the app's jobs every ten minutes. A failure here must not fail the
+      # deploy: reminders.yml still starts them, only less often.
+      - name: Schedule the jobs
+        continue-on-error: true
+        run: node scripts/schedule-jobs.mjs
+        env:
+          DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL_STAGING }}
+          APP_URL: ${{ vars.STAGING_URL }}
       # Made-up venues to try the app with (venues spec, V14). The script refuses any database
       # but staging's, and running it again only resets them. Nobody signs in as their owners,
       # so the password is thrown away. A staging without them is still a good deploy.
@@ -161,6 +169,14 @@ jobs:
             echo "attempt $i: not healthy yet"; sleep 10
           done
           echo "production health gate FAILED"; exit 1
+      # The database starts the app's jobs every ten minutes. A failure here must not fail the
+      # deploy: reminders.yml still starts them, only less often.
+      - name: Schedule the jobs
+        continue-on-error: true
+        run: node scripts/schedule-jobs.mjs
+        env:
+          DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL_PROD }}
+          APP_URL: ${{ vars.PROD_URL }}
 
   rollback:
     needs: production

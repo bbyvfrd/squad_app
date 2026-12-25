@@ -4,8 +4,8 @@ import { renewSpots } from "@/lib/places/renew";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-// Called with the reminders by .github/workflows/reminders.yml. Public for the same reasons: it
-// takes no input, tells nothing, and only does what is due.
+// Called with the reminders by the database (scripts/schedule-jobs.mjs). Public for the same
+// reasons: it takes no input, tells nothing, and only does what is due.
 export async function POST() {
   try {
     await renewSpots();
