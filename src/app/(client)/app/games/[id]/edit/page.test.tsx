@@ -34,6 +34,7 @@ const hosted = {
   locationText: "School yard",
   venue: null,
   point: null,
+  googlePlace: null,
   city: { key: "ganja", name: "Ganja" },
   skillLevel: null,
   notes: "Bring balls",
@@ -61,8 +62,9 @@ describe("EditGamePage", () => {
     expect(screen.getByLabelText(/^date/i)).toHaveValue("2099-06-02");
     expect(screen.getByLabelText(/start time/i)).toHaveValue("19:30");
     expect(screen.getByLabelText(/end time/i)).toHaveValue("21:00");
-    expect(screen.getByLabelText(/location/i)).toHaveValue("School yard");
-    expect(screen.getByRole("combobox", { name: /^City/ })).toHaveValue("ganja");
+    expect(screen.getByRole("button", { name: "Change location" })).toHaveAccessibleDescription(
+      /^School yard Ganja/,
+    );
     expect(screen.getByLabelText(/notes/i)).toHaveValue("Bring balls");
   });
   it("is not found for a player", async () => {

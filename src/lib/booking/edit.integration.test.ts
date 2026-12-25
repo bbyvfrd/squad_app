@@ -32,7 +32,13 @@ async function codeOf(p: Promise<unknown>): Promise<string | null> {
   }
 }
 
-const YARD = { locationText: "School yard", city: "ganja", point: null, venueId: null };
+const YARD = {
+  locationText: "School yard",
+  city: "ganja",
+  point: null,
+  googlePlace: null,
+  venueId: null,
+};
 
 async function setup(over: Parameters<typeof gameInput>[0] = {}) {
   const org = await createUser("Editing Organizer");
@@ -123,7 +129,7 @@ describe("updateGame", () => {
     const { org, gameId } = await setup();
     const venueId = await insertVenue(await createOwner());
     await updateGame(org, gameId, {
-      place: { locationText: null, city: null, point: null, venueId },
+      place: { locationText: null, city: null, point: null, googlePlace: null, venueId },
     });
     const listed = await getGameDetail(org, gameId);
     expect(listed.venue?.id).toBe(venueId);
@@ -140,7 +146,7 @@ describe("updateGame", () => {
     const venueId = await insertVenue(await createOwner());
     const { org, gameId } = await setup({ venueId, locationText: null });
     await db.update(venues).set({ deletedAt: new Date() }).where(eq(venues.id, venueId));
-    const place = { locationText: null, city: null, point: null, venueId };
+    const place = { locationText: null, city: null, point: null, googlePlace: null, venueId };
     expect(await codeOf(updateGame(org, gameId, { place }))).toBe("VENUE_GONE");
     await updateGame(org, gameId, { title: "Same place" });
     expect((await getGameDetail(org, gameId)).locationText).toBe(
@@ -196,7 +202,13 @@ describe("a change of time or place", () => {
     });
     await updateGame(org, gameId, {
       startsAt,
-      place: { locationText: "Sahil Park", city: null, point: null, venueId: null },
+      place: {
+        locationText: "Sahil Park",
+        city: null,
+        point: null,
+        googlePlace: null,
+        venueId: null,
+      },
     });
     expect(await changeFor(player, gameId)).toBeNull();
   });

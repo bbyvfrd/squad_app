@@ -462,7 +462,7 @@ function Place({ game: { venue, locationText, city } }: { game: GameDetail }) {
 
 // Where the place is, while there is a game to go to.
 function GameMap({ game }: { game: GameDetail }) {
-  const { venue, locationText, point, sport, status } = game;
+  const { venue, locationText, point, googlePlace, sport, status } = game;
   if (!locationText || status === "cancelled") return null;
   return (
     <PlaceMap
@@ -471,6 +471,8 @@ function GameMap({ game }: { game: GameDetail }) {
       address={venue ? `${venue.name}, ${venuePlace(venue)}` : (placeLine(game) ?? locationText)}
       point={point}
       sport={sport}
+      googlePlace={googlePlace}
+      askAddress={!venue}
     />
   );
 }

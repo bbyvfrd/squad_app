@@ -4,6 +4,7 @@ import { SectionHead } from "@/components/booking/section-head";
 import { SkeletonCard, SkeletonInfo } from "@/components/booking/skeleton-card";
 import { Icon } from "@/components/ui/icon";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
+import { cn } from "@/lib/ui/cn";
 
 // The shape of VenueView, for a player or as the owner's preview.
 export function VenueViewSkeleton({ backHref, preview }: { backHref: string; preview?: boolean }) {
@@ -69,7 +70,7 @@ export function VenueViewSkeleton({ backHref, preview }: { backHref: string; pre
       <div className="vv-updated">
         <SkeletonText width={120} />
       </div>
-      <div className="v1-action">
+      <div className={cn("v1-action", !preview && "is-sticky")}>
         <Skeleton style={{ height: 52, borderRadius: 14 }} />
       </div>
     </div>

@@ -16,6 +16,10 @@ const LIMITS = {
   password: { max: 10, minutes: 15 }, // "enter your password" while signed in
   photo: { max: 30, minutes: 60 }, // each one is decoded and encoded again
   report: { max: 20, minutes: 24 * 60 },
+  // Google's place search has a monthly allowance (lib/places)
+  placeSearch: { max: 200, minutes: 60 }, // one for each pause in the typing
+  placeDetails: { max: 100, minutes: 60 }, // picking a place, and the address on a game's page
+  placeRenewal: { max: 20, minutes: 60 }, // runs of the job, by whoever calls it
 } as const;
 export type LimitKind = keyof typeof LIMITS;
 

@@ -1,7 +1,7 @@
 // src/lib/booking/edit.ts
 // What the edit form starts with, and what it sends: only the fields that changed, so that
 // everything else stays as it is on the server. Pure.
-import type { Point } from "@/lib/map/point";
+import type { OwnPlace } from "@/lib/places/types";
 import type { EditGameBody, PlaceInput } from "./schemas";
 import { bakuLocalToIso, bakuToday, formatTime } from "./time";
 import { LOCATION_MAX, type GameDetail, type SkillLevel, type SportKey } from "./types";
@@ -14,8 +14,7 @@ export type GameFields = {
   start: string; // Baku, HH:mm
   end: string; // empty when not set
   capacity: number;
-  place: string; // a typed place, or the saved one of a removed listing; empty at a listed venue
-  point: Point | null; // that place's exact spot
+  place: OwnPlace | null; // also the saved one of a removed listing. None at a listed venue
   skillLevel: SkillLevel | null;
   notes: string;
 };
@@ -32,15 +31,20 @@ export function gameFields(game: GameDetail): GameFields {
     start: formatTime(startsAt),
     end: sameDay ? formatTime(endsAt) : "",
     capacity: game.capacity,
-    // a removed listing's name and address can be longer than a typed place may be
-    place: game.venue ? "" : (game.locationText ?? "").slice(0, LOCATION_MAX).trim(),
-    point: game.venue || !game.locationText ? null : game.point,
+    place: ownPlace(game),
     skillLevel: game.skillLevel,
     notes: game.notes ?? "",
   };
 }
 
-export type EditableFields = Omit<GameFields, "sport" | "place" | "point"> & { place: PlaceInput };
+function ownPlace({ venue, locationText, city, point, googlePlace }: GameDetail): OwnPlace | null {
+  if (venue || !locationText) return null;
+  // a removed listing's name and address can be longer than a place may be
+  const name = locationText.slice(0, LOCATION_MAX).trim();
+  return { name, city: city?.key ?? null, point, googlePlace };
+}
+
+export type EditableFields = Omit<GameFields, "sport" | "place"> & { place: PlaceInput };
 
 const startMoved = (was: EditableFields, is: EditableFields) =>
   was.date !== is.date || was.start !== is.start;
@@ -50,8 +54,11 @@ export const placeChanged = ({ place: was }: EditableFields, { place: is }: Edit
   was.locationText !== is.locationText || was.city !== is.city || was.venueId !== is.venueId;
 
 // A better pin on the same place is saved, but it is not a new place.
-const spotMoved = ({ point: was }: PlaceInput, { point: is }: PlaceInput) =>
-  was?.lat !== is?.lat || was?.lng !== is?.lng;
+const spotMoved = (was: PlaceInput, is: PlaceInput) =>
+  was.point?.lat !== is.point?.lat ||
+  was.point?.lng !== is.point?.lng ||
+  was.googlePlace?.id !== is.googlePlace?.id ||
+  was.googlePlace?.ownSpot !== is.googlePlace?.ownSpot;
 
 // Expects a checked form: a date or time that doesn't exist throws.
 export function gameEdits(was: EditableFields, is: EditableFields): EditGameBody {

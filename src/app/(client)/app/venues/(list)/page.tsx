@@ -102,7 +102,7 @@ export default async function VenuesPage({ searchParams }: { searchParams: Promi
             <>
               <ReturnHere className="v1-list">
                 {items.map((v) => (
-                  <VenueCard key={v.id} venue={v} href={`/app/venues/${v.id}`} />
+                  <VenueCard key={v.id} venue={v} href={`/app/venues/${v.id}`} create />
                 ))}
               </ReturnHere>
               {nextCursor && (

@@ -1,17 +1,20 @@
 // e2e/maps.spec.ts
-// Maps are drawn with WebGL, which playwright.config.ts turns off for the other specs.
+// The free map, for an installation without a key for Google's (places.spec.ts has that one).
+// It is drawn with WebGL, which playwright.config.ts turns off for the other specs.
 import { expect, test, type Page } from "@playwright/test";
 import {
   api,
   cleanUp,
   createGame,
   dayInBaku,
+  namePlace,
   overflowing,
   setTheme,
-  typePlace,
+  acceptPlace,
   withUsers,
 } from "./helpers/booking";
 import { expectAccessible } from "./helpers/axe";
+import { showMaps } from "./helpers/google";
 import { loseTiles, mapReady, serveTiles } from "./helpers/map";
 import { listVenue, setUpVenue, venueName } from "./helpers/venues";
 
@@ -35,6 +38,7 @@ test("a player finds a game on the map, opens it, and comes back to the map as i
 }) => {
   await withUsers(browser, baseURL, 1, async (page) => {
     await page.setViewportSize(PHONE);
+    await showMaps(page, "free");
     await serveTiles(page);
     const day = dayInBaku(9);
     const startsAt = `${day}T19:30:00+04:00`;
@@ -99,6 +103,7 @@ test("the map says where the player is only when asked, and goes on without it",
 }) => {
   await withUsers(browser, baseURL, 1, async (page) => {
     await page.setViewportSize(PHONE);
+    await showMaps(page, "free");
     await serveTiles(page);
     const day = dayInBaku(10);
     await createGame(page, {
@@ -125,6 +130,7 @@ test("the map says where the player is only when asked, and goes on without it",
 test("a map that can't load says so and comes when it can", async ({ browser, baseURL }) => {
   await withUsers(browser, baseURL, 1, async (page) => {
     await page.setViewportSize({ width: 320, height: 640 });
+    await showMaps(page, "free");
     const day = dayInBaku(11);
     const game = await createGame(page, {
       title: "Map offline",
@@ -175,6 +181,7 @@ test("the exact spot is set on the map for a game and for a venue", async ({
   await withUsers(browser, baseURL, 2, async (player, owner) => {
     for (const page of [player, owner]) {
       await page.setViewportSize(PHONE);
+      await showMaps(page, "free");
       await serveTiles(page);
       await setTheme(page, "dark");
     }
@@ -184,9 +191,12 @@ test("the exact spot is set on the map for a game and for a venue", async ({
     await player.getByLabel("Title").fill("Map picked");
     await player.getByLabel("Date").fill(dayInBaku(12));
     await player.getByLabel("Start time").fill("19:30");
-    await typePlace(player, "Old gym");
+    await namePlace(player, "Old gym");
     await player.getByRole("combobox", { name: /^City/ }).selectOption({ label: "Ganja" });
-    await pick(player, 30, -60);
+    await button(player, "Put a pin on the map").click();
+    await pick(player, "Place the pin", 30, -60);
+    await expect(player.getByRole("combobox", { name: /^City/ })).toHaveValue("ganja");
+    await acceptPlace(player);
     await expectAccessible(player, "/app/games/new with a spot");
     await button(player, /^create game$/i).click();
     await expect(player).toHaveURL(/\/app\/games\/[0-9a-f-]{36}$/);
@@ -227,7 +237,9 @@ test("the exact spot is set on the map for a game and for a venue", async ({
     await listVenue(owner, { name });
     await owner.goto("/venue");
     await link(owner, `Edit ${name}`).click();
-    await pick(owner, -40, 40);
+    await button(owner, "Set on the map").click();
+    await pick(owner, "Exact spot", -40, 40);
+    await expect(button(owner, "Change the spot")).toBeFocused();
     await button(owner, "Preview").click();
     await expect(owner.locator(".mp-still")).toBeVisible();
     await button(owner, "Save changes").click();
@@ -235,15 +247,14 @@ test("the exact spot is set on the map for a game and for a venue", async ({
     await player.goto(`/app/venues?${new URLSearchParams({ q: name, view: "map" })}`);
     await mapReady(player);
     await button(player, name).click();
-    await cards(player).getByRole("link").click();
+    await cards(player).locator("a.vv-card").click();
     await expect(button(player, "Directions")).toBeVisible();
   });
 });
 
 // Chooses a spot that many pixels from the middle of the map, in two steps as a person would.
-async function pick(page: Page, x: number, y: number) {
-  await button(page, "Set on the map").click();
-  const map = page.getByRole("dialog", { name: "Exact spot" });
+async function pick(page: Page, screen: string, x: number, y: number) {
+  const map = page.getByRole("dialog", { name: screen });
   await mapReady(page);
   // the button changes colour once the map is ready: axe judges what it sees halfway too
   await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
@@ -253,5 +264,4 @@ async function pick(page: Page, x: number, y: number) {
   await page.mouse.click(box.x + box.width / 2 + x, box.y + box.height / 2 + y);
   await map.getByRole("button", { name: "Set this spot" }).click();
   await expect(map).toBeHidden();
-  await expect(button(page, "Change the spot")).toBeFocused();
 }

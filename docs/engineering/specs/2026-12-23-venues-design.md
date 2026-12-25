@@ -25,7 +25,7 @@
 | V6 | Listings go live on save. Preview is optional. No drafts, no review. Up to 10 per owner. Duplicates are cleaned up by hand | Founder, 2026-12-23 |
 | V7 | Venues is the third tab, always there. Until 2026-12-24 it showed only when at least one live venue existed | Founder, 2026-12-23 and 2026-12-24 |
 | V8 | One list, all cities by default, A to Z; sport and city filters; search by name or address. The [discovery spec](2026-12-23-discovery-and-profile-design.md) adds price, upcoming games and a second order, lowest price | Founder, 2026-12-23 |
-| V9 | Location in Create game is a listed venue or typed text, optional, fixed after creation | Founder, 2026-12-23 |
+| V9 | Location in Create game is a listed venue or any other place, see the [place search spec](2026-12-24-place-search-design.md), optional, fixed after creation | Founder, 2026-12-23 |
 | V10 | A game shows the venue's current name and address, or the ones saved at creation if the listing is removed | Founder, 2026-12-23 |
 | V11 | The picker and the venue page say that SQUAD doesn't book venues | Founder, 2026-12-23 |
 | V12 | The venue page shows when it was last updated, open upcoming games there, and "Create game" with the venue filled in | Founder, 2026-12-23 |
@@ -166,7 +166,7 @@ type GameVenue = { id: string; name: string; address: string; city: City } | nul
 | Venues tab | `/app/venues?sport=&city=&q=` | `listVenues` | |
 | Venue page | `/app/venues/[id]` | `getVenue`, `listOpenGames({ venue })` | |
 | Create game | `/app/games/new?venue=` | `getVenue` when prefilled | `createGame` |
-| Venue picker | sheet in Create game | `GET /venues` | |
+| Location screen | over Create game | `GET /venues` | |
 | Game detail | `/app/games/[id]` | `getGameDetail`, now with `venue` | |
 | Venue setup | `/venue/setup` | | `createVenueProfile` |
 | Owner dashboard | `/venue` | `listMyVenues` | |
@@ -176,7 +176,7 @@ type GameVenue = { id: string; name: string; address: string; city: City } | nul
 
 - The preview renders the same component as the player's venue page, with its buttons off. It shows what is in the form, so it also works before the first save. Opened from the dashboard, where the listing is already live, it has only an Edit button.
 - The picker loads venues for the chosen sport first, then all others. It has the same search as the tab.
-- Create game's venue location is hidden while no live venue exists. The field is then the plain text field used today.
+- While no live venue exists, the location screen of Create game has no venues and asks for none. The rest of it is in the [place search spec](2026-12-24-place-search-design.md).
 - Without a live venue the Venues tab says so and offers Create game (V7).
 
 ## 9. Design brief

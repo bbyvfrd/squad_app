@@ -38,7 +38,7 @@ export default async function EditGamePage({ params }: { params: Promise<{ id: s
         venues={listed || !!venue}
         initialVenue={venue}
         cities={cities}
-        initialCity={game.city}
+        homeCity={game.city?.key}
         fields={gameFields(game)}
         editing={{
           id,

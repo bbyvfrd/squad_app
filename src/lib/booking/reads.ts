@@ -32,6 +32,7 @@ import {
   venues,
 } from "@/lib/db/schema";
 import { toPoint } from "@/lib/map/point";
+import { toGooglePlace } from "@/lib/places/columns";
 import { pictureOf, type PictureRow } from "@/lib/profile/avatars";
 import { isBlockedBetween, notBlockedFrom } from "@/lib/safety/blocked";
 import { hasText } from "@/lib/search/sql";
@@ -93,12 +94,16 @@ const gameColumns = {
   organizer: personColumns,
   lat: games.lat,
   lng: games.lng,
+  googlePlaceId: games.googlePlaceId,
+  googleSpotAt: games.googleSpotAt,
   venue: {
     id: venues.id,
     name: venues.name,
     address: venues.address,
     lat: venues.lat,
     lng: venues.lng,
+    googlePlaceId: venues.googlePlaceId,
+    googleSpotAt: venues.googleSpotAt,
   },
   city: { key: cities.key, name: cities.name },
 };
@@ -271,6 +276,7 @@ export async function getGameDetail(
     waiting && game.viewer.participationId ? waiting.indexOf(game.viewer.participationId) : -1;
   return {
     ...game,
+    googlePlace: toGooglePlace(row.venue ?? row),
     notes: row.notes,
     roster: rosters.get(row.id) ?? [],
     viewerLevel: skill?.level ?? null,

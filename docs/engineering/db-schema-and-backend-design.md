@@ -172,6 +172,8 @@ CREATE TABLE venues (
   price_unit    price_unit,         -- 'hour' | 'visit'; set only together with the amount
   lat           double precision,   -- the exact spot, for the map; null = not set
   lng           double precision,   -- CONSTRAINT venues_point_check: both or neither
+  google_place_id text,             -- the place on Google Maps it was picked as; kept for good
+  google_spot_at  timestamptz,      -- when Google gave lat and lng, kept 30 days; null = a person's
   photo_id      uuid,               -- names the cover photo's files in storage; null = none
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now(),
@@ -195,6 +197,8 @@ CREATE TABLE games (
   location_text text,                          -- nullable in v1 (validation later)
   lat           double precision,              -- the spot of location_text; CONSTRAINT games_point_check
   lng           double precision,
+  google_place_id text,                        -- as on venues, from the same place as the spot
+  google_spot_at  timestamptz,
   notes         text,
   status        game_status NOT NULL DEFAULT 'open',
   share_token   text,                          -- ★ invite/share seam
@@ -526,13 +530,15 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `GET /me/blocks`                                     | The people one has blocked                               | self               | shipped                                       |
 | `PUT /me/blocks/:id` · `DELETE /me/blocks/:id`       | Block or unblock a player                                | self               | shipped                                       |
 | `POST /reports`                                      | Report a player                                          | any client         | shipped                                       |
+| `GET /places`                                        | Places and addresses on Google Maps for a typed text     | any auth, limited  | shipped; needs Google's keys                  |
+| `GET /places/:id`                                    | One of them: street, spot and city                       | any auth, limited  | shipped; needs Google's keys                  |
 | `GET /me/venues`                                     | Venue-owner dashboard                                    | venue              | shipped                                       |
 | `GET /invites/:id`                                   | What an invite link shows a stranger                     | public             | shipped                                       |
 | `GET /me/notifications`                              | Own latest 50, and how many are unread                   | self               | shipped                                       |
 | `PATCH /me/notifications`                            | Mark one as read, or all up to a time                    | self               | shipped                                       |
 | `PUT /me/push-key` · `PUT /me/push-subscription`     | Get notifications on this browser                        | self               | shipped                                       |
 
-The auth endpoints under `/api/v1/auth` are also live, the public `forgot`, `reset/code` and `reset` for a forgotten password among them; this table does not list them. `POST /api/jobs/reminders` is outside `/api/v1`: a scheduler calls it, see the [notifications spec](specs/2026-12-24-notifications-design.md).
+The auth endpoints under `/api/v1/auth` are also live, the public `forgot`, `reset/code` and `reset` for a forgotten password among them; this table does not list them. `POST /api/jobs/reminders` and `POST /api/jobs/places` are outside `/api/v1`: a scheduler calls them, see the [notifications spec](specs/2026-12-24-notifications-design.md) and the [place search spec](specs/2026-12-24-place-search-design.md).
 
 **Filters.** All are optional and combine with "and". A malformed value is `INVALID_INPUT`. The [discovery spec](specs/2026-12-23-discovery-and-profile-design.md) has the rules.
 
@@ -547,6 +553,8 @@ The auth endpoints under `/api/v1/auth` are also live, the public `forgot`, `res
 **`city` on `POST /games`** is a city key, for a typed place (`locationText`) only. With a `venueId`, without a place, or unknown, it is `INVALID_INPUT`. A returned game has `city`: the listed venue's current one, or the one saved with the game.
 
 **`point`** is `{lat, lng}` or null: the exact spot of a venue or a game, and `center` that of a city. `POST /games` takes it for a typed place only. The [maps spec](specs/2026-12-24-maps-design.md) has the rules.
+
+**`googlePlace`** is `{id, ownSpot}` or null: the place on Google Maps that a venue or a typed place was picked as, and whether a person moved its pin. It goes with `point`. The [place search spec](specs/2026-12-24-place-search-design.md) has the rules.
 
 **`GET /me/games`** takes `role=hosting|playing` and `when=upcoming|past`. It returns at most 50 games and has no cursor. `playing` leaves out the viewer's own games.
 

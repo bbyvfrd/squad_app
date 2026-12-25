@@ -29,9 +29,9 @@ Decided by the founder on 2026-12-23. Built the same day, not released yet. The 
 - A listing needs a name, at least one sport, a city, an address and a phone number. A description and one "from" price are optional. The price is in whole manat, per hour or per visit, and is information only.
 - An owner can have up to 10 listings. They go live when saved, after an optional preview. There are no drafts and no review.
 - Venues is the third tab, after Home and Games. Since 2026-12-24 it is always there, also while no venue is listed. It is one list with sport and city filters and a search by name or address. The order is A to Z unless someone changes it.
-- An organizer can pick a listed venue or type any place. Location stays optional.
+- An organizer can pick a listed venue or any other place. Location stays optional.
 - A game shows the venue's current details. If the listing is removed, it shows the name and address saved when the venue was picked.
-- SQUAD doesn't book venues. The venue picker and the venue page both say so.
+- SQUAD doesn't book venues. The location screen and the venue page both say so.
 - Owners don't see, approve or hear about games at their venue.
 - Only signed-in people see venues.
 - Demos use made-up venues on local and staging, never on production.
@@ -44,7 +44,7 @@ Decided by the founder on 2026-12-23. Built by 2026-12-24, not released yet. The
 - Games opens on all upcoming games, soonest first, with a slider for the next 14 days. Its filters are sport, city, time of day, skill level and spots left. A chosen level also shows games for all levels.
 - Venues adds filters for price and upcoming games, and can be sorted A to Z or by lowest price.
 - Filters stay while someone opens a game or venue and goes back. Tapping the tab clears them.
-- When an organizer types a place, they can add a city. It is optional.
+- When a place isn't a listed venue, the organizer can add a city. It is optional.
 - A search bar on Home finds upcoming games, venues and sports. It never finds people.
 - Profile is the last tab and only its owner sees it. It shows name, city, levels, games played, games hosted and the most played sport. Name, city and levels can be changed there. The [picture](#chosen-on-2026-12-24-profile-photos-and-avatars), added on 2026-12-24, is the one part others see besides the name.
 - "Played" means a confirmed spot in a game that started and wasn't cancelled. It includes hosted games. The app doesn't record who turned up.
@@ -89,10 +89,18 @@ The founder asked for maps "where it is needed" on 2026-12-24, which reverses th
 
 - Games and Venues each have a map view beside the list, with the same filters.
 - A game's page and a venue's page show the place on a map, with directions in Google Maps, Waze or Apple Maps.
-- An exact spot is optional. A venue's owner sets it for the venue, and an organizer for a place they typed.
+- An exact spot is optional. A venue's owner sets it for the venue, and an organizer for a place that is no venue.
 - The app asks for a player's location only when they tap "My location". It stays in their browser.
-- The map is free and needs no account: MapLibre with OpenFreeMap.
 - The public invite page has no map and no coordinates.
+
+Later the same day the founder asked for real Google Maps, with search for places and addresses in Create game, also for venues, a way to create a game from a venue, and the address on a screen of its own. This replaces the free map, which stays for an installation without Google's keys. How it works was chosen while building and is not locked. The details are in the [spec](../engineering/specs/2026-12-24-place-search-design.md).
+
+- One search finds SQUAD's venues first, then places and addresses on Google Maps. A place that is on no map gets a name and a pin.
+- The name of a place is the organizer's own. It starts as Google's.
+- A venue's owner can fill in the address, city and spot from the same search.
+- Every venue in the list and on the map has "Create game here".
+- We keep only what Google allows: a place's id, and its spot for 30 days at a time.
+- The cost is held at zero by daily limits in Google's console. Over them, search and maps stop for the day and the rest of the app goes on.
 
 ## Locked: implementation
 
@@ -131,7 +139,8 @@ Older notes disagreed on these points. The founder's rule was that the built app
 | --- | --- | --- |
 | Payments | The need is unproven | Evidence that deposits or payments matter at launch |
 | How SQUAD makes money | No local evidence on who would pay | Evidence of willingness to pay. See [revenue](../growth/revenue.md) |
-| Address search on the map, and order by distance | The free address services limit use and know few places here | Many venues close together, or a paid service |
+| Order and filters by distance | Filters are by city, and there are few venues so far | Many venues close together |
+| Terms and privacy pages | The app isn't public | Before public launch: both pages, also naming Google Maps, which its terms ask for |
 | Real venues added by SQUAD | A demo doesn't need them | Before public launch: 20 to 30 checked venues marked "Added by SQUAD", an "Is this your venue?" line, a handover script and a public contact address |
 
 ## Open questions

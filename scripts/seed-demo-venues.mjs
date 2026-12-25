@@ -58,7 +58,7 @@ async function saveVenue(tx, ownerId, v) {
       owner_id = excluded.owner_id, name = excluded.name, city_id = excluded.city_id,
       address = excluded.address, phone = excluded.phone, description = excluded.description,
       price_amount = excluded.price_amount, price_unit = excluded.price_unit,
-      lat = excluded.lat, lng = excluded.lng,
+      lat = excluded.lat, lng = excluded.lng, google_place_id = null, google_spot_at = null,
       photo_id = null, updated_at = now(), deleted_at = null`;
   await tx`delete from venue_sports where venue_id = ${v.id}`;
   await tx`

@@ -2,9 +2,9 @@
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 
 // The shape of a loading VenueCard with a price, in VenueCard's own boxes so that both are
-// equally tall.
-export function VenueSkeleton() {
-  return (
+// equally tall. `create`: with its line under it.
+export function VenueSkeleton({ create }: { create?: boolean }) {
+  const card = (
     <div className="vv-card">
       <Skeleton className="vv-cover" />
       <div className="vv-body">
@@ -22,6 +22,15 @@ export function VenueSkeleton() {
             <SkeletonText width="48%" />
           </b>
         </span>
+      </div>
+    </div>
+  );
+  if (!create) return card;
+  return (
+    <div className="vv-cardset">
+      {card}
+      <div className="vv-create">
+        <SkeletonText width={130} />
       </div>
     </div>
   );

@@ -9,6 +9,7 @@ import {
   type Page,
 } from "@playwright/test";
 import { authenticate } from "./auth";
+import { withoutGoogle } from "./google";
 
 // The users not cleaned up after yet: the Cookie header of each. A worker runs one test at
 // a time, so these are the current test's.
@@ -50,6 +51,7 @@ export async function withUsers(
       contexts.push(context);
       // a step that hangs fails here, before the test's own timeout, so cleanup still runs
       context.setDefaultTimeout(20_000);
+      await withoutGoogle(context);
       const page = await context.newPage();
       await authenticate(page, baseURL, names[pages.length]);
       await cleanUpLater(context);
@@ -158,16 +160,17 @@ export async function createGame(
   return { id: game.id, title, url: `/app/games/${game.id}` };
 }
 
-// Types a place on Create game. The field is a picker while any venue is listed, which other
-// tests running now decide.
-export async function typePlace(page: Page, place: string) {
-  const add = page.getByRole("button", { name: /add a location/i });
-  const field = page.getByRole("textbox", { name: /^Location/ });
-  await expect(add.or(field)).toBeVisible();
-  if (await field.isVisible()) return field.fill(place);
-  await add.click();
-  await page.getByLabel("Search venues or type a place").fill(place);
-  await page.getByRole("button", { name: `Use "${place}"` }).click();
+// Goes as far as checking a place that is on no map, on Create game.
+export async function namePlace(page: Page, place: string) {
+  await page.getByRole("button", { name: /add a location/i }).click();
+  const location = page.getByRole("dialog");
+  await location.getByRole("textbox").fill(place);
+  await location.getByRole("button", { name: `Use "${place}"` }).click();
+  await expect(location.getByRole("heading", { name: "Check the place" })).toBeVisible();
+}
+export async function acceptPlace(page: Page) {
+  await page.getByRole("button", { name: "Use this place" }).click();
+  await expect(page.getByRole("button", { name: "Change location" })).toBeFocused();
 }
 
 export async function requestSpot(page: Page, gameId: string): Promise<string> {

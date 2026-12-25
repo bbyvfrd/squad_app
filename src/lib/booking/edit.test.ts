@@ -10,7 +10,7 @@ const was: EditableFields = {
   capacity: 10,
   skillLevel: null,
   notes: "Bring water",
-  place: { locationText: "Yard", city: "ganja", point: null, venueId: null },
+  place: { locationText: "Yard", city: "ganja", point: null, googlePlace: null, venueId: null },
 };
 const edits = (over: Partial<EditableFields>, from = was) => gameEdits(from, { ...from, ...over });
 
@@ -32,10 +32,10 @@ describe("gameEdits", () => {
   });
 
   it("replaces the place as a whole", () => {
-    const place = { locationText: null, city: null, point: null, venueId: "v1" };
+    const place = { locationText: null, city: null, point: null, googlePlace: null, venueId: "v1" };
     expect(edits({ place })).toEqual({ place });
     expect(edits({ place: { ...was.place, city: null } })).toEqual({
-      place: { locationText: "Yard", city: null, point: null, venueId: null },
+      place: { locationText: "Yard", city: null, point: null, googlePlace: null, venueId: null },
     });
   });
 });

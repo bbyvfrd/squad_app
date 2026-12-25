@@ -21,7 +21,10 @@ Listed in Plan 10, "Differences from the boards". Add to this section when the b
 - The clear button in a field is 44px, not 36px, to meet the 44px target.
 - Sport tags and small header glyphs use the app's icon sizes (16 and 24px), and list sports in the app's order.
 - Placeholders use `--fg-body` in every form of the app, as these boards draw them. The core loop's `--fg-muted` is under 4.5:1.
-- 54 while loading and when the list fails (not drawn): the tab's card skeletons, and its `Venues didn't load` block with `Try again`. A typed place can still be used in both.
+- 53 and 54 (2026-12-24, on the founder's ask): the picker is a full screen with Back instead of a sheet, and its keyboard opens only with a tap on the search box. Under the box is a fixed `Put a pin on the map`, then `SQUAD venues` and `Google Maps`. A place that is no venue is checked on a second step: a small map with `Move the pin`, the name, the city and `Use this place`. The [place search spec](../../../engineering/specs/2026-12-24-place-search-design.md) has the rules.
+- 54 while loading and when the list fails (not drawn): the tab's card skeletons, and its `Venues didn't load` block with `Try again`. Any other place can still be used in both.
+- 50: a card has a second link under it, `Create game here`, in ink and not in terracotta. 52: the button of the same name stays at the bottom of the screen.
+- 63 and 65: `Find it on Google Maps` above the fields fills in the name, address, city and spot.
 - Cover photos (not drawn here; the older Venues boards draw them in richer cards): a photo takes the place of the sport tint in the 76px cover of 50 and 62 and in the header of 52 and 64. The form of 63 and 65 ends with an optional `Cover photo` field.
 - A sheet taller than the screen stops 24px under the top and scrolls.
 - 61 in dark: Back and the second pager dot follow the theme. The board draws them bright, from the light-only `auth.css`.

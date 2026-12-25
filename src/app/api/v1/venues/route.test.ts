@@ -143,6 +143,7 @@ describe("POST /api/v1/venues", () => {
     description: null,
     price: null,
     point: null,
+    googlePlace: null,
   };
   const post = (body: unknown, headers: Record<string, string> = { "x-squad-csrf": "1" }) =>
     POST(

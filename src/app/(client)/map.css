@@ -14,6 +14,19 @@
   position: absolute !important; /* the map library's own class says relative */
   inset: 0;
 }
+/* what is left of a map that failed, such as Google's own message */
+.mp-frame:has(.mp-notice) .mp-canvas {
+  visibility: hidden;
+}
+/* Google's map, which makes room for the cards by ending above them */
+.mp-google {
+  position: absolute !important;
+  inset: 0;
+}
+/* beside the round corners of the cards, where the map has ended */
+.mp-frame:has(.mp-google) {
+  background: var(--bg-page);
+}
 /* keyboard users pan it with the arrow keys, so its focus has to show */
 .mp-canvas canvas:focus-visible {
   outline: 3px solid var(--fg-primary);
@@ -137,10 +150,15 @@
 .mp-pin.is-still {
   pointer-events: none;
 }
-.maplibregl-marker:has(.is-chosen) {
+.mp-at {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.mp-at:has(.is-chosen) {
   z-index: 2;
 }
-.maplibregl-marker:has(.mp-pin:focus-visible) {
+.mp-at:has(.mp-pin:focus-visible) {
   z-index: 3;
 }
 .mp-mark {
@@ -473,6 +491,12 @@
   font-size: 14px;
   color: var(--fg-body);
   text-align: center;
+}
+.mp-dialog-head.has-back {
+  padding-left: 14px;
+}
+.mp-dialog-title:focus {
+  outline: none;
 }
 /* its tip stands on the middle of the map */
 .mp-aim {

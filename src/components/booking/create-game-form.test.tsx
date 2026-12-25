@@ -4,31 +4,16 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "@/components/ui/toast";
 import { BookingClientError, bookingClient } from "@/lib/booking/client";
-import { LOCATION_MAX, NOTES_MAX, TITLE_MAX } from "@/lib/booking/types";
+import type { GameFields } from "@/lib/booking/edit";
+import { NOTES_MAX, TITLE_MAX } from "@/lib/booking/types";
 import { venuesClient } from "@/lib/venues/client";
 import type { VenueSummary } from "@/lib/venues/types";
 import { CreateGameForm } from "./create-game-form";
 
 const replace = vi.fn();
 const refresh = vi.fn();
-const { SPOT } = vi.hoisted(() => ({ SPOT: { lat: 40.4, lng: 49.85 } }));
-vi.mock("@/components/map/spot-picker", () => ({
-  // the map itself has its own tests
-  SpotPicker: ({
-    open,
-    near,
-    onPick,
-  }: {
-    open: boolean;
-    near: unknown;
-    onPick: (spot: typeof SPOT) => void;
-  }) =>
-    open && (
-      <button data-near={JSON.stringify(near)} onClick={() => onPick(SPOT)}>
-        Pick
-      </button>
-    ),
-}));
+const SPOT = { lat: 40.4, lng: 49.85 };
+vi.mock("@/components/map/spot-picker", () => ({ SpotMap: () => "a map" }));
 vi.mock("@/components/map/place-map", () => ({ StillMap: () => "a map" }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, refresh }) }));
 vi.mock("@/components/ui/toast", () => ({ toast: vi.fn() }));
@@ -106,7 +91,6 @@ describe("CreateGameForm", () => {
     render(<CreateGameForm venues={false} />);
     fillValid();
     change(/end time/i, "21:00");
-    change(/location/i, "  Sahil Park ");
     change(/notes/i, "Bibs provided.");
     fireEvent.click(screen.getByRole("button", { name: "Intermediate" }));
     fireEvent.click(screen.getByRole("button", { name: "Increase Capacity" }));
@@ -114,7 +98,6 @@ describe("CreateGameForm", () => {
     await waitFor(() => expect(replace).toHaveBeenCalled());
     expect(create().mock.calls[0]?.[0]).toMatchObject({
       endsAt: "2099-06-02T17:00:00.000Z",
-      locationText: "Sahil Park",
       notes: "Bibs provided.",
       skillLevel: "intermediate",
       capacity: 11,
@@ -134,7 +117,6 @@ describe("CreateGameForm", () => {
   it("meets the server's limits in the form", () => {
     render(<CreateGameForm venues={false} />);
     expect(screen.getByLabelText(/title/i)).toHaveAttribute("maxlength", String(TITLE_MAX));
-    expect(screen.getByLabelText(/location/i)).toHaveAttribute("maxlength", String(LOCATION_MAX));
     expect(screen.getByLabelText(/notes/i)).toHaveAttribute("maxlength", String(NOTES_MAX));
     expect(screen.getByRole("group", { name: "Capacity" })).toBeInTheDocument();
   });
@@ -370,7 +352,10 @@ describe("CreateGameForm", () => {
   });
 });
 
-describe("CreateGameForm with listed venues", () => {
+// Choosing a place is tested with its field; here is what the form does with it.
+describe("CreateGameForm's location", () => {
+  const BAKU = { key: "baku", name: "Baku", center: { lat: 40.4093, lng: 49.8671 } };
+  const GANJA = { key: "ganja", name: "Ganja", center: null };
   const SAHIL: VenueSummary = {
     id: "0198f1b2-7c3a-7d4e-8f00-123456789abc",
     name: "Sahil Park",
@@ -381,8 +366,29 @@ describe("CreateGameForm with listed venues", () => {
     photo: null,
     point: null,
   };
-  const sent = () => vi.mocked(bookingClient.createGame).mock.calls[0]![0];
+  const YARD = {
+    name: "School yard",
+    city: "ganja",
+    point: SPOT,
+    googlePlace: { id: "g1", ownSpot: false },
+  };
+  const NOWHERE = { venueId: null, locationText: null, city: null, point: null, googlePlace: null };
+  const AGAIN: GameFields = {
+    sport: "football",
+    title: "Tuesday Pickup",
+    date: "2099-06-02",
+    start: "19:30",
+    end: "",
+    capacity: 10,
+    place: YARD,
+    skillLevel: null,
+    notes: "",
+  };
+  const sent = () => create().mock.calls[0]![0];
   const gone = "That venue was removed. Pick another or type a place.";
+  const button = (name: string | RegExp) => screen.getByRole("button", { name });
+  const openLocation = () =>
+    act(async () => fireEvent.click(button(/add a location|change location/i)));
   beforeEach(() => {
     // jsdom has no showModal
     HTMLDialogElement.prototype.showModal = function () {
@@ -394,41 +400,46 @@ describe("CreateGameForm with listed venues", () => {
     vi.mocked(venuesClient.list).mockResolvedValue({ items: [SAHIL], nextCursor: null });
     create().mockResolvedValue({ id: "g1", replayed: false });
   });
-  const openPicker = async () => {
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: /add a location/i })));
-  };
 
-  it("has the plain text field, and asks for no venues, while none is listed", () => {
-    render(<CreateGameForm venues={false} />);
-    expect(screen.getByRole("textbox", { name: /location/i })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /add a location/i })).toBeNull();
-    expect(venuesClient.list).not.toHaveBeenCalled();
+  it("is optional, and adds nothing to the form until it is chosen", async () => {
+    render(<CreateGameForm venues={false} cities={[BAKU, GANJA]} homeCity="ganja" />);
+    expect(screen.queryByRole("combobox")).toBeNull();
+    fillValid();
+    await act(async () => submit());
+    expect(sent()).toMatchObject(NOWHERE);
   });
-  it("sends the picked venue and no typed place", async () => {
+  it("sends a picked venue, and nothing else about the place", async () => {
     render(<CreateGameForm venues />);
     fillValid();
-    await openPicker();
-    fireEvent.click(screen.getByRole("button", { name: /Sahil Park/ }));
+    await openLocation();
+    fireEvent.click(button(/Sahil Park/));
     await act(async () => submit());
-    expect(sent()).toMatchObject({ venueId: SAHIL.id, locationText: null });
+    expect(sent()).toMatchObject({ ...NOWHERE, venueId: SAHIL.id });
   });
-  it("sends a typed place and no venue", async () => {
-    render(<CreateGameForm venues />);
+  it("sends a place of the organizer's own with all that is known of it", async () => {
+    render(<CreateGameForm venues cities={[BAKU, GANJA]} fields={AGAIN} />);
+    await act(async () => submit());
+    const { name, ...rest } = YARD;
+    expect(sent()).toMatchObject({ venueId: null, locationText: name, ...rest });
+  });
+  it("starts a new place in the home city, which can be left empty", async () => {
+    render(<CreateGameForm venues={false} cities={[BAKU, GANJA]} homeCity="ganja" />);
     fillValid();
-    await openPicker();
-    fireEvent.change(screen.getByRole("textbox", { name: "Search venues or type a place" }), {
-      target: { value: "School yard" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Use "School yard"/ }));
+    await openLocation();
+    change(/name of the place/i, "School yard");
+    fireEvent.click(button(/Use "School yard"/));
+    expect(screen.getByRole("combobox", { name: /^City/ })).toHaveValue("ganja");
+    change(/^city/i, "");
+    fireEvent.click(button("Use this place"));
     await act(async () => submit());
-    expect(sent()).toMatchObject({ venueId: null, locationText: "School yard" });
+    expect(sent()).toMatchObject({ ...NOWHERE, locationText: "School yard" });
   });
-  it("sends neither once the place is removed", async () => {
+  it("sends nothing once the place is removed", async () => {
     render(<CreateGameForm venues initialVenue={SAHIL} />);
     fillValid();
-    fireEvent.click(screen.getByRole("button", { name: "Remove location" }));
+    fireEvent.click(button("Remove location"));
     await act(async () => submit());
-    expect(sent()).toMatchObject({ venueId: null, locationText: null });
+    expect(sent()).toMatchObject(NOWHERE);
   });
   it("starts with the venue it was opened for", async () => {
     render(<CreateGameForm venues initialVenue={SAHIL} />);
@@ -440,9 +451,7 @@ describe("CreateGameForm with listed venues", () => {
   it("says when the venue it was opened for was removed", () => {
     render(<CreateGameForm venues venueGone />);
     expect(screen.getByText(gone)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /add a location/i })).toHaveAccessibleDescription(
-      gone,
-    );
+    expect(button(/add a location/i)).toHaveAccessibleDescription(gone);
   });
   it("on VENUE_GONE clears the venue, says why on the field and keeps the rest", async () => {
     create().mockRejectedValue(new BookingClientError("VENUE_GONE", 409, gone));
@@ -452,148 +461,14 @@ describe("CreateGameForm with listed venues", () => {
     await act(async () => submit());
     expect(screen.getByText(gone)).toBeInTheDocument();
     expect(screen.queryByText("Sahil Park")).toBeNull();
-    expect(screen.getByRole("button", { name: /add a location/i })).toHaveFocus();
+    expect(button(/add a location/i)).toHaveFocus();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByLabelText(/title/i)).toHaveValue("Tuesday Pickup");
     expect(screen.getByLabelText(/notes/i)).toHaveValue("Bibs provided.");
-    expect(screen.getByRole("button", { name: "Football" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(button("Football")).toHaveAttribute("aria-pressed", "true");
     // picking again takes the message away
-    await openPicker();
-    fireEvent.click(screen.getByRole("button", { name: /Sahil Park/ }));
+    await openLocation();
+    fireEvent.click(button(/Sahil Park/));
     expect(screen.queryByText(gone)).toBeNull();
-  });
-});
-
-describe("CreateGameForm's exact spot", () => {
-  const CITIES = [{ key: "baku", name: "Baku", center: { lat: 40.4093, lng: 49.8671 } }];
-  const sent = () => create().mock.lastCall![0];
-  const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
-  const set = () => screen.queryByRole("button", { name: "Set on the map" });
-  beforeEach(() => create().mockResolvedValue({ id: "g1", replayed: false }));
-
-  it("is asked for a typed place only, near its city, and sent with it", async () => {
-    render(<CreateGameForm venues={false} cities={CITIES} initialCity={CITIES[0]} />);
-    fillValid();
-    expect(set()).toBeNull();
-    change(/location/i, "School yard");
-    click("Set on the map");
-    const pick = screen.getByRole("button", { name: "Pick" });
-    expect(pick.dataset.near).toBe(JSON.stringify(CITIES[0]!.center));
-    click("Pick");
-    await act(async () => submit());
-    expect(sent()).toMatchObject({ locationText: "School yard", point: SPOT });
-  });
-  it("goes with the place it was for", async () => {
-    render(<CreateGameForm venues={false} cities={CITIES} />);
-    fillValid();
-    change(/location/i, "School yard");
-    click("Set on the map");
-    click("Pick");
-    change(/location/i, "");
-    change(/location/i, "Another yard");
-    expect(set()).toBeInTheDocument();
-    await act(async () => submit());
-    expect(sent()).toMatchObject({ locationText: "Another yard", point: null });
-  });
-});
-
-describe("CreateGameForm's city", () => {
-  const CITIES = [
-    { key: "baku", name: "Baku", center: { lat: 40.4093, lng: 49.8671 } },
-    { key: "ganja", name: "Ganja", center: null },
-  ];
-  const [BAKU, GANJA] = CITIES;
-  const SAHIL: VenueSummary = {
-    id: "0198f1b2-7c3a-7d4e-8f00-123456789abc",
-    name: "Sahil Park",
-    sports: ["football"],
-    city: BAKU!,
-    address: "12 Shore Street, Sabail",
-    price: null,
-    photo: null,
-    point: null,
-  };
-  const city = () => screen.queryByRole("combobox", { name: /^City/ });
-  const sent = () => create().mock.calls[0]![0];
-  beforeEach(() => {
-    // jsdom has no showModal
-    HTMLDialogElement.prototype.showModal = function () {
-      this.open = true;
-    };
-    HTMLDialogElement.prototype.close = function () {
-      this.open = false;
-    };
-    vi.mocked(venuesClient.list).mockResolvedValue({ items: [SAHIL], nextCursor: null });
-    create().mockResolvedValue({ id: "g1", replayed: false });
-  });
-
-  // The two forms of the location field: plain text, and the venue picker.
-  const typeText = async (text: string) => change(/location/i, text);
-  const typeInPicker = async (text: string) => {
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: /add a location/i })));
-    change(/search venues or type a place/i, text);
-    const use = `Use "${text}" As typed, not a listed venue`;
-    fireEvent.click(screen.getByRole("button", { name: use }));
-  };
-  describe.each([
-    ["the plain field", false, typeText],
-    ["the picker", true, typeInPicker],
-  ])("with %s", (_, venues, typePlace) => {
-    it("is asked once a place is typed, starts filled in, and is sent", async () => {
-      render(<CreateGameForm venues={venues} cities={CITIES} initialCity={GANJA} />);
-      fillValid();
-      expect(city()).toBeNull();
-      await typePlace("School yard");
-      expect(city()).toHaveValue("ganja");
-      await act(async () => submit());
-      expect(sent()).toMatchObject({ locationText: "School yard", city: "ganja", venueId: null });
-    });
-    it("can be changed or left empty", async () => {
-      create().mockRejectedValueOnce(new TypeError("Failed to fetch"));
-      render(<CreateGameForm venues={venues} cities={CITIES} initialCity={GANJA} />);
-      fillValid();
-      await typePlace("School yard");
-      change(/^city/i, "baku");
-      await act(async () => submit());
-      expect(sent()).toMatchObject({ city: "baku" });
-      change(/^city/i, "");
-      await act(async () => submit());
-      expect(create().mock.calls[1]![0]).toMatchObject({ locationText: "School yard", city: null });
-      expect(create().mock.calls[1]![1]).toBe(create().mock.calls[0]![1]); // one key
-    });
-    it("is not asked, and stops nothing, when the cities didn't load", async () => {
-      render(<CreateGameForm venues={venues} cities={[]} initialCity={GANJA} />);
-      fillValid();
-      await typePlace("School yard");
-      expect(city()).toBeNull();
-      await act(async () => submit());
-      expect(sent()).toMatchObject({ locationText: "School yard", city: null });
-    });
-  });
-
-  it("is empty for someone without one", async () => {
-    render(<CreateGameForm venues={false} cities={CITIES} />);
-    await typeText("School yard");
-    expect(city()).toHaveValue("");
-    expect(city()).toHaveDisplayValue("Not set");
-  });
-  it("goes with the place when the text is emptied", async () => {
-    render(<CreateGameForm venues={false} cities={CITIES} initialCity={GANJA} />);
-    fillValid();
-    await typeText("School yard");
-    await typeText("   ");
-    expect(city()).toBeNull();
-    await act(async () => submit());
-    expect(sent()).toMatchObject({ locationText: null, city: null });
-  });
-  it("is not asked for a listed venue", async () => {
-    render(<CreateGameForm venues initialVenue={SAHIL} cities={CITIES} initialCity={GANJA} />);
-    fillValid();
-    expect(city()).toBeNull();
-    await act(async () => submit());
-    expect(sent()).toMatchObject({ venueId: SAHIL.id, locationText: null, city: null });
   });
 });

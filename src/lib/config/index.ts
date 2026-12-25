@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+// Left empty is the same as left out.
+const optionalKey = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => v || undefined);
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -16,6 +23,10 @@ const envSchema = z
     // Comma-separated CSRF origin allowlist; unset → host-equality only.
     // Never a *.vercel.app suffix match (CSRF gate parses + compares origins).
     AUTH_ALLOWED_ORIGINS: z.string().optional(),
+    // Google Maps. The first is sent to the browser and works only on our own addresses. Without
+    // it the app draws the free map, and without both there is no place search.
+    GOOGLE_MAPS_BROWSER_KEY: optionalKey,
+    GOOGLE_PLACES_KEY: optionalKey,
   })
   .refine(
     (e) => Boolean(e.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? e.NEXT_PUBLIC_SUPABASE_ANON_KEY),
@@ -44,6 +55,8 @@ export type Config = {
   supabaseServiceRoleKey?: string;
   authCookieDomain?: string;
   authAllowedOrigins?: string;
+  googleMapsBrowserKey?: string;
+  googlePlacesKey?: string;
 };
 
 export function parseEnv(env: Record<string, string | undefined>): Config {
@@ -66,6 +79,8 @@ export function parseEnv(env: Record<string, string | undefined>): Config {
     supabaseServiceRoleKey: e.SUPABASE_SERVICE_ROLE_KEY,
     authCookieDomain: e.AUTH_COOKIE_DOMAIN,
     authAllowedOrigins: e.AUTH_ALLOWED_ORIGINS,
+    googleMapsBrowserKey: e.GOOGLE_MAPS_BROWSER_KEY,
+    googlePlacesKey: e.GOOGLE_PLACES_KEY,
   };
 }
 

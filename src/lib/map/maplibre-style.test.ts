@@ -1,6 +1,6 @@
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
-import { mapStyle, TILE_HOST } from "./style";
+import { mapStyle, TILE_HOST } from "./maplibre-style";
 
 describe.each(["light", "dark"] as const)("the %s map", (theme) => {
   it("is a valid style", () => {

@@ -136,7 +136,7 @@ describe("demo venues", () => {
   it.each(DEMO_VENUES.map((v) => [v.name, v] as const))(
     "%s is a listing the app would accept, stored as written",
     (_, { id: _id, owner: _owner, ...listing }) => {
-      expect(venueSchema.parse(listing)).toEqual(listing);
+      expect(venueSchema.parse(listing)).toEqual({ ...listing, googlePlace: null });
     },
   );
 });

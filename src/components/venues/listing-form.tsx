@@ -7,6 +7,7 @@ import { ConfirmSheet } from "@/components/booking/confirm-sheet";
 import { PageTopbar } from "@/components/booking/page-topbar";
 import { SportGrid, V1Box, V1Field } from "@/components/booking/v1-field";
 import { SpotField } from "@/components/map/spot-field";
+import { AddressSearch } from "@/components/places/address-search";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Segmented } from "@/components/ui/segmented";
@@ -14,6 +15,7 @@ import { toast } from "@/components/ui/toast";
 import { ApiClientError, apiErrorMessage, newIdempotencyKey } from "@/lib/api/client";
 import type { SportKey } from "@/lib/booking/types";
 import type { Point } from "@/lib/map/point";
+import type { GooglePlace } from "@/lib/places/types";
 import { cn } from "@/lib/ui/cn";
 import { venuesClient } from "@/lib/venues/client";
 import { formatPhone } from "@/lib/venues/format";
@@ -69,6 +71,7 @@ type Values = {
   city: string;
   address: string;
   point: Point | null;
+  googlePlace: GooglePlace | null;
   phone: string;
   amount: string;
   unit: PriceUnit;
@@ -81,6 +84,7 @@ const initialValues = (phone: string, venue?: VenueDetail): Values => ({
   city: venue?.city.key ?? "",
   address: venue?.address ?? "",
   point: venue?.point ?? null,
+  googlePlace: venue?.googlePlace ?? null,
   phone: formatPhone(phone),
   amount: venue?.price ? String(venue.price.amount) : "",
   unit: venue?.price?.unit ?? "hour",
@@ -257,6 +261,7 @@ export function ListingForm({
     setFocus({ id: BANNER });
   }
 
+  const cityCenter = cities.find((c) => c.key === values.city)?.center ?? null;
   const alert = banner && (
     <div id={BANNER} role="alert" tabIndex={-1} className="v1-alert">
       <Banner tone="error" icon="error" title={banner.title} msg={banner.msg} />
@@ -326,6 +331,22 @@ export function ListingForm({
       >
         {alert}
         <fieldset disabled={busy} className={cn("v1-form min-w-0", busy && "is-disabled")}>
+          <AddressSearch
+            near={cityCenter}
+            onFound={({ name, address, city, point, googlePlace }) => {
+              setValues((v) => ({
+                ...v,
+                name: v.name.trim() ? v.name : name.slice(0, NAME_MAX).trim(),
+                // a place without a street has only its name to go by
+                address: (address ?? name).slice(0, ADDRESS_MAX).trim(),
+                city: city ?? v.city,
+                point,
+                googlePlace,
+              }));
+              setErrors((e) => ({ ...e, name: undefined, address: undefined, city: undefined }));
+            }}
+          />
+
           <V1Field name="name" label="Name" required error={errors.name}>
             {(aria) => (
               <V1Box error={errors.name}>
@@ -399,8 +420,15 @@ export function ListingForm({
 
           <SpotField
             value={values.point}
-            onChange={(point) => setValues((v) => ({ ...v, point }))}
-            near={cities.find((c) => c.key === values.city)?.center ?? null}
+            onChange={(point) =>
+              setValues(({ googlePlace, ...v }) => ({
+                ...v,
+                point,
+                // the owner's own spot now, or no spot at all
+                googlePlace: point && googlePlace && { ...googlePlace, ownSpot: true },
+              }))
+            }
+            near={cityCenter}
             hint="Players see your venue on the map and get directions to it."
           />
 
