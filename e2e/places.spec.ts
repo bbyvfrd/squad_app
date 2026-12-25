@@ -59,7 +59,8 @@ test("a game is created at a place from Google Maps, and its pin can be moved", 
     // The keyboard of a phone comes with the focus, so not before the box is tapped.
     await button(page, /add a location/i).click();
     const screen = page.getByRole("dialog");
-    const search = screen.getByRole("textbox", { name: "Venue, place or address" });
+    // the box also names venues while one is listed
+    const search = screen.getByRole("textbox", { name: /place or address$/i });
     await expect(search).toBeVisible();
     await expect(search).not.toBeFocused();
     await search.fill("stadium");
