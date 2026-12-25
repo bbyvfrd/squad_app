@@ -27,6 +27,8 @@ paths:
 - Route guarding is in `src/proxy.ts` (Next 16 renamed middleware to proxy). Public endpoints are listed there one by one, so a new one must be added by name. The proxy only knows whether someone is signed in. An account is a player or a venue, never both (`src/lib/auth/account.ts`), and the guards in `src/lib/auth/guards.ts` send each to its own side.
 - Every page under `/app` and `/venue` starts with `await requirePlayer()`, `requireOwner()` or `requireUndecided()`. The layouts run the same guard but don't wait for it, because a `loading.tsx` shows nothing while a layout above it waits. So the page's own call is what keeps its content back. `layout.test.tsx` and `layouts.test.tsx` check every page.
 
+- After signing in or up, open `/app` or `/venue` as a new page (`useLeave`), never with `router.push`. After a sign-out the router still holds `/app`'s answer to a stranger, a redirect to `/signin`, and would follow it.
+
 ## Account changes
 
 - Changing the email or password and deleting the account ask for the password again. Put the check through `withPassword` in `src/lib/account/changes.ts`, which limits the guesses.

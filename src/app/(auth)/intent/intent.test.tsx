@@ -5,18 +5,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiClientError } from "@/lib/api/client";
 import { profileClient } from "@/lib/profile/client";
 
-const push = vi.fn();
 // next/navigation has no provider in jsdom: stub the router.
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/profile/client", () => ({ profileClient: { update: vi.fn() } }));
 
+import { newPage } from "@/components/auth/use-leave";
 import IntentPage from "./page";
+
+const open = vi.spyOn(newPage, "open");
 
 const tap = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 
 describe("IntentPage", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    open.mockImplementation(() => {});
     window.history.replaceState(null, "", "/intent");
   });
 
@@ -45,7 +48,7 @@ describe("IntentPage", () => {
     tap("Football");
     tap("Tennis"); // taken back
     tap(/continue/i);
-    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith("/app"));
+    await waitFor(() => expect(open).toHaveBeenCalledExactlyOnceWith("/app"));
     expect(profileClient.update).toHaveBeenCalledExactlyOnceWith({
       sports: ["padel", "football"],
     });
@@ -62,7 +65,7 @@ describe("IntentPage", () => {
     expect(screen.getByRole("button", { name: "Man" })).toHaveAttribute("aria-pressed", "false");
     const [, avatar] = face("Woman")!.match(/^\/avatars\/(woman-\d)\.svg$/)!;
     tap(/continue/i);
-    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith("/app"));
+    await waitFor(() => expect(open).toHaveBeenCalledExactlyOnceWith("/app"));
     expect(profileClient.update).toHaveBeenCalledExactlyOnceWith({ avatar });
   });
 
@@ -71,17 +74,17 @@ describe("IntentPage", () => {
     tap("Man");
     tap("Man");
     tap(/continue/i);
-    expect(push).toHaveBeenCalledTimes(1);
+    expect(open).toHaveBeenCalledTimes(1);
     expect(profileClient.update).not.toHaveBeenCalled();
   });
 
   it("saves nothing without a pick, and never with Skip", () => {
     render(<IntentPage />);
     tap(/continue/i);
-    expect(push).toHaveBeenCalledTimes(1);
+    expect(open).toHaveBeenCalledTimes(1);
     tap("Padel");
     tap("Skip");
-    expect(push).toHaveBeenCalledTimes(2);
+    expect(open).toHaveBeenCalledTimes(2);
     expect(profileClient.update).not.toHaveBeenCalled();
   });
 
@@ -89,7 +92,7 @@ describe("IntentPage", () => {
     window.history.replaceState(null, "", "/intent?next=%2Fapp%2Fgames%2F1");
     render(<IntentPage />);
     tap("Skip");
-    expect(push).toHaveBeenCalledWith("/app/games/1");
+    expect(open).toHaveBeenCalledWith("/app/games/1");
   });
 
   it.each([
@@ -101,7 +104,7 @@ describe("IntentPage", () => {
     tap("Padel");
     tap(/continue/i);
     expect(await screen.findByRole("alert")).toHaveTextContent(text);
-    expect(push).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Padel" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: /continue/i })).toBeEnabled();
   });

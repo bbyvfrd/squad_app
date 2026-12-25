@@ -60,22 +60,18 @@ test("a forgotten password is replaced with an emailed code", async ({ browser, 
     await expectAccessible(page, "a new password");
 
     await page.getByLabel("New password", { exact: true }).fill(NEW_PASSWORD);
-    // Until the next page shows, the button says that it is busy, and a second tap does
-    // nothing.
-    let show = () => {};
-    const held = new Promise<void>((resolve) => (show = resolve));
-    await page.route(/\/app\/my-games\?_rsc/, async (route) => {
-      await held;
+    // Until the next page shows, which is slow here, more taps on the button do nothing. The
+    // page taps by itself: Playwright can't reach it while another one loads.
+    await page.route(/\/app\/my-games$/, async (route) => {
+      await new Promise((done) => setTimeout(done, 1000));
       await route.continue();
     });
     let resets = 0;
     page.on("request", (r) => (resets += r.url().endsWith("/auth/reset") ? 1 : 0));
-    const saved = page.waitForResponse(/\/auth\/reset$/);
-    await button(page, "Save password").click();
-    await saved;
-    await button(page, "Saving").click({ force: true });
-    await expect(button(page, "Saving")).toBeVisible();
-    show();
+    await page.evaluate(() => {
+      const save = document.querySelector<HTMLButtonElement>("button[type=submit]")!;
+      setInterval(() => save.click(), 50);
+    });
     await expect(page).toHaveURL(/\/app\/my-games$/);
     expect(resets).toBe(1);
 
