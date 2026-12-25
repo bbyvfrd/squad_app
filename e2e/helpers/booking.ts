@@ -60,8 +60,14 @@ export async function withUsers(
     await body(...pages);
   } finally {
     await cleanUp();
-    // closing what a timeout already closed must not replace the test's error
-    await Promise.all(contexts.map((c) => c.close().catch(() => {})));
+    // closing what a timeout already closed must not replace the test's error, and neither must
+    // a stand-in that is still answering
+    await Promise.all(
+      contexts.map(async (c) => {
+        await c.unrouteAll({ behavior: "ignoreErrors" }).catch(() => {});
+        await c.close().catch(() => {});
+      }),
+    );
   }
 }
 

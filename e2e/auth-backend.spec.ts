@@ -10,6 +10,7 @@
 // false). If confirmations are ON, signup never returns a session and these specs
 // hang at /intent — that's the documented demo precondition, not a test bug.
 import { expect, test } from "@playwright/test";
+import { createAccount } from "./helpers/auth";
 
 // Unique credentials per run so reruns don't collide on "email already registered".
 function freshEmail() {
@@ -26,7 +27,7 @@ test("signup with email/password lands in /app, then signout returns to /welcome
   await page.getByLabel("Full name").fill("E2E Tester");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-  await page.getByRole("button", { name: /create account/i }).click();
+  await createAccount(page);
 
   // Confirmations are OFF for the demo (§9): signup returns a session, so the
   // /intent step is reachable and /app loads behind the proxy guard.
@@ -60,7 +61,7 @@ test("an existing account can sign in to /app", async ({ page }) => {
   await page.getByLabel("Full name").fill("E2E Returning");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-  await page.getByRole("button", { name: /create account/i }).click();
+  await createAccount(page);
   await expect(page).toHaveURL(/\/intent$/);
   await page.getByRole("button", { name: /continue/i }).click();
   await expect(page).toHaveURL(/\/app$/);
@@ -83,7 +84,7 @@ test("what was filled in while the page loaded signs in", async ({ page, context
   await page.getByLabel("Full name").fill("Early Typer");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-  await page.keyboard.press("Enter");
+  await createAccount(page, () => page.getByLabel("Password", { exact: true }).press("Enter"));
   await expect(page).toHaveURL(/\/intent$/);
   await context.clearCookies();
 
@@ -119,7 +120,7 @@ test("looking at venue setup changes nothing, and a player stays on the player s
   await page.getByLabel("Full name").fill("E2E Undecided");
   await page.getByLabel("Email").fill(freshEmail());
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-  await page.getByRole("button", { name: /create account/i }).click();
+  await createAccount(page);
   await expect(page).toHaveURL(/\/intent$/);
 
   await page.getByRole("link", { name: /own or run a venue/i }).click();
