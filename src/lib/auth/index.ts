@@ -1,12 +1,13 @@
 import { config } from "@/lib/config";
+import { connection } from "./connection";
 import { AuthError } from "./errors";
 import type { AccountAdmin, AuthProvider } from "./types";
 import { SupabaseAccountAdmin, SupabaseAuthProvider } from "./supabase";
 
 export type { AccountAdmin, AuthProvider, AuthUser, SignUpMeta } from "./types";
 
-export function getAuthProvider(): AuthProvider {
-  return SupabaseAuthProvider.fromConfig(config.supabaseUrl, config.supabaseAnonKey);
+export async function getAuthProvider(): Promise<AuthProvider> {
+  return SupabaseAuthProvider.fromConfig(config.supabaseUrl, await connection());
 }
 
 export function getAccountAdmin(): AccountAdmin {

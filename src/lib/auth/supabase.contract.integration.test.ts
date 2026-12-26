@@ -25,7 +25,11 @@ afterAll(async () => {
 describe("SupabaseAuthProvider (integration)", () => {
   runContract(
     "SupabaseAuthProvider",
-    () => SupabaseAuthProvider.fromConfig(config.supabaseUrl, config.supabasePublishableKey),
+    () =>
+      SupabaseAuthProvider.fromConfig(config.supabaseUrl, {
+        key: config.supabasePublishableKey,
+        headers: {},
+      }),
     emailBase,
   );
 });

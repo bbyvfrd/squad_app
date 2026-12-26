@@ -18,14 +18,14 @@ export const someEmail = () => `account-${newId()}@example.com`;
 
 // An account that can really sign in, unlike booking.fixtures' createUser.
 export async function signUp(fullName = "Account Test", email = someEmail()): Promise<AuthUser> {
-  const user = await getAuthProvider().signUp(email, PASSWORD, { fullName });
+  const user = await (await getAuthProvider()).signUp(email, PASSWORD, { fullName });
   made.push(user.id);
   return user;
 }
 
 export const canSignIn = (email: string, password: string): Promise<boolean> =>
   getAuthProvider()
-    .signIn(email, password)
+    .then((auth) => auth.signIn(email, password))
     .then(
       () => true,
       () => false,

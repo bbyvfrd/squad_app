@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { config } from "@/lib/config";
 import { RESET_COOKIE, RESET_COOKIE_OPTIONS, RESET_MAX_AGE } from "./cookie-options";
+import { connection } from "./connection";
 import { createSupabaseServerClient } from "./server-client";
 import { AuthError, mapSupabaseError } from "./errors";
 import { createServerSideClient } from "./supabase";
@@ -71,7 +72,8 @@ export async function signOutWeb(): Promise<void> {
 // with the code, but this browser doesn't get that session yet, only a cookie to go on with. So
 // someone who stops here is not signed in, and whoever was signed in here still is.
 export async function checkResetCodeWeb({ email, code }: ResetCodeInput): Promise<void> {
-  const { data, error } = await resetClient().auth.verifyOtp({
+  const supabase = await resetClient();
+  const { data, error } = await supabase.auth.verifyOtp({
     email,
     token: code,
     type: "recovery",
@@ -88,7 +90,7 @@ export async function resetPasswordWeb(password: string): Promise<AuthUser> {
   const store = await cookies();
   const token = store.get(RESET_COOKIE)?.value;
   if (!token) throw new AuthError("RESET_EXPIRED", 400);
-  const supabase = resetClient();
+  const supabase = await resetClient();
   const { data, error } = await supabase.auth.refreshSession({ refresh_token: token });
   if (error) {
     const refused = mapSupabaseError(error);
@@ -122,7 +124,7 @@ export async function resetPasswordWeb(password: string): Promise<AuthUser> {
   return { id: session.user.id, email: session.user.email ?? "" };
 }
 
-const resetClient = () => createServerSideClient(config.supabaseUrl, config.supabasePublishableKey);
+const resetClient = async () => createServerSideClient(config.supabaseUrl, await connection());
 
 const keepReset = async (token: string) =>
   void (await cookies()).set(RESET_COOKIE, token, RESET_COOKIE_OPTIONS);

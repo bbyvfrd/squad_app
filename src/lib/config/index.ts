@@ -47,10 +47,7 @@ export type Config = {
   nodeEnv: "development" | "test" | "production";
   databaseUrl: string;
   supabaseUrl: string;
-  // Resolved client key: publishable ?? anon. supabaseAnonKey points at the same
-  // resolved value so current consumers don't churn; @supabase/ssr reads the
-  // publishable field. Both are non-empty because the refine guarantees one source.
-  supabaseAnonKey: string;
+  // publishable ?? anon: the refine guarantees one of them.
   supabasePublishableKey: string;
   supabaseServiceRoleKey?: string;
   authCookieDomain?: string;
@@ -74,7 +71,6 @@ export function parseEnv(env: Record<string, string | undefined>): Config {
     nodeEnv: e.NODE_ENV,
     databaseUrl: e.DATABASE_URL,
     supabaseUrl: e.NEXT_PUBLIC_SUPABASE_URL,
-    supabaseAnonKey: clientKey,
     supabasePublishableKey: clientKey,
     supabaseServiceRoleKey: e.SUPABASE_SERVICE_ROLE_KEY,
     authCookieDomain: e.AUTH_COOKIE_DOMAIN,

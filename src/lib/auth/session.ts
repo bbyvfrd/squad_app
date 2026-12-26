@@ -2,6 +2,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { config } from "@/lib/config";
+import { connection } from "./connection";
 import { AuthError } from "./errors";
 import { getAuthProvider } from "./index";
 import type { AuthUser } from "./types";
@@ -12,11 +13,13 @@ export async function getCurrentUser(req?: Request): Promise<AuthUser | null> {
   // 1) NATIVE seam — a present-but-invalid Bearer must NOT fall through to cookie.
   const authz = req?.headers.get("authorization");
   const bearer = authz?.match(/^Bearer\s+(.+)$/i)?.[1];
-  if (bearer) return getAuthProvider().verify(bearer); // verify() === getClaims(token), local JWKS
+  if (bearer) return (await getAuthProvider()).verify(bearer); // verify() === getClaims(token), local JWKS
 
   // 2) WEB path — verify the SSR cookie session, read-only (proxy owns refresh writes).
   const store = await cookies();
-  const sb = createServerClient(config.supabaseUrl, config.supabasePublishableKey, {
+  const { key, headers } = await connection();
+  const sb = createServerClient(config.supabaseUrl, key, {
+    global: { headers },
     cookies: { getAll: () => store.getAll(), setAll: () => {} },
   });
   const { data, error } = await sb.auth.getClaims();

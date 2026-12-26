@@ -124,6 +124,7 @@ merge to main → [ci.yml gates pass]
 ### Deployment strategy & rollback
 
 - **Region:** `vercel.json` runs the server code in Frankfurt (`fra1`), next to the database (`supabase_region = "eu-central-1"`). Vercel's default is Washington, which makes every query cross the ocean. Move both together.
+- **The person's address:** login limits count by it, and the app reads it from `x-forwarded-for`. Vercel overwrites whatever the browser sends there. Any other host needs a proxy in front that does the same, or a browser could pick its own address.
 - **Blue-green is native:** Vercel deploys atomically (new build goes live by instant alias swap; old build stays warm). No infra needed.
 - **Canary (% traffic shifting) is deferred** to the container-host phase (Argo Rollouts / Flagger). Premature before there is traffic to split.
 - **Automated rollback:** every prior deployment is retained. `rollback.yml` (manual dispatch **and** auto-triggered by the failed health gate) re-promotes the last-known-good deployment. The pattern — _health-check → promote-previous-on-failure_ — is platform-agnostic and carries to the container-host phase unchanged.

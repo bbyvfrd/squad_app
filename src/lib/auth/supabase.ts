@@ -1,18 +1,20 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { AccountAdmin, AuthProvider, AuthUser, SignUpMeta } from "./types";
+import type { Connection } from "./connection";
 import { AuthError, mapSupabaseError } from "./errors";
 
 // One instance serves one request: its session lives in memory and is never renewed.
-export const createServerSideClient = (url: string, key: string) =>
+export const createServerSideClient = (url: string, { key, headers }: Connection) =>
   createClient(url, key, {
+    global: { headers },
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
 
 export class SupabaseAuthProvider implements AuthProvider {
   constructor(private readonly sb: SupabaseClient) {}
 
-  static fromConfig(url: string, anonKey: string): SupabaseAuthProvider {
-    return new SupabaseAuthProvider(createServerSideClient(url, anonKey));
+  static fromConfig(url: string, connection: Connection): SupabaseAuthProvider {
+    return new SupabaseAuthProvider(createServerSideClient(url, connection));
   }
 
   async signUp(email: string, password: string, meta: SignUpMeta): Promise<AuthUser> {
@@ -90,7 +92,9 @@ export class SupabaseAccountAdmin implements AccountAdmin {
   constructor(private readonly sb: SupabaseClient) {}
 
   static fromConfig(url: string, serviceRoleKey: string): SupabaseAccountAdmin {
-    return new SupabaseAccountAdmin(createServerSideClient(url, serviceRoleKey));
+    return new SupabaseAccountAdmin(
+      createServerSideClient(url, { key: serviceRoleKey, headers: {} }),
+    );
   }
 
   async closeAccount(id: string): Promise<void> {
