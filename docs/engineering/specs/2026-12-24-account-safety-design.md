@@ -42,7 +42,7 @@ It happens at once and can't be undone.
 
 - Someone blocks a player from their name in a game, from the organizer's card or from Manage requests.
 - Neither sees the other's games in the lists, can open them or can ask to play. The answer is "not found", never that there is a block. Nobody is told that they were blocked.
-- The blocked player loses any spot or request in the blocker's upcoming games.
+- The blocked player loses any spot or request in the blocker's upcoming games. They get the usual notice that they are out, and the game is then hidden from them too, also in My games.
 - A spot the blocker has in the other's game stays, until they leave it. They would otherwise lose a game over a tap.
 - Both can still be in someone else's game. SQUAD doesn't decide for that organizer.
 - The invite page of a game is public and doesn't know who is looking, so it still opens. Asking to play from it doesn't work.

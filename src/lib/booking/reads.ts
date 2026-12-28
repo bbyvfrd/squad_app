@@ -41,7 +41,7 @@ import type { City } from "@/lib/venues/types";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { BookingError } from "./errors";
 import { pendingInOrder, type Tx } from "./facts";
-import { displayStatus, hasStarted, spotsLeft } from "./rules";
+import { displayStatus, hasStarted, isIn, spotsLeft } from "./rules";
 import type { GameFilters } from "./schemas";
 import { APP_TIME_ZONE, bakuDayBounds, bakuDays, TIME_HOURS } from "./time";
 import {
@@ -54,6 +54,7 @@ import {
   type GameTerms,
   type GameVenue,
   type Page,
+  type ParticipationStatus,
   type Person,
   type SportKey,
   type Viewer,
@@ -258,9 +259,9 @@ export async function getGameDetail(
   if (!row) throw new BookingError("NOT_FOUND");
   const { summaries, rosters } = await buildSummaries(viewerId, [row], now);
   const [game] = summaries;
-  // Kept apart from the organizer, it is not there. Someone who asked for a spot before that
-  // still sees what became of it.
-  if (!game.viewer.participationId && (await isBlockedBetween(db, viewerId, row.organizerId))) {
+  // Kept apart from the organizer, it is not there, unless they still have a spot or a request
+  // of their own to leave.
+  if (!isIn(game.viewer.status) && (await isBlockedBetween(db, viewerId, row.organizerId))) {
     throw new BookingError("NOT_FOUND");
   }
   const [[skill], waiting] = await Promise.all([
@@ -442,25 +443,29 @@ export async function listMyGames(
   now: Date = new Date(),
 ): Promise<GameSummary[]> {
   const timing = q.when === "upcoming" ? gt(games.startsAt, now) : lte(games.startsAt, now);
+  const mine = (statuses?: ParticipationStatus[]) =>
+    inArray(
+      games.id,
+      db
+        .select({ id: participations.gameId })
+        .from(participations)
+        .where(
+          and(
+            eq(participations.playerId, viewerId),
+            statuses && inArray(participations.status, statuses),
+          ),
+        ),
+    );
+  const active = mine(["requested", "approved"]);
   const whose =
     q.role === "hosting"
       ? eq(games.organizerId, viewerId)
       : and(
           ne(games.organizerId, viewerId), // the organizer's own spot is not "playing"
-          inArray(
-            games.id,
-            db
-              .select({ id: participations.gameId })
-              .from(participations)
-              .where(
-                and(
-                  eq(participations.playerId, viewerId),
-                  q.activeOnly
-                    ? inArray(participations.status, ["requested", "approved"])
-                    : undefined,
-                ),
-              ),
-          ),
+          // what they are no longer in goes by the same rule as getGameDetail
+          q.activeOnly
+            ? active
+            : or(active, and(mine(), notBlockedFrom(viewerId, games.organizerId))),
         );
   const order =
     q.when === "upcoming"

@@ -68,7 +68,7 @@ paths:
 
 - Logic is in `src/lib/safety/`; the browser writes through `safetyClient`. `PersonSheet` is the one way to report or block someone.
 - A block works both ways: a list of games, or a way to join one, must leave out people blocked either way, with `notBlockedFrom` or `isBlockedBetween` from `src/lib/safety/blocked.ts`. The refusal is `NOT_FOUND`, never that there is a block.
-- Someone who already has a place in a game still sees it. A game chat is the exception: there a block only hides from the one who blocked, see above.
+- Someone who still has a spot or a waiting request in a game sees it. A declined, removed or cancelled one doesn't count: the game is hidden from its page and from My games. A game chat is the exception: there a block only hides from the one who blocked, see above.
 
 ## Schema
 
