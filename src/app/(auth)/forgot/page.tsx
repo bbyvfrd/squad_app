@@ -11,6 +11,7 @@ import {
   emailError,
   FormErrorAlert,
   formErrorOf,
+  LONG_PASSWORD,
   type FormError,
 } from "@/components/auth/form-error";
 import { OtpInput } from "@/components/auth/otp-input";
@@ -18,7 +19,7 @@ import { PasswordField } from "@/components/auth/password-field";
 import { useLeave } from "@/components/auth/use-leave";
 import { AuthClientError, authClient } from "@/lib/auth/client";
 import { afterSignIn, withNext } from "@/lib/auth/routing";
-import { PASSWORD_MIN } from "@/lib/auth/schemas";
+import { PASSWORD_MIN, passwordTooLong } from "@/lib/auth/schemas";
 import { readNext, useNext } from "@/lib/auth/use-next";
 
 // Reset a forgotten password: the email, then the code it got, then a new password, which also
@@ -125,11 +126,13 @@ export default function ForgotPage() {
       setStep("password");
     });
 
-  const savePassword = () =>
-    run(async () => {
+  const savePassword = () => {
+    if (passwordTooLong(password)) return setError(LONG_PASSWORD);
+    return run(async () => {
       const user = await authClient.resetPassword(password);
       leave(afterSignIn(user.accountType, readNext()));
     });
+  };
 
   const goTo = (to: typeof step) => {
     setError(null);

@@ -107,7 +107,7 @@ export default function SignInPage() {
 
   return (
     <AuthScreen padding="64px 26px 30px">
-      <BackButton onClick={() => router.push("/welcome")} />
+      <BackButton onClick={() => router.push(withNext("/welcome", next))} />
 
       <h1 style={{ ...titleStyle, marginTop: 26, marginBottom: 6 }}>Welcome back</h1>
       <p style={subStyle}>Sign in with your email.</p>

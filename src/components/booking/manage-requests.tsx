@@ -256,16 +256,23 @@ function Summary({ game }: { game: GameDetail }) {
             {game.confirmedCount} of {game.capacity}
             <small>confirmed</small>
           </div>
-          {/* a cancelled game has no spots to offer */}
-          {!cancelled && (
+          {/* a cancelled or started game has no spots to offer */}
+          {!cancelled && !game.started && (
             <div className="v1-sumcard-sub">
               {left === 0 ? "No spots left" : `${left} ${left === 1 ? "spot" : "spots"} left`}
             </div>
           )}
         </div>
-        <StatusBadge kind="game" status={game.status} />
+        {!(game.started && game.status === "open") && (
+          <StatusBadge kind="game" status={game.status} />
+        )}
       </div>
-      <Spots taken={game.confirmedCount} capacity={game.capacity} cancelled={cancelled} />
+      <Spots
+        taken={game.confirmedCount}
+        capacity={game.capacity}
+        cancelled={cancelled}
+        past={game.started}
+      />
     </div>
   );
 }

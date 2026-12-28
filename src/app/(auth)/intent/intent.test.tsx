@@ -6,7 +6,8 @@ import { ApiClientError } from "@/lib/api/client";
 import { profileClient } from "@/lib/profile/client";
 
 // next/navigation has no provider in jsdom: stub the router.
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/lib/profile/client", () => ({ profileClient: { update: vi.fn() } }));
 
 import { newPage } from "@/components/auth/use-leave";
@@ -39,6 +40,17 @@ describe("IntentPage", () => {
     const link = screen.getByRole("link", { name: /own or run a venue\?/i });
     expect(link).toHaveAttribute("href", "/venue/setup");
     expect(link).toHaveTextContent("Set up a venue account and list it");
+  });
+
+  it("keeps the game of an invite link on the way back and to a venue account", () => {
+    window.history.replaceState(null, "", "/intent?next=%2Fapp%2Fgames%2F1");
+    render(<IntentPage />);
+    expect(screen.getByRole("link", { name: /own or run a venue\?/i })).toHaveAttribute(
+      "href",
+      "/venue/setup?next=%2Fapp%2Fgames%2F1",
+    );
+    tap("Back");
+    expect(push).toHaveBeenCalledWith("/signup?next=%2Fapp%2Fgames%2F1");
   });
 
   it("saves the picked sports, then goes Home", async () => {

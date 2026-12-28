@@ -3,8 +3,9 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const push = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push, back: vi.fn() }),
 }));
 vi.mock("next/link", () => ({
   default: ({ children, href }: { children: React.ReactNode; href: string }) => (
@@ -49,6 +50,13 @@ describe("SignInPage", () => {
     expect(screen.queryByRole("button", { name: /phone|google|apple/i })).not.toBeInTheDocument();
     expect(screen.queryByText("or")).not.toBeInTheDocument();
     expect(screen.queryByText(/phone/i)).not.toBeInTheDocument();
+  });
+
+  it("goes back to the introduction, with where they were going", () => {
+    window.history.replaceState(null, "", "/signin?next=%2Fapp%2Fgames%2F1");
+    render(<SignInPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(push).toHaveBeenCalledWith("/welcome?next=%2Fapp%2Fgames%2F1");
   });
 
   it("offers a password reset, and keeps where they were going", () => {

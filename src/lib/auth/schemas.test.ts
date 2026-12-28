@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { signupSchema, signinSchema } from "./schemas";
+import { signupSchema, signinSchema, PERSON_NAME_MAX } from "./schemas";
 
 describe("signupSchema", () => {
   it("accepts a valid email-branch signup body", () => {
@@ -32,6 +32,28 @@ describe("signupSchema", () => {
         fullName: "Ada",
       }),
     ).toThrow();
+  });
+
+  it("counts the longest password in bytes, as Supabase does", () => {
+    const takes = (password: string) =>
+      signupSchema.safeParse({ email: "a@example.com", password, fullName: "Ada" }).success;
+    expect(takes("a".repeat(72))).toBe(true);
+    expect(takes("a".repeat(73))).toBe(false);
+    expect(takes("ə".repeat(36))).toBe(true);
+    expect(takes("ə".repeat(37))).toBe(false);
+  });
+
+  it("rejects a name that would not fit in the session cookie, or in the database", () => {
+    const takes = (name: string) =>
+      signupSchema.safeParse({
+        email: "a@example.com",
+        password: "longenough",
+        fullName: name,
+        displayName: name,
+      }).success;
+    expect(takes("ə".repeat(PERSON_NAME_MAX))).toBe(true);
+    expect(takes("ə".repeat(PERSON_NAME_MAX + 1))).toBe(false);
+    expect(takes("A\u0000da")).toBe(false);
   });
 
   it("rejects a blank (whitespace-only) fullName", () => {

@@ -31,12 +31,30 @@ export function usePlaceSearch(query: string | undefined, near: Point | null, of
     return () => controller.abort();
   }, [long, query, near]);
 
-  async function open(hit: PlaceHit): Promise<PlaceDetail> {
-    const place = await placesClient.get(hit.id, session.current ?? undefined);
-    session.current = null; // the pick ended it
-    return place;
+  // Counts up when a place starts to open, and when someone goes on to something else meanwhile.
+  const turn = useRef(0);
+  const goOn = () => void turn.current++;
+  useEffect(() => goOn, []);
+
+  // Null when nobody waits for it any more: a slow answer must not pull them back.
+  async function open(hit: PlaceHit): Promise<PlaceDetail | null> {
+    const mine = ++turn.current;
+    try {
+      const place = await placesClient.get(hit.id, session.current ?? undefined);
+      session.current = null; // the pick ended it
+      return mine === turn.current ? place : null;
+    } catch (err) {
+      if (mine === turn.current) throw err;
+      return null;
+    }
   }
 
-  // The last answer stays while the next one is on its way.
-  return { long, answer: long ? answer : null, settled: answer?.query === query, open };
+  return {
+    long,
+    answer: long ? answer : null, // the last one stays while the next is on its way
+    // nothing more is coming for what was asked: it was answered, or is too short to ask for
+    settled: query !== undefined && (!long || answer?.query === query),
+    open,
+    goOn,
+  };
 }

@@ -315,6 +315,21 @@ describe("phones", () => {
     });
   });
 
+  it("can still hear of a message once the game has started, until the chat closes", async () => {
+    const { org, player, gameId } = await confirmed();
+    await saveSubscription(player, target(player));
+    const now = new Date();
+    const startsAt = new Date(now.getTime() - 2 * HOUR);
+    await db.update(games).set({ startsAt, endsAt: null }).where(eq(games.id, gameId));
+    // what came before the message is no news here
+    await markSeen(player, { upTo: now });
+    const sent = new Date(now.getTime() - HOUR / 60);
+    await notify(db, { kind: "chat_message", to: player, gameId, actorId: org, now: sent });
+    await deliverPushes(now);
+    const ttl = sentTo(player).map((call) => call[3]);
+    expect(ttl).toEqual([22 * 3600]);
+  });
+
   it("hear nothing that was read in the meantime or is an hour old", async () => {
     const { org, player, gameId } = await setup();
     await saveSubscription(player, target(player));

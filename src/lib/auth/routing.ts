@@ -26,9 +26,9 @@ export function afterSignIn(type: AccountType | null, next: string | null): stri
 // After "How will you use SQUAD?", which makes the account a player.
 export const afterIntent = (next: string | null): string => pageOn("/app", next) ?? "/app";
 
-// The sign-up steps carry a player's page along to the end.
+// The sign-up steps carry a player's page along to the end, and so does Back between them.
 export function withNext(
-  path: "/signup" | "/signin" | "/intent" | "/forgot",
+  path: "/welcome" | "/signup" | "/signin" | "/intent" | "/forgot" | "/venue/setup",
   next: string | null,
 ): string {
   const page = pageOn("/app", next);

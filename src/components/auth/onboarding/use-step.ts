@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { goBack } from "@/lib/ui/go-back";
 
 // Which step of the introduction is open. It lives in the address (/welcome#request), so the
 // phone's own Back goes one step back, a reload stays, and sign-up can return to the last step.
@@ -37,7 +38,7 @@ export function useStep(steps: readonly string[]) {
     if (index === 0) return;
     // the step before is in the history, unless someone arrived in the middle
     const state = window.history.state as { fromStep?: boolean } | null;
-    if (state?.fromStep) return window.history.back();
+    if (state?.fromStep) return void goBack();
     window.history.replaceState(null, "", address(steps[index - 1]));
     tell();
   }

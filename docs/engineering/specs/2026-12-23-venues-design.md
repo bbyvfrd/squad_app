@@ -174,7 +174,7 @@ type GameVenue = { id: string; name: string; address: string; city: City } | nul
 | Edit listing | `/venue/listings/[id]/edit` | own venue | `updateVenue`, `removeVenue` |
 | Preview | a view inside the form | form values | |
 
-- The preview renders the same component as the player's venue page, with its buttons off. It shows what is in the form, so it also works before the first save. Opened from the dashboard, where the listing is already live, it has only an Edit button.
+- The preview renders the same component as the player's venue page, with its buttons off. It shows what is in the form, so it also works before the first save. Opened from the dashboard, where the listing is already live, it has only an Edit button. When it was opened from the form, the phone's Back returns to the form, like Edit.
 - The picker loads venues for the chosen sport first, then all others. It has the same search as the tab.
 - While no live venue exists, the location screen of Create game has no venues and asks for none. The rest of it is in the [place search spec](2026-12-24-place-search-design.md).
 - Without a live venue the Venues tab says so and offers Create game (V7).

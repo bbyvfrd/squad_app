@@ -129,6 +129,8 @@ beforeAll(() => {
 });
 beforeEach(() => {
   vi.resetAllMocks();
+  // jsdom tells of a step back only when it leads to a place it hasn't been back to before
+  window.history.pushState(null, "");
   vi.stubGlobal("scrollTo", vi.fn());
   URL.createObjectURL = vi.fn(() => "blob:chosen"); // jsdom has neither
   URL.revokeObjectURL = vi.fn();
@@ -381,6 +383,7 @@ describe("the preview", () => {
     expect(screen.getByText("Updated today")).toBeInTheDocument();
 
     click("Edit");
+    await waitFor(() => expect(field(/^name/i)).toBeInTheDocument());
     await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
     expect(field(/^name/i)).toHaveValue(" Sahil Park ");
     expect(button("Football")).toHaveAttribute("aria-pressed", "true");
@@ -403,7 +406,29 @@ describe("the preview", () => {
     expect(create).toHaveBeenCalledTimes(2);
   });
 
-  it("of a live listing has only Edit until something changes", () => {
+  it("gives way to the form on the phone's Back, with nothing lost", async () => {
+    showNew();
+    fillValid();
+    click("Preview");
+    expect(screen.getByText("Preview.")).toBeInTheDocument();
+    window.history.back();
+    await waitFor(() => expect(field(/^name/i)).toHaveValue(" Sahil Park "));
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("goes back once for two quick taps on Edit", async () => {
+    showNew();
+    fillValid();
+    click("Preview");
+    const back = vi.spyOn(window.history, "back");
+    click("Edit");
+    click("Edit");
+    await waitFor(() => expect(field(/^name/i)).toBeInTheDocument());
+    expect(back).toHaveBeenCalledOnce();
+    back.mockRestore();
+  });
+
+  it("of a live listing has only Edit until something changes", async () => {
     showEdit("preview");
     expect(screen.getByRole("heading", { level: 1, name: "Sahil Park" })).toBeInTheDocument();
     expect(screen.getByText("Updated 28 May 2026")).toBeInTheDocument();
@@ -418,7 +443,7 @@ describe("the preview", () => {
     expect(button("Edit")).toBeInTheDocument();
     expect(button("Save changes")).toBeInTheDocument();
     click("Back"); // to the form now, not away from the changes
-    expect(field(/^name/i)).toHaveValue("Sahil Arena");
+    await waitFor(() => expect(field(/^name/i)).toHaveValue("Sahil Arena"));
   });
 });
 

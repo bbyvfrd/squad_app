@@ -103,6 +103,16 @@ describe("changing the name and city", () => {
     expect(nameBox()).not.toHaveAttribute("aria-invalid");
   });
 
+  it("asks for a shorter one when an older name is over the limit", () => {
+    card();
+    tap("Edit your details");
+    expect(nameBox()).toHaveAttribute("maxlength", "80");
+    type("L".repeat(81));
+    tap("Save");
+    expect(nameBox()).toHaveAccessibleDescription(/Shorten your name/);
+    expect(server).not.toHaveBeenCalled();
+  });
+
   it("sends once for a double tap", async () => {
     card();
     tap("Edit your details");

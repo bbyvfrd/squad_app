@@ -9,6 +9,12 @@ export type FormError = {
   fields?: readonly ("name" | "email" | "password")[];
 };
 
+export const LONG_PASSWORD: FormError = {
+  title: "Choose a shorter password",
+  message: "This one is too long.",
+  fields: ["password"],
+};
+
 export function FormErrorAlert({ error }: { error: FormError | null }) {
   if (!error) return null;
   return (

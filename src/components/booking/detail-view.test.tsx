@@ -143,6 +143,9 @@ describe("DetailView actions", () => {
   it("shows read only banners", () => {
     const { rerender } = render(<DetailView now={NOW} game={game({ started: true })} />);
     expect(screen.getByText("This game has started")).toBeInTheDocument();
+    // nothing that sounds like it can still be joined
+    expect(screen.queryByText("Open")).toBeNull();
+    expect(screen.queryByText(/spots left/)).toBeNull();
     rerender(
       <DetailView
         now={NOW}

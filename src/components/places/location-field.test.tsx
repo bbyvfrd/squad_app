@@ -473,6 +473,27 @@ describe("a place from Google Maps", () => {
     expect(dialog().getByText("Search isn't available right now.")).toBeInTheDocument();
     expect(dialog().getByRole("button", { name: /Use "nowhere else"/ })).toBeInTheDocument();
   });
+  it("takes a name too short to search for, but offers none before the first search", async () => {
+    await open({ google: true });
+    type("GZ");
+    const offer = () => dialog().queryByRole("button", { name: /^Use "GZ"/ });
+    expect(offer()).toBeNull();
+    await wait(300);
+    fireEvent.click(offer()!);
+    expect(nameBox()).toHaveValue("GZ");
+  });
+  it("doesn't pull anyone back who went on while a place was opening", async () => {
+    let answer!: (detail: typeof DETAIL) => void;
+    get().mockReturnValue(new Promise((done) => (answer = done)));
+    await open({ google: true });
+    await find("school");
+    click(/School 20/);
+    click(/Put a pin on the map/);
+    expect(title()).toHaveTextContent("Place the pin");
+    answer(DETAIL);
+    await wait();
+    expect(title()).toHaveTextContent("Place the pin");
+  });
   it("says when a place didn't load, and can be picked again", async () => {
     await open({ google: true });
     await find("school");

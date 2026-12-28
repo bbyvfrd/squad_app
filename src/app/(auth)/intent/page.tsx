@@ -11,8 +11,8 @@ import { usePickedSports } from "@/components/auth/onboarding/picked-sports";
 import { VendorLaunch } from "@/components/auth/vendor-launch";
 import { Alert } from "@/components/ui/alert";
 import { ApiClientError } from "@/lib/api/client";
-import { afterIntent } from "@/lib/auth/routing";
-import { readNext } from "@/lib/auth/use-next";
+import { afterIntent, withNext } from "@/lib/auth/routing";
+import { readNext, useNext } from "@/lib/auth/use-next";
 import { SPORT_KEYS, type SportKey } from "@/lib/booking/types";
 import { AVATAR_SETS, type AvatarKey } from "@/lib/profile/avatars";
 import { profileClient } from "@/lib/profile/client";
@@ -54,6 +54,7 @@ const subStyle: CSSProperties = {
 
 export default function IntentPage() {
   const router = useRouter();
+  const next = useNext();
   // starts with the sports picked in the introduction, until a chip is tapped here
   const carried = usePickedSports();
   const [changed, setChanged] = useState<SportKey[] | null>(null);
@@ -93,7 +94,7 @@ export default function IntentPage() {
           marginBottom: 18,
         }}
       >
-        <BackButton onClick={() => router.push("/signup")} />
+        <BackButton onClick={() => router.push(withNext("/signup", next))} />
         <button type="button" className="chip-skip" onClick={leave}>
           Skip
         </button>
@@ -134,7 +135,7 @@ export default function IntentPage() {
       <div style={{ flex: 1, minHeight: 10 }} />
 
       <div style={{ marginBottom: 14 }}>
-        <VendorLaunch />
+        <VendorLaunch href={withNext("/venue/setup", next)} />
       </div>
 
       {error && (

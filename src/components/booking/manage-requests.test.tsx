@@ -155,6 +155,8 @@ describe("ManageRequests", () => {
     render(screenFor(game({ started: true })));
     expect(screen.getByText("This game has started")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /approve|decline|remove/i })).toBeNull();
+    expect(screen.queryByText("Open")).toBeNull();
+    expect(screen.queryByText(/spots? left/)).toBeNull();
   });
 });
 
