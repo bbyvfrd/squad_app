@@ -68,7 +68,6 @@ describe("InviteView", () => {
   ] as const)("offers other games when it can't be joined: %j", (over, notice) => {
     show(over);
     expect(screen.getByText(notice)).toBeInTheDocument();
-    expect(screen.queryByText("Open")).toBeNull();
     expect(links()).toEqual([["Find another game", "/signup?next=%2Fapp%2Fgames"]]);
   });
 });

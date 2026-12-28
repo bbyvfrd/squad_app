@@ -5,7 +5,6 @@ import { V1Box, V1Field } from "@/components/booking/v1-field";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { CityField } from "@/components/venues/city-field";
-import { PERSON_NAME_MAX } from "@/lib/auth/schemas";
 import { profileClient } from "@/lib/profile/client";
 import { profileChangeSchema } from "@/lib/profile/schemas";
 import type { Profile } from "@/lib/profile/types";
@@ -38,8 +37,7 @@ export function DetailsCard({
 
   function submit() {
     if (profileChangeSchema.safeParse(draft).success) return void edit.save();
-    // the city comes from a list
-    setNameError(draft.name.trim() ? "Shorten your name" : "Enter your name");
+    setNameError("Enter your name"); // the city comes from a list
     document.getElementById("field-name")?.focus();
   }
 
@@ -85,7 +83,6 @@ export function DetailsCard({
                   setNameError(undefined);
                 }}
                 autoComplete="name"
-                maxLength={PERSON_NAME_MAX}
                 required
               />
             </V1Box>

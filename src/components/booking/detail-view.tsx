@@ -291,9 +291,7 @@ export function DetailView({
           <BackToList fallback="/app/games" />
           <div className="v1-badges">
             {organizing && <StatusBadge kind="viewer" status="hosting" />}
-            {!(game.started && game.status === "open") && (
-              <StatusBadge kind="game" status={game.status} />
-            )}
+            <StatusBadge kind="game" status={game.status} />
             {inviting && <ShareButton game={game} now={now} />}
           </div>
         </div>
@@ -503,7 +501,6 @@ function Roster({
         taken={game.confirmedCount}
         capacity={game.capacity}
         cancelled={game.status === "cancelled"}
-        past={game.started}
       />
       <div className="v1-people">
         {shown.map((p) => {

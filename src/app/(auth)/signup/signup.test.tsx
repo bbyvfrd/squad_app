@@ -76,11 +76,6 @@ describe("SignUpPage", () => {
     });
   });
 
-  it("stops a name at the longest one an account can have", () => {
-    render(<SignUpPage />);
-    expect(screen.getByLabelText("Full name")).toHaveAttribute("maxlength", "80");
-  });
-
   it("shows an inline error and does not navigate when signUp fails", async () => {
     signUp.mockRejectedValueOnce(new AuthClientError("EMAIL_TAKEN", 409));
     render(<SignUpPage />);

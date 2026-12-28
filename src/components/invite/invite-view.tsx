@@ -68,9 +68,7 @@ export function InviteView({
       <SportTint sport={game.sport} className={cn("v1-hero", state === "cancelled" && "is-muted")}>
         <div className="v1-hero-top">
           <InviteBrand />
-          {!(game.started && game.status === "open") && (
-            <StatusBadge kind="game" status={game.status} />
-          )}
+          <StatusBadge kind="game" status={game.status} />
         </div>
         <div className="v1-hero-bottom">
           <SportGlyph sport={game.sport} className="v1-hero-glyph" />
