@@ -8,7 +8,11 @@ export default function VenueSurfaceError({ retry }: { retry: () => void }) {
   return (
     <div className="v1-scroll">
       <div className="mt-s3">
-        <GamesLoadError title="This screen didn't load" retry={retry} />
+        <GamesLoadError
+          title="This screen didn't load"
+          retry={retry}
+          home={{ href: "/venue", label: "Your venues" }}
+        />
       </div>
     </div>
   );

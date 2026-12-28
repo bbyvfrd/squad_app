@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DetailView } from "@/components/booking/detail-view";
 import { requirePlayer } from "@/lib/auth/guards";
@@ -8,6 +9,7 @@ import { idSchema } from "@/lib/booking/schemas";
 import { countUnread } from "@/lib/chat/reads";
 import { inChat } from "@/lib/chat/rules";
 
+export const metadata: Metadata = { title: "Game" };
 export const dynamic = "force-dynamic";
 
 export default async function GamePage({ params }: { params: Promise<{ id: string }> }) {

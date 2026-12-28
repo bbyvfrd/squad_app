@@ -10,7 +10,7 @@ import { Badge } from "./badge";
 
 type StatusBadgeProps =
   | { kind: "participation"; status: ParticipationStatus; className?: string }
-  | { kind: "game"; status: GameStatus; className?: string }
+  | { kind: "game"; status: GameStatus; started?: boolean; className?: string }
   | { kind: "viewer"; status: ViewerBadgeKey; className?: string };
 
 function badgeSpec(props: StatusBadgeProps) {
@@ -25,6 +25,8 @@ function badgeSpec(props: StatusBadgeProps) {
 }
 
 export function StatusBadge(props: StatusBadgeProps) {
+  // nobody can ask for a spot any more, so it is not "Open"
+  if (props.kind === "game" && props.started && props.status === "open") return null;
   const spec = badgeSpec(props);
   return (
     <Badge variant={spec.className} className={props.className}>

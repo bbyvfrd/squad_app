@@ -156,6 +156,7 @@ export default function SignUpPage() {
             onChange={setPassword}
             autoComplete="new-password"
             invalid={error?.fields?.includes("password")}
+            hint={`At least ${PASSWORD_MIN} characters`}
           />
         </div>
 

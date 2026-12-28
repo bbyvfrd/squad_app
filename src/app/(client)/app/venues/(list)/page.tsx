@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { EmptyBlock } from "@/components/booking/empty-block";
 import { ReturnHere } from "@/components/booking/list-return";
 import { ListHead, NotOnTheMap, onTheMap } from "@/components/map/list-head";
@@ -13,6 +14,7 @@ import { isVenueError } from "@/lib/venues/errors";
 import { readVenueFilters, toVenueQuery, venuesHref } from "@/lib/venues/filters";
 import { countVenues, listCities, listVenues, listVenuesOnMap } from "@/lib/venues/reads";
 
+export const metadata: Metadata = { title: "Venues" };
 export const dynamic = "force-dynamic";
 
 // The list of VenuesTab (design/screens/venues, board 50), under the heading and filters in

@@ -15,6 +15,8 @@ type AuFieldProps = {
   autoComplete?: string;
   /** the form was refused because of this field */
   invalid?: boolean;
+  /** what is expected, said before anything goes wrong */
+  hint?: string;
   /** trailing control (e.g. the password reveal button) */
   trailing?: React.ReactNode;
 };
@@ -32,6 +34,7 @@ export function AuField({
   placeholder,
   autoComplete,
   invalid = false,
+  hint,
   trailing,
 }: AuFieldProps) {
   const id = useId();
@@ -65,10 +68,16 @@ export function AuField({
           placeholder={placeholder}
           autoComplete={autoComplete}
           aria-invalid={invalid || undefined}
+          aria-describedby={hint && `${id}-hint`}
           onChange={(e) => onChange(e.target.value)}
         />
         {trailing && <span className={cn("au-input-icon")}>{trailing}</span>}
       </div>
+      {hint && (
+        <p className="au-field-hint" id={`${id}-hint`}>
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

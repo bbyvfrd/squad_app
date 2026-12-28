@@ -506,3 +506,21 @@ a:has(> [data-pending]) {
   opacity: 0.4;
   cursor: default;
 }
+
+/* 22. The keyboard focus ring of a ghost icon button. The vendored .is-ghost comes after
+       :focus-visible and takes its ring away. Upstream to the SQUAD system later, then
+       delete. */
+.sq-iconbtn.is-ghost:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+/* 23. A small button is 40px tall: its touch area reaches the 44px target without moving
+       anything. Upstream to the SQUAD system later, then delete. */
+.sq-btn-sm {
+  position: relative;
+}
+.sq-btn-sm::after {
+  content: "";
+  position: absolute;
+  inset: -2px 0;
+}

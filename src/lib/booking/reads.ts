@@ -20,7 +20,7 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
-import { DELETED_NAME } from "@/lib/account/types";
+import { firstName } from "@/lib/account/types";
 import { db } from "@/lib/db/client";
 import {
   cities,
@@ -309,7 +309,7 @@ export async function getGameInvite(gameId: string, now: Date = new Date()): Pro
     spotsLeft: spotsLeft({ capacity: row.capacity, confirmedCount }),
     status: displayStatus({ status: row.status, capacity: row.capacity, confirmedCount }),
     started: hasStarted(row.startsAt, now),
-    organizerFirstName: organizer === DELETED_NAME ? organizer : organizer.trim().split(/\s+/)[0],
+    organizerFirstName: firstName(organizer),
   };
 }
 

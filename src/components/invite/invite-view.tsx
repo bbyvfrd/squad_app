@@ -10,6 +10,7 @@ import { withNext } from "@/lib/auth/routing";
 import { inviteState, type InviteState } from "@/lib/booking/invite";
 import { formatDayLong, formatTimeRange } from "@/lib/booking/time";
 import type { GameInvite } from "@/lib/booking/types";
+import { startedTitle } from "@/lib/booking/view";
 import { cn } from "@/lib/ui/cn";
 import { sportLabel } from "@/lib/ui/mappings";
 import { venuePlace } from "@/lib/venues/format";
@@ -68,7 +69,7 @@ export function InviteView({
       <SportTint sport={game.sport} className={cn("v1-hero", state === "cancelled" && "is-muted")}>
         <div className="v1-hero-top">
           <InviteBrand />
-          <StatusBadge kind="game" status={game.status} />
+          <StatusBadge kind="game" status={game.status} started={game.started} />
         </div>
         <div className="v1-hero-bottom">
           <SportGlyph sport={game.sport} className="v1-hero-glyph" />
@@ -119,7 +120,12 @@ export function InviteView({
       </div>
 
       <div className="v1-action iv-action">
-        {state !== "open" && <Banner {...CLOSED[state]} />}
+        {state !== "open" && (
+          <Banner
+            {...CLOSED[state]}
+            title={state === "started" ? startedTitle(game, now) : CLOSED[state].title}
+          />
+        )}
         {viewer === "venue" ? (
           <p className="v1-note">You are signed in as a venue. Games are for player accounts.</p>
         ) : state === "cancelled" || state === "started" ? (

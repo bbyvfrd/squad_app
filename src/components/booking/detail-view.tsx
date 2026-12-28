@@ -20,7 +20,13 @@ import { DELETED_NAME } from "@/lib/account/types";
 import { attemptWrite, bookingClient } from "@/lib/booking/client";
 import { formatDayLong, formatTimeRange } from "@/lib/booking/time";
 import type { GameDetail, Person } from "@/lib/booking/types";
-import { detailState, type DetailState, nothingPending, placeLine } from "@/lib/booking/view";
+import {
+  detailState,
+  type DetailState,
+  nothingPending,
+  placeLine,
+  startedTitle,
+} from "@/lib/booking/view";
 import { cn } from "@/lib/ui/cn";
 import { venuePlace } from "@/lib/venues/format";
 import { sportLabel } from "@/lib/ui/mappings";
@@ -229,7 +235,7 @@ export function DetailView({
           id={statusId}
           tone="neutral"
           icon="schedule"
-          title="This game has started"
+          title={startedTitle(game, now)}
           msg="Requests are closed."
         />
       );
@@ -272,7 +278,7 @@ export function DetailView({
             id={statusId}
             tone="neutral"
             icon="schedule"
-            title="This game has started"
+            title={startedTitle(game, now)}
             msg="Requests and changes are closed."
           />
           <PlayAgainLink game={game} />
@@ -291,7 +297,7 @@ export function DetailView({
           <BackToList fallback="/app/games" />
           <div className="v1-badges">
             {organizing && <StatusBadge kind="viewer" status="hosting" />}
-            <StatusBadge kind="game" status={game.status} />
+            <StatusBadge kind="game" status={game.status} started={game.started} />
             {inviting && <ShareButton game={game} now={now} />}
           </div>
         </div>
@@ -501,6 +507,7 @@ function Roster({
         taken={game.confirmedCount}
         capacity={game.capacity}
         cancelled={game.status === "cancelled"}
+        past={game.started}
       />
       <div className="v1-people">
         {shown.map((p) => {
@@ -569,7 +576,7 @@ function PendingRow({ game, names }: { game: GameDetail; names?: string[] }) {
   else if (count > 0) {
     sub = whoAsked(count, names);
     if (full) sub += ". You can approve them when a spot opens.";
-  } else if (others) sub = idle;
+  } else if (others) sub = `${idle}.`;
   else sub = `${idle}. Players who request a spot appear here.`;
 
   const body = (

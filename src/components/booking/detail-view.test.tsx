@@ -143,6 +143,11 @@ describe("DetailView actions", () => {
   it("shows read only banners", () => {
     const { rerender } = render(<DetailView now={NOW} game={game({ started: true })} />);
     expect(screen.getByText("This game has started")).toBeInTheDocument();
+    // nothing reads as still open
+    expect(screen.queryByText("Open")).toBeNull();
+    expect(screen.queryByText(/spots left/)).toBeNull();
+    rerender(<DetailView now="2026-07-01T08:00:00.000Z" game={game({ started: true })} />);
+    expect(screen.getByText("This game is over")).toBeInTheDocument();
     rerender(
       <DetailView
         now={NOW}

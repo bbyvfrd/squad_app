@@ -55,6 +55,8 @@ Out of scope here: `screens-venues.jsx` / `venues.css` (a later plan), and the a
 - The organizer's Pending requests row stays a link with nothing pending while there is a confirmed player, so Remove player stays reachable ("No pending requests."). With only the organizer in, it is static, as designed.
 - Manage requests: the waiting rows are not dimmed while an action runs (the design's 55% opacity takes their text under AA); the disabled buttons carry the state. "Game is full" uses `--fg-body` for the same reason.
 - Manage requests on a cancelled game (not drawn): the neutral banner says "You cancelled this game", and the summary drops the spots left line.
+- A game that has started (game detail, Manage requests, the invite page; not drawn) shows no "Open" badge and no "spots left", like a past card. It says "This game has started" until its end time, then "This game is over". Without an end time that is a day after the start.
+- Manage requests: under a confirmed player's name, Remove and the options button move to a line of their own on a narrow phone, so the name is never broken into letters. The dot between two facts belongs to the second, so none is left hanging at the end of a line.
 - Create game: the form, foot and banner drop the design's extra 22px inside the padded scroll, so the screen keeps the same gutter as the others.
 - Create game: date and times are native inputs (spec D13), so their empty text and picker icon are the browser's, with no "Pick a date" text or chevron. "· Optional" uses `--fg-body`, because `--fg-caption` fails AA on the linen page. Capacity cannot go below 2, so the design's "At least 1 spot" error cannot happen.
 - Create game: when the save is uncertain (offline, a success without our body, or any 5xx), the failure banner says "We could not confirm it was saved. It is safe to try again." in place of "Your game was not saved", which may be untrue. The retry reuses its Idempotency-Key.
@@ -66,9 +68,9 @@ Out of scope here: `screens-venues.jsx` / `venues.css` (a later plan), and the a
 - A game card shows a player no status beside "Cancelled", and a past card drops "Pending" for a request never answered.
 - Long links and words wrap anywhere on every screen and sheet, so a pasted map link never widens the phone.
 - Dates show the year when it is not the current year in Baku ("Wed 2 Jun 2027"), so a mistyped year is visible.
-- With players confirmed and nothing pending, a host reads "No pending requests." on game detail, Home rows, My games cards and Manage requests; "No requests yet" means only the organizer is in.
+- With players confirmed and nothing pending, a host reads "No pending requests" on game detail, Home rows, My games cards and Manage requests; "No requests yet" means only the organizer is in.
 - Not drawn: the bell on Home and the Notifications screen. The bell is a round 44px icon button beside the avatar, and its count is in ink, because terracotta is Create game's. The list uses the My games rows. A line's icon takes a status color only where it is that status: green for a confirmed spot, ochre for a request that waits, red for a cancelled game. A seen line loses its card fill, like a past game.
-- Not drawn: the error screen for the other app pages ("This screen didn't load"), and the error alert inside the account sheet when sign out fails ("You're still signed in").
+- Not drawn: the error screen for the other app pages ("This screen didn't load", with a way back to Home), and the error alert inside the account sheet when sign out fails ("You're still signed in").
 - Pushed screens: the back button starts at the same 22px gutter as the content (drawn at 14px, and 16px on the hero band).
 - A game card's title takes up to two lines before it is cut (drawn as one), and stacked avatars overlap by 3px, not 10px, so the initials stay readable.
 

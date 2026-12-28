@@ -275,6 +275,9 @@ describe("writing", () => {
     await pass(PACE.live);
     expect(screen.getByText("This chat is closed")).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).toBeNull();
+    // nobody can write any more, so it asks for nothing
+    expect(screen.getByRole("heading", { name: "No messages" })).toBeInTheDocument();
+    expect(screen.queryByText(/Sort out the details here/)).toBeNull();
   });
 });
 

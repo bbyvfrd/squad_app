@@ -28,6 +28,8 @@
   gap: 10px;
 }
 .vv-labelrow .v1-hint {
+  flex: none;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .v1-input > select {

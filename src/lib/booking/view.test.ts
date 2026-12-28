@@ -1,7 +1,7 @@
 // src/lib/booking/view.test.ts
 import { describe, expect, it } from "vitest";
 import type { GameDetail, Viewer } from "./types";
-import { detailState, placeLine, viewerBadge } from "./view";
+import { detailState, placeLine, startedTitle, viewerBadge } from "./view";
 
 const player = (over: Partial<Viewer> = {}): Viewer => ({
   role: "player",
@@ -85,5 +85,19 @@ describe("placeLine", () => {
     const venue = { id: "v1", name: "Sahil Park", address: "12 Shore Street", city: BAKU };
     const locationText = "Sahil Park, 12 Shore Street";
     expect(placeLine({ locationText, venue, city: BAKU })).toBe(locationText);
+  });
+});
+
+describe("startedTitle", () => {
+  const startsAt = "2026-06-02T15:30:00.000Z";
+  it("has started until the end time, then it is over", () => {
+    const g = { startsAt, endsAt: "2026-06-02T17:00:00.000Z" };
+    expect(startedTitle(g, "2026-06-02T16:59:59.000Z")).toBe("This game has started");
+    expect(startedTitle(g, "2026-06-02T17:00:00.000Z")).toBe("This game is over");
+  });
+  it("without an end time is over a day after the start", () => {
+    const g = { startsAt, endsAt: null };
+    expect(startedTitle(g, "2026-06-03T15:29:59.000Z")).toBe("This game has started");
+    expect(startedTitle(g, "2026-06-03T15:30:00.000Z")).toBe("This game is over");
   });
 });
