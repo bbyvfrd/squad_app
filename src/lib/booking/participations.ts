@@ -5,6 +5,7 @@
 import "server-only";
 import { and, asc, eq, isNull, sql, type SQL } from "drizzle-orm";
 import { ensureClientProfile } from "@/lib/auth/bootstrap";
+import { takeAttempt } from "@/lib/auth/limits";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { clientSportSkills, games, participations, profiles } from "@/lib/db/schema";
@@ -52,6 +53,7 @@ export async function requestSpot(
   note: string | null = null,
 ): Promise<{ id: string; status: "requested"; waitlistPosition: number | null }> {
   await ensureClientProfile(playerId);
+  await takeAttempt("spotRequest", `${playerId} ${gameId}`);
   try {
     return await db.transaction(async (tx) => {
       const requested = async (id: string) => ({

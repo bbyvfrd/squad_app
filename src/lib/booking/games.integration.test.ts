@@ -10,7 +10,7 @@ import { newId } from "@/lib/db/id";
 import { clientProfiles, games, participations, sports } from "@/lib/db/schema";
 import { createUser, gameInput, hoursFromNow } from "./booking.fixtures";
 import { BookingError } from "./errors";
-import { cancelGame, createGame } from "./games";
+import { cancelGame, createGame, updateGame } from "./games";
 
 afterAll(async () => {
   await client.end();
@@ -74,6 +74,19 @@ describe("createGame", () => {
       ),
     ).toBe("END_BEFORE_START");
   });
+});
+
+it("stops an organizer who creates or edits without end", async () => {
+  const org = await createUser("Org Busy");
+  const tooMany = { code: "RATE_LIMITED", status: 429 };
+  const { id } = await createGame(org, gameInput(), newId());
+  for (let i = 1; i < 20; i++) await createGame(org, gameInput());
+  await expect(createGame(org, gameInput())).rejects.toMatchObject(tooMany);
+  expect(await createGame(org, gameInput(), id)).toEqual({ id, existing: true }); // only a retry
+
+  for (let i = 0; i < 30; i++) await updateGame(org, id, { title: `Game ${i}` });
+  await expect(updateGame(org, id, { title: "One more" })).rejects.toMatchObject(tooMany);
+  await cancelGame(org, id); // always possible
 });
 
 describe("cancelGame", () => {

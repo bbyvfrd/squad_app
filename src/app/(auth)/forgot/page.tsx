@@ -20,6 +20,7 @@ import { AuthClientError, authClient } from "@/lib/auth/client";
 import { afterSignIn, withNext } from "@/lib/auth/routing";
 import { PASSWORD_MIN } from "@/lib/auth/schemas";
 import { readNext, useNext } from "@/lib/auth/use-next";
+import { renew } from "@/lib/notifications/device";
 
 // Reset a forgotten password: the email, then the code it got, then a new password, which also
 // signs in. Not drawn as such: the parts are those of /signin and of the code screen
@@ -128,6 +129,7 @@ export default function ForgotPage() {
   const savePassword = () =>
     run(async () => {
       const user = await authClient.resetPassword(password);
+      await renew().catch(() => {}); // only this device still gets notifications
       leave(afterSignIn(user.accountType, readNext()));
     });
 
