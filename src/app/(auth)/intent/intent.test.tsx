@@ -21,6 +21,7 @@ describe("IntentPage", () => {
     vi.resetAllMocks();
     open.mockImplementation(() => {});
     window.history.replaceState(null, "", "/intent");
+    sessionStorage.clear();
   });
 
   it("offers the eight sports and two sets of avatars, with none picked", () => {
@@ -52,6 +53,19 @@ describe("IntentPage", () => {
     expect(profileClient.update).toHaveBeenCalledExactlyOnceWith({
       sports: ["padel", "football"],
     });
+  });
+
+  it("starts with the sports picked in the introduction", async () => {
+    vi.mocked(profileClient.update).mockResolvedValue();
+    sessionStorage.setItem("squad.picked-sports", "padel,chess,running");
+    render(<IntentPage />);
+    const pressed = (name: string) => screen.getByRole("button", { name, pressed: true });
+    expect(pressed("Padel")).toBeInTheDocument();
+    expect(pressed("Running")).toBeInTheDocument();
+    tap("Running");
+    tap(/continue/i);
+    await waitFor(() => expect(open).toHaveBeenCalledExactlyOnceWith("/app"));
+    expect(profileClient.update).toHaveBeenCalledExactlyOnceWith({ sports: ["padel"] });
   });
 
   it("gives an avatar from the set they pick, shows it and saves it", async () => {

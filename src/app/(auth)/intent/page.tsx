@@ -7,6 +7,7 @@ import { AuthScreen } from "@/components/auth/auth-screen";
 import { BackButton } from "@/components/auth/back-button";
 import { AvatarChip, IntentChip, ChipGroup } from "@/components/auth/intent-chip";
 import { newPage, useLeave } from "@/components/auth/use-leave";
+import { usePickedSports } from "@/components/auth/onboarding/picked-sports";
 import { VendorLaunch } from "@/components/auth/vendor-launch";
 import { Alert } from "@/components/ui/alert";
 import { ApiClientError } from "@/lib/api/client";
@@ -53,7 +54,10 @@ const subStyle: CSSProperties = {
 
 export default function IntentPage() {
   const router = useRouter();
-  const [picked, setPicked] = useState<SportKey[]>([]);
+  // starts with the sports picked in the introduction, until a chip is tapped here
+  const carried = usePickedSports();
+  const [changed, setChanged] = useState<SportKey[] | null>(null);
+  const picked = changed ?? carried;
   const [avatar, setAvatar] = useState<AvatarKey | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -114,8 +118,8 @@ export default function IntentPage() {
             icon={sportIcon(sport)}
             on={picked.includes(sport)}
             onToggle={() =>
-              setPicked((was) =>
-                was.includes(sport) ? was.filter((s) => s !== sport) : [...was, sport],
+              setChanged(
+                picked.includes(sport) ? picked.filter((s) => s !== sport) : [...picked, sport],
               )
             }
           />

@@ -252,10 +252,12 @@ Key architectural points:
 - **Material-icon ligatures, never SVG.** All icons render through the Plan 06 `Icon`
   component (font ligatures). The only SVGs are the Google and Apple brand marks
   (`GoogleMark`/`AppleMark` inline components) — logos, not icons.
-- **Real client interactions.** Method toggle, password reveal, onboarding carousel, OTP
+- **Real client interactions.** Method toggle, password reveal, the introduction on `/welcome`, OTP
   entry/auto-advance, chip multi-select, remember toggle, and screen-to-screen navigation
   are all real `useState` interactions; form submits call `router.push(...)` per the route
   map.
+- **The introduction (`/welcome`)** is no longer from the handoff: see the
+  [onboarding spec](specs/2026-12-28-onboarding-design.md).
 - **Deferred auth wiring.** Supabase auth is not wired in this plan — email/phone/social
   submits advance the UI flow only. Real auth (`lib/auth` adapter, phone OTP, OAuth) is a
   deliberate follow-up plan.

@@ -30,7 +30,7 @@ Recreational sports coordination for Azerbaijan. It replaces messy chat/call coo
 | First UI language    | English                                                                         |
 | Sports               | football, basketball, tennis, volleyball, padel, running, gym/fitness, swimming |
 | Surfaces             | Client app (players + organizers); venue owner app (venue owners)               |
-| Client onboarding    | an optional "How will you use SQUAD?" question; anyone can organize and play. Its "Own or run a venue?" button opens venue onboarding instead |
+| Client onboarding    | an introduction in eight steps that can be skipped, then an optional "How will you use SQUAD?" question; anyone can organize and play. Its "Own or run a venue?" button opens venue onboarding instead |
 | Venue owner role     | manage listings only, from an account separate from player accounts             |
 | Participation        | requests require organizer approval                                             |
 | Confirmation         | approval immediately confirms the spot (no extra step)                          |
