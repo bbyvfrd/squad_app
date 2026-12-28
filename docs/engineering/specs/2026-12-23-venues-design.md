@@ -73,7 +73,7 @@ Each change is one conditional update, `SET account_type = X WHERE id = :user AN
 
 The app has never written to `venues` or `venue_owner_profiles`, so the `NOT NULL` columns need no backfill. The migration checks that both tables are empty and stops if they aren't.
 
-`profiles` is readable by every signed-in user through the Data API, so account type is too. It says nothing private. Write access stays revoked (migration 0007).
+`profiles` is readable by every signed-in user through the Data API, so account type is too. It says nothing private. Write access stays revoked (migration 0007). (Migration 0021 closed the Data API for reads too, on 2026-12-29.)
 
 **Limits:** name 80, address 160, description 1000, business name 80. A phone is an optional `+` and 4 to 15 digits; spaces, dashes and brackets are removed before saving. Short numbers such as four-digit hotlines are allowed.
 

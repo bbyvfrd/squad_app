@@ -56,7 +56,7 @@ paths:
 - Every change to a chat takes its number from `nextChange` in `writes.ts`. Writing to `game_messages` without it makes open chats miss the change.
 - The text of a removed message stays in the table for reports. Never return it to anyone in the chat.
 - What someone the reader blocked wrote is left out: `seenBy` in `reads.ts` for messages and counts, `blockersOf` for notifications. The organizer sees everything in their own game.
-- The three tables have no policy and no grant. Keep them out of the Data API.
+- The three tables have no policy.
 
 ## Notifications
 
@@ -73,6 +73,5 @@ paths:
 ## Schema
 
 - Identity is split: `profiles`, plus optional `client_profiles` and `venue_owner_profiles`. `profiles.account_type` says which one an account uses; only `claimAccountType` in `src/lib/auth/account.ts` sets it. A person's phone number lives only in `auth.users`. A venue's public phone is in `venues`, and the owner's contact phone in `venue_owner_profiles`.
-- Never grant writes back to `anon` or `authenticated`. Migration 0007 revoked them because a player could approve their own request through the Supabase Data API.
-- Never grant them SELECT on all of `profiles` or on all tables either. Migration 0010 grants the columns by name to keep `city_id` private, so a new column stays hidden until a migration grants it.
+- Never grant anything to `anon` or `authenticated`. They are the roles of the Supabase Data API, which the app doesn't use. Migration 0007 took away their writes, because a player could approve their own request, and 0021 the reads that were left. A new table starts closed.
 - Read the SQL that drizzle-kit generates. It can drop a column before the policies that depend on it, and `migrate` can fail without printing an error. Reorder by hand when needed.
