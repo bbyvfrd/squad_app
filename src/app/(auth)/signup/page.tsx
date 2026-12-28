@@ -120,7 +120,8 @@ export default function SignUpPage() {
           marginBottom: 26,
         }}
       >
-        <BackButton onClick={() => router.push("/welcome")} />
+        {/* to the introduction's last step, which leads here */}
+        <BackButton onClick={() => router.push(`/welcome${window.location.search}#account`)} />
         <div className="au-pager au-pager-light" aria-hidden="true">
           <i className="on" />
           <i />

@@ -106,13 +106,29 @@
   box-shadow: 0 0 0 4px rgba(206, 37, 48, 0.14);
 }
 
-/* What went wrong, above the button that was tapped. These screens stay light when the app is
-   dark, so what the alert uses of the theme is set to its light values. */
+/* These screens stay light when the app is dark, so what their parts use of the theme (the
+   alert, and the app's own parts in the introduction) is set to its light values. The page
+   and card surfaces are in layout.tsx. */
 .auth-root {
+  --bg-elevated: var(--linen-50);
+  --bg-input: var(--linen-50);
+  --bg-track: var(--linen-200);
+  --fg-primary: var(--steel-700);
+  --fg-body: var(--steel-500);
+  --fg-caption: var(--steel-400);
+  --fg-muted: var(--steel-300);
+  --rule-hairline: var(--linen-300);
+  --rule-hairline-strong: var(--linen-400);
+  --success-50: #edf4ee;
+  --success-700: #1f4e2e;
+  --warning-50: #faf1dc;
+  --warning-700: #6e4b0e;
   --error-50: #fbeae9;
   --error-700: #761016;
-  --fg-body: var(--steel-500);
+  --info-50: #e9f0f5;
+  --info-700: #163e54;
 }
+/* what went wrong, above the button that was tapped */
 .au-alert {
   margin-bottom: 16px;
 }
@@ -398,222 +414,6 @@
     left: 108%;
     width: 42%;
   }
-}
-
-/* ===== ONBOARDING (first-run intro carousel) ======================= */
-/* Ports onboarding.css + the wl-* headline block of welcome.css from the design project
-   (docs/design/screens/onboarding/README.md): an edge-to-edge 3D stage, then the copy.
-   The scenes themselves are in src/components/auth/onboarding/. */
-.ob-slide {
-  position: relative;
-  /* 502px as drawn (844px screen). A shorter screen shrinks the stage, not the copy:
-     342px is the copy and controls under it. svh, so mobile browser bars never resize it. */
-  --ob-stage-h: clamp(264px, calc(100svh - 342px), 502px);
-}
-.ob-stage {
-  position: relative;
-  height: var(--ob-stage-h);
-  margin: 0 -26px;
-  overflow: hidden;
-  border-radius: 0 0 36px 36px;
-  background: var(--steel-700);
-}
-.ob-locker {
-  background: var(--linen-300);
-}
-/* no WebGL: the mark holds the stage */
-.ob-stage.is-flat {
-  background-image: url("/auth/mark_linen.png");
-  background-repeat: no-repeat;
-  background-position: 50% 54%;
-  background-size: 190px auto;
-}
-.ob-locker.is-flat {
-  background-image: url("/auth/mark_jet.png");
-}
-.ob-stage canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  opacity: 0;
-  transition: opacity var(--dur-standard) var(--ease-out);
-}
-.ob-stage.is-live canvas {
-  opacity: 1;
-}
-.ob-head {
-  position: absolute;
-  /* 60px as drawn. The scenes scale with the stage, so on a shorter one the header moves up
-     with them and stays clear of the clothes rail. */
-  top: min(60px, calc(var(--ob-stage-h) * 0.136 - 8px));
-  left: 0;
-  right: 0;
-  height: 30px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  /* only Skip is interactive: a tap beside it still replays the scene */
-  pointer-events: none;
-}
-.ob-skip {
-  font-family: var(--font-sans);
-  font-weight: 700;
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--linen-100);
-  background: none;
-  border: none;
-  cursor: pointer;
-  pointer-events: auto;
-  padding: 16px 0 16px 16px;
-  margin: -16px 0;
-}
-/* the linen stage takes jet chrome */
-.ob-is-locker .ob-skip {
-  color: var(--steel-700);
-}
-/* the chip: one label per scene phase, resized to the one showing */
-.ob-tag {
-  position: absolute;
-  left: 26px;
-  bottom: 24px;
-  height: 34px;
-  overflow: hidden;
-  border-radius: 10px;
-  background: var(--linen-100);
-  color: var(--steel-700);
-  transition: width var(--dur-standard) var(--ease-out);
-}
-.ob-tag-item {
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 34px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 0 13px 0 10px;
-  font-family: var(--font-sans);
-  font-weight: 700;
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  opacity: 0;
-  transform: translateY(14px);
-  transition:
-    transform var(--dur-standard) var(--ease-out),
-    opacity var(--dur-fast) var(--ease-out);
-}
-.ob-tag-item.is-on {
-  opacity: 1;
-  transform: none;
-}
-.ob-tag .sq-icon {
-  color: var(--terra-500);
-}
-.ob-locker .ob-tag {
-  background: var(--steel-700);
-  color: var(--linen-100);
-}
-.ob-locker .ob-tag .sq-icon {
-  color: var(--terra-300);
-}
-/* headline block */
-.wl-copy {
-  padding: 22px 2px 0;
-  animation: ob-enter var(--dur-standard) var(--ease-quint) both;
-}
-.wl-eyebrow {
-  font-family: var(--font-sans);
-  font-weight: 600;
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  /* A11y: 11px label. The design's caption ash is 4.22:1 on the linen surface, just
-     under AA; steel-500 clears it (8.7:1). */
-  color: var(--steel-500);
-  margin-bottom: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.wl-title {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-weight: 800;
-  font-size: 28px;
-  line-height: 1.04;
-  letter-spacing: -0.012em;
-  text-transform: uppercase;
-  color: var(--steel-700);
-  text-wrap: balance;
-}
-.wl-title em {
-  font-style: normal;
-  color: var(--terra-500);
-}
-.wl-sub {
-  margin: 12px 0 0;
-  max-width: 320px;
-  font-family: var(--font-body);
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--steel-500);
-  text-wrap: pretty;
-}
-.wl-spacer {
-  flex: 1;
-  min-height: 14px;
-}
-.wl-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.wl-end {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .ob-stage canvas,
-  .ob-tag,
-  .ob-tag-item {
-    transition: none;
-  }
-}
-
-/* circular "next" button for intermediate onboarding slides */
-.au-next {
-  flex: 0 0 auto;
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--terra-500);
-  color: var(--steel-800);
-  border: none;
-  cursor: pointer;
-  transition:
-    background var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out);
-}
-.au-next:hover {
-  background: var(--terra-300);
-}
-.au-next:active {
-  transform: translateY(1px);
-}
-.au-next.is-clay {
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.45) inset,
-    0 -3px 8px rgba(157, 44, 20, 0.35) inset,
-    0 10px 22px rgba(238, 71, 33, 0.3);
 }
 
 /* ===== ROLE VENUE LAUNCH (cross-app entry — not a selectable role) == */
@@ -909,20 +709,6 @@
 }
 
 /* ===== Plan 08 UX polish ============================================= */
-/* Onboarding copy transition (cross-fade + rise). Re-mounting `.wl-copy` (keyed on the
-   slide index) replays this on every advance, so the new copy fades and lifts in
-   instead of snapping. SQUAD motion tokens only. */
-@keyframes ob-enter {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 /* Sign-up success affirmation: the CTA's success label pops in. */
 .au-success-in {
   display: inline-flex;
@@ -942,7 +728,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wl-copy,
   .au-success-in {
     animation: none;
   }

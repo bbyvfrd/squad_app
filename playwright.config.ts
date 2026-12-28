@@ -17,10 +17,9 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "on-first-retry",
-    // The 3D scenes of /welcome are drawn in software here. A page closed while one is being
-    // drawn can leave the whole browser without frames for seconds, and the next test in it
-    // then keeps its placeholder or fails with "Unable to capture screenshot". So only
-    // welcome-3d.spec.ts, which gets a browser of its own, has them.
+    // WebGL is drawn in software here. A page closed while a map is being drawn can leave the
+    // whole browser without frames for seconds, and the next test in it then keeps its
+    // placeholder or fails with "Unable to capture screenshot".
     launchOptions: { args: ["--disable-3d-apis"] },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

@@ -1,5 +1,7 @@
 # Onboarding design handoff (first-run intro)
 
+> **Not in the app since 2026-12-28.** The founder asked for an introduction that shows how the app works, with animation but no 3D. The [onboarding spec](../../../engineering/specs/2026-12-28-onboarding-design.md) describes what `/welcome` is now, and it is not drawn. The files and paths below are history.
+
 Read only design source for the three intro slides on `/welcome` (board artboards 02 to 04). Never import or render these files.
 
 - **Live project:** Claude Design, "Mobile screens SQUAD", `all_screens/All Screens.html`, section First Run. Copied 2026-12-23.
