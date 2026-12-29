@@ -55,6 +55,8 @@ Each change is one conditional update, `SET account_type = X WHERE id = :user AN
 | Player | allowed | redirected to `/app` | `/app` |
 | Venue | redirected to `/venue` | allowed | `/venue` |
 
+On `/welcome`, `/signup`, `/signin` and `/intent` a signed-in venue account is sent to `/venue`, whether the phone's Back or an old link led there. Those pages are the same for everyone, so `OwnerGoesHome` in the `(auth)` layout asks from the browser. It also takes the sign-up screens out of the history, so that the next Back leaves the app (2026-12-29).
+
 `/venue` leaves the exemption list in `src/proxy.ts`. The type check itself runs in the two layouts and in `lib/`, because the proxy only knows whether someone is signed in. A `next` parameter is followed only if it belongs to the visitor's own surface.
 
 ## 4. Data model

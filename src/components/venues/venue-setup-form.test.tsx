@@ -2,6 +2,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { expectOwner } from "@/components/auth/owner-goes-home";
 import { ApiClientError } from "@/lib/api/client";
 import { venuesClient } from "@/lib/venues/client";
 import { VenueSetupForm } from "./venue-setup-form";
@@ -13,6 +14,7 @@ const { push, replace, refresh } = vi.hoisted(() => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace, refresh }) }));
 vi.mock("@/lib/venues/client", () => ({ venuesClient: { createProfile: vi.fn() } }));
+vi.mock("@/components/auth/owner-goes-home", () => ({ expectOwner: vi.fn() }));
 
 const createProfile = vi.mocked(venuesClient.createProfile);
 const name = () => screen.getByLabelText(/business name/i);
@@ -102,9 +104,11 @@ describe("VenueSetupForm", () => {
     expect(name()).toHaveValue(" Sahil Sports ");
     expect(phone()).toHaveValue("+994 00 555 01 01");
     expect(refresh).not.toHaveBeenCalled(); // offline it would lose the input
+    expect(expectOwner).not.toHaveBeenCalled(); // Back still leads to the choice of sports
 
     submit();
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/venue/listings/new"));
+    expect(expectOwner).toHaveBeenCalled(); // and now it doesn't
   });
 
   it.each([

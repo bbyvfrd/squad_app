@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AuButton } from "@/components/auth/auth-button";
 import { BackButton } from "@/components/auth/back-button";
+import { expectOwner } from "@/components/auth/owner-goes-home";
 import { Pager } from "@/components/auth/pager";
 import { Banner } from "@/components/booking/banner";
 import { V1Box, V1Field } from "@/components/booking/v1-field";
@@ -73,6 +74,7 @@ export function VenueSetupForm() {
     setBusy(true);
     try {
       await venuesClient.createProfile(parsed.data);
+      expectOwner(); // from now on Back leads to "Your venues", not to the choice of sports
       router.replace("/venue/listings/new");
     } catch (err) {
       const answered = err instanceof ApiClientError;

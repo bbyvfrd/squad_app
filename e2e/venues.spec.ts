@@ -118,6 +118,59 @@ test("an owner lists a venue, a player creates a game there, and it keeps its pl
   });
 });
 
+// The phone's Back after setting up a venue account used to lead to the choice of sports, which
+// such an account can't save.
+test("Back from a new venue account leads to its venues, never to the sign-up screens", async ({
+  page: owner,
+}) => {
+  const splash = owner.getByText("Warming up the pitch");
+  await owner.goto("/welcome");
+  await button(owner, "See how it works").click();
+  await button(owner, "Skip").click();
+  await owner.getByLabel("Full name").fill("E2E Owner");
+  await owner
+    .getByLabel("Email")
+    .fill(`e2e-back-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`);
+  await owner.getByLabel("Password", { exact: true }).fill("password1");
+  await createAccount(owner);
+  await expect(owner).toHaveURL(/\/intent$/);
+  await cleanUpLater(owner.context());
+  await link(owner, /own or run a venue/i).click();
+  await expect(heading(owner, "Set up your venue account")).toBeVisible();
+
+  // Nothing is saved yet, so Back still leads to the choice.
+  await owner.goBack();
+  await expect(heading(owner, /how will you use squad/i)).toBeVisible();
+  await link(owner, /own or run a venue/i).click();
+  await owner.getByLabel("Business name").fill("E2E Sports");
+  await owner.getByLabel("Phone").fill("+994 00 555 01 99");
+  await button(owner, "Continue").click();
+  await expect(owner).toHaveURL(/\/venue\/listings\/new$/);
+  await expect(owner.getByLabel("Name")).toBeVisible();
+
+  // From here on it leads home, and the choice doesn't show on the way there either.
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await owner.route("**/api/v1/auth/session", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await owner.goBack();
+  await expect(splash).toBeVisible();
+  await expect(heading(owner, /how will you use squad/i)).toHaveCount(0);
+  answer();
+  await expect(owner).toHaveURL(/\/venue$/);
+  await expect(heading(owner, "No venues yet")).toBeVisible();
+
+  // One more leaves the app: nothing of the sign-up is left behind it.
+  await owner.goBack();
+  await expect(owner).toHaveURL("about:blank");
+
+  // An old link to one of those screens leads home too.
+  await owner.goto("/signup");
+  await expect(owner).toHaveURL(/\/venue$/);
+});
+
 // A finger drags the photos to the left, as far as `share` of their width.
 async function swipe(page: Page, strip: Locator, share = 0.6) {
   const box = (await strip.boundingBox())!;
