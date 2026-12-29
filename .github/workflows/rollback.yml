@@ -41,7 +41,7 @@ jobs:
         run: |
           echo "Rolling back production — reason: $REASON"
       - name: Install Vercel CLI
-        run: npm install -g vercel@latest
+        run: npm install -g vercel@69.10.0 # not latest: it gets the deploy token. Raise it by hand
       # No deployment argument = roll back to the previous production deployment.
       # (No --yes: rollback has no project-setup prompt; --yes is not documented for it.)
       - name: Roll back to the previous production deployment

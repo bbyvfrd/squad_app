@@ -7,8 +7,13 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 vi.mock("server-only", () => ({}));
 
 const setMock = vi.fn();
+const jar = vi.hoisted(() => new Set<string>()); // the names of the browser's cookies
 vi.mock("next/headers", () => ({
-  cookies: vi.fn(async () => ({ getAll: () => [], set: setMock })),
+  cookies: vi.fn(async () => ({
+    getAll: () => [],
+    has: (name: string) => jar.has(name),
+    set: setMock,
+  })),
 }));
 
 type CapturedOptions = {
@@ -25,7 +30,7 @@ vi.mock("@supabase/ssr", () => ({
 
 import { createServerClient } from "@supabase/ssr";
 import { createSupabaseServerClient } from "./server-client";
-import { SESSION_COOKIE_OPTIONS, REMEMBER_MAX_AGE } from "./cookie-options";
+import { SESSION_COOKIE_OPTIONS, SESSION_ONLY_COOKIE, REMEMBER_MAX_AGE } from "./cookie-options";
 
 // @supabase/ssr's DEFAULT_COOKIE_OPTIONS.maxAge — what the SDK puts on every SET
 // entry it hands to our setAll (it clobbers cookieOptions.maxAge with this LAST).
@@ -43,6 +48,7 @@ const sdkSetOptions = () => ({
 describe("createSupabaseServerClient", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    jar.clear();
     captured = undefined;
   });
 
@@ -74,6 +80,18 @@ describe("createSupabaseServerClient", () => {
     expect(opts.maxAge).toBeUndefined(); // session cookie — the 400d default is gone
     expect("maxAge" in opts).toBe(false);
     expect(opts.httpOnly).toBe(true);
+  });
+
+  it("keeps to how the session was started when nobody says", async () => {
+    const maxAge = async () => {
+      setMock.mockClear();
+      await createSupabaseServerClient();
+      captured?.cookies.setAll([{ name: "sb-access", value: "tok", options: sdkSetOptions() }]);
+      return setMock.mock.calls[0][2].maxAge;
+    };
+    expect(await maxAge()).toBe(REMEMBER_MAX_AGE);
+    jar.add(SESSION_ONLY_COOKIE); // "Stay signed in" was off
+    expect(await maxAge()).toBeUndefined();
   });
 
   it("DELETE entry (maxAge:0) → preserved untouched (maxAge stays 0), httpOnly forced", async () => {

@@ -20,6 +20,7 @@ import { useHydrated } from "@/components/ui/theme-toggle";
 import { authClient } from "@/lib/auth/client";
 import { afterSignIn, withNext } from "@/lib/auth/routing";
 import { readNext, useNext } from "@/lib/auth/use-next";
+import { renew } from "@/lib/notifications/device";
 
 // Sign in (artboard 09 Email). Ports `B_LogIn`: back button, title, sub, then the email
 // form, which calls `authClient` and goes to the account's own side. The phone-frame wrapper is dropped;
@@ -97,6 +98,7 @@ export default function SignInPage() {
     setSubmitting(true);
     try {
       const user = await authClient.signIn({ email: address, password, remember });
+      await renew().catch(() => {}); // from now on this device gets theirs, not someone else's
       leave(afterSignIn(user.accountType, readNext()));
     } catch (err) {
       setError(formErrorOf(err, SIGNIN_ERRORS));

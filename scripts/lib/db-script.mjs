@@ -3,6 +3,7 @@
 // environment, print what they will change, and write only with --yes.
 import { parseArgs as parse } from "node:util";
 import postgres from "postgres";
+import { withTls } from "../../src/lib/config/database-url.mjs";
 
 // The staging Supabase project. Not a secret: it is part of the project's public address.
 export const STAGING_REF = "dvhehmjttbvznvpxjmwj";
@@ -72,5 +73,5 @@ export function checkTarget({ target, databaseUrl, supabaseUrl, stagingRef }) {
 export function connect() {
   const url = parseUrl(process.env.DATABASE_URL, "DATABASE_URL");
   console.log(`Database: ${url.hostname}`);
-  return postgres(url.href, { max: 1, prepare: false });
+  return postgres(withTls(url.href), { max: 1, prepare: false });
 }

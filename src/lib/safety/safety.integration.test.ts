@@ -20,6 +20,7 @@ import { client, db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { attemptLimits, reports } from "@/lib/db/schema";
 import { ensureClientProfile } from "@/lib/auth/bootstrap";
+import { listNotifications } from "@/lib/notifications/reads";
 import { blockPlayer, listBlocked, reportPlayer, unblockPlayer } from "./writes";
 
 afterAll(async () => {
@@ -69,19 +70,41 @@ describe("blocking", () => {
     await requestSpot(other, game);
   });
 
-  it("takes the player out of the host's games, who still sees what happened", async () => {
+  it("takes the player out of the host's games, which are then hidden from them", async () => {
     const { host, other, game } = await twoPlayers();
     const { id } = await requestSpot(other, game);
     await actOnParticipation(host, id, "approve");
     const second = (await createGame(host, gameInput())).id;
     await requestSpot(other, second);
 
+    const playing = async () =>
+      (await listMyGames(other, { role: "playing", when: "upcoming" })).map((g) => g.id).sort();
+    expect(await playing()).toEqual([game, second].sort());
+
     await blockPlayer(host, other);
+    await expect(getGameDetail(other, game)).rejects.toMatchObject(NOT_FOUND);
+    await expect(getGameDetail(other, second)).rejects.toMatchObject(NOT_FOUND);
+    expect(await playing()).toEqual([]);
+    // they do hear that they are out, or they would come to play
+    const told = (await listNotifications(other)).map((n) => n.kind);
+    expect(told).toEqual(expect.arrayContaining(["spot_removed", "spot_declined"]));
+
+    await unblockPlayer(host, other);
     expect((await getGameDetail(other, game)).viewer).toMatchObject({
       status: "cancelled",
       cancelledBy: "organizer",
     });
     expect((await getGameDetail(other, second)).viewer.status).toBe("declined");
+    expect(await playing()).toEqual([game, second].sort());
+  });
+
+  it("hides a game the blocker asked for once they take the request back", async () => {
+    const { host, other, game } = await twoPlayers();
+    const { id } = await requestSpot(other, game);
+    await blockPlayer(other, host);
+    expect((await getGameDetail(other, game)).viewer.status).toBe("requested");
+    await actOnParticipation(other, id, "cancel");
+    await expect(getGameDetail(other, game)).rejects.toMatchObject(NOT_FOUND);
   });
 
   it("leaves the blocker the spot they have in the other's game", async () => {

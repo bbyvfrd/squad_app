@@ -97,7 +97,7 @@ export const profiles = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
     // A deleted account keeps its row, without a name, so that other people's games keep
-    // their organizer and players (lib/account/delete.ts). Hidden from the Data API.
+    // their organizer and players (lib/account/delete.ts).
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (t) => [
@@ -106,8 +106,7 @@ export const profiles = pgTable(
       foreignColumns: [authUsers.id],
       name: "profiles_id_auth_users_fk",
     }).onDelete("cascade"),
-    // Every signed-in user may read every row, but not city_id or deleted_at: migration 0010
-    // grants the other columns by name. A new column stays hidden until a migration grants it.
+    // Out of reach like every policy here: the Data API has no privileges (migration 0021).
     pgPolicy("profiles_select", { for: "select", to: authenticatedRole, using: sql`true` }),
     pgPolicy("profiles_update", {
       for: "update",

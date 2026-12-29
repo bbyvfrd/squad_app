@@ -3,6 +3,7 @@
 // numbers, and an open chat that asks for what came after number N never misses one.
 import "server-only";
 import { and, count, eq, gt, sql } from "drizzle-orm";
+import { ensureClientProfile } from "@/lib/auth/bootstrap";
 import type { Tx } from "@/lib/booking/facts";
 import { playersOf } from "@/lib/booking/games";
 import { getPerson } from "@/lib/booking/reads";
@@ -45,6 +46,7 @@ export async function sendMessage(
   now: Date = new Date(),
 ): Promise<{ message: ChatMessage; existing: boolean }> {
   const id = idempotencyKey?.toLowerCase() ?? newId(); // Postgres returns ids in lower case
+  await ensureClientProfile(authorId); // not an account deleted a moment ago
   const author = await getPerson(authorId);
   return db.transaction(async (tx) => {
     const chat = await chatFor(tx, authorId, gameId);

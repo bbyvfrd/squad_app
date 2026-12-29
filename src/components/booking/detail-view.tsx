@@ -18,6 +18,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { toast } from "@/components/ui/toast";
 import { DELETED_NAME } from "@/lib/account/types";
 import { attemptWrite, bookingClient } from "@/lib/booking/client";
+import { isIn } from "@/lib/booking/rules";
 import { formatDayLong, formatTimeRange } from "@/lib/booking/time";
 import type { GameDetail, Person } from "@/lib/booking/types";
 import { detailState, type DetailState, nothingPending, placeLine } from "@/lib/booking/view";
@@ -407,8 +408,8 @@ export function DetailView({
           open
           onClose={() => setPerson(null)}
           onBlocked={() => {
-            // the game itself is gone for someone without a spot who blocks its organizer
-            if (person.id === game.organizer.id && !game.viewer.participationId) {
+            // the game itself is gone for someone who isn't in it and blocks its organizer
+            if (person.id === game.organizer.id && !isIn(game.viewer.status)) {
               router.replace("/app/games");
             } else refresh();
           }}

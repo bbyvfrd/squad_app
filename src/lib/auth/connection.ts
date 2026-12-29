@@ -15,11 +15,14 @@ const alone: Connection = { key: config.supabasePublishableKey, headers: {} };
 
 export function connectionFor(request: Pick<Headers, "get">): Connection {
   const secret = secretKey();
-  // The host has to overwrite this header, as Vercel does. If it only adds to it, the first
-  // address is whatever the browser claims.
-  const address = request.get("x-forwarded-for")?.split(",")[0].trim();
+  const address = addressOf(request);
   return secret && address ? { key: secret, headers: { "sb-forwarded-for": address } } : alone;
 }
+
+// The host has to overwrite this header, as Vercel does. If it only adds to it, the first
+// address is whatever the browser claims.
+export const addressOf = (request: Pick<Headers, "get">): string | undefined =>
+  request.get("x-forwarded-for")?.split(",")[0].trim() || undefined;
 
 export async function connection(): Promise<Connection> {
   if (!secretKey()) return alone;

@@ -1,11 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { AuthError } from "@/lib/auth/errors";
 
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/web-session", () => ({ signInWeb: vi.fn() }));
 vi.mock("@/lib/auth/account", () => ({ getAccountType: vi.fn() }));
 vi.mock("@/lib/auth/csrf", () => ({ assertBrowserMutation: vi.fn() }));
+vi.mock("@/lib/auth/limits", () => ({ takeAttempt: vi.fn(), forgetAttempts: vi.fn() }));
 
 import { getAccountType } from "@/lib/auth/account";
+import { forgetAttempts, takeAttempt } from "@/lib/auth/limits";
 import { signInWeb } from "@/lib/auth/web-session";
 import { assertBrowserMutation } from "@/lib/auth/csrf";
 import { POST } from "./route";
@@ -13,7 +16,11 @@ import { POST } from "./route";
 function req(body: unknown): Request {
   return new Request("http://localhost/api/v1/auth/signin", {
     method: "POST",
-    headers: { "content-type": "application/json", "x-squad-csrf": "1" },
+    headers: {
+      "content-type": "application/json",
+      "x-squad-csrf": "1",
+      "x-forwarded-for": "203.0.113.7",
+    },
     body: JSON.stringify(body),
   });
 }
@@ -69,6 +76,29 @@ describe("POST /api/v1/auth/signin", () => {
     await expect(res.json()).resolves.toEqual({
       error: { code: "INVALID_CREDENTIALS", message: "Email or password is incorrect." },
     });
+  });
+
+  it("counts each try, for the account here and everywhere, until the password is right", async () => {
+    vi.mocked(signInWeb).mockRejectedValueOnce(new AuthError("INVALID_CREDENTIALS", 401));
+    await POST(req(VALID));
+    expect(vi.mocked(takeAttempt).mock.calls).toEqual([
+      ["signIn", "a@example.com 203.0.113.7"],
+      ["signInAnywhere", "a@example.com"],
+    ]);
+    expect(forgetAttempts).not.toHaveBeenCalled();
+    vi.mocked(signInWeb).mockResolvedValue({ id: "u1", email: "a@example.com" });
+    await POST(req(VALID));
+    expect(forgetAttempts).toHaveBeenCalledWith("signIn", "a@example.com 203.0.113.7");
+  });
+
+  it.each(["signIn", "signInAnywhere"])("tries no password after too many (%s)", async (limit) => {
+    vi.mocked(takeAttempt).mockImplementation(async (kind) => {
+      if (kind === limit) throw new AuthError("RATE_LIMITED", 429);
+    });
+    const res = await POST(req(VALID));
+    expect(res.status).toBe(429);
+    await expect(res.json()).resolves.toMatchObject({ error: { code: "RATE_LIMITED" } });
+    expect(signInWeb).not.toHaveBeenCalled();
   });
 
   it("returns 400 INVALID_INPUT on a malformed body", async () => {

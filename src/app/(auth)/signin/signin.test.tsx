@@ -26,6 +26,9 @@ vi.mock("@/lib/auth/client", () => ({
   authClient: { signIn: (...a: unknown[]) => signIn(...a) },
 }));
 
+const renew = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/notifications/device", () => ({ renew }));
+
 import { AuthClientError } from "@/lib/auth/client";
 import { newPage } from "@/components/auth/use-leave";
 import SignInPage from "./page";
@@ -36,6 +39,7 @@ describe("SignInPage", () => {
   beforeEach(() => {
     openInstead.mockReset().mockImplementation(() => {});
     signIn.mockReset();
+    renew.mockReset().mockResolvedValue(undefined);
     window.history.replaceState(null, "", "/signin");
   });
 
@@ -76,6 +80,7 @@ describe("SignInPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /log in/i }));
 
     await waitFor(() => expect(openInstead).toHaveBeenCalledWith("/app"));
+    expect(renew).toHaveBeenCalledOnce(); // this device's notifications are now theirs
     // "Stay signed in" defaults checked → remember:true forwarded.
     expect(signIn).toHaveBeenCalledWith({ email: "c@d.co", password: "password1", remember: true });
   });
@@ -103,6 +108,16 @@ describe("SignInPage", () => {
       "href",
       "/signup?next=%2Fapp%2Fgames%2F1",
     );
+  });
+
+  it("goes on when the device can't be renewed", async () => {
+    signIn.mockResolvedValueOnce({ id: "u2", email: "c@d.co", accountType: "player" });
+    renew.mockRejectedValue(new Error("no service worker here"));
+    render(<SignInPage />);
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "c@d.co" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "password1" } });
+    fireEvent.click(screen.getByRole("button", { name: /log in/i }));
+    await waitFor(() => expect(openInstead).toHaveBeenCalledWith("/app"));
   });
 
   it("forwards remember:false when the toggle is turned off", async () => {

@@ -13,11 +13,13 @@ vi.mock("@/lib/auth/web-session", () => ({
 }));
 vi.mock("@/lib/auth/account", () => ({ getAccountType: vi.fn() }));
 vi.mock("@/lib/auth/limits", () => ({ takeAttempt: vi.fn(), forgetAttempts: vi.fn() }));
+vi.mock("@/lib/notifications/subscriptions", () => ({ removeSubscriptions: vi.fn() }));
 
 import { getAuthProvider } from "@/lib/auth";
 import { getAccountType } from "@/lib/auth/account";
 import { forgetAttempts, takeAttempt } from "@/lib/auth/limits";
 import { checkResetCodeWeb, resetPasswordWeb } from "@/lib/auth/web-session";
+import { removeSubscriptions } from "@/lib/notifications/subscriptions";
 import { POST as FORGOT } from "../forgot/route";
 import { POST as CHECK_CODE } from "./code/route";
 import { POST as RESET } from "./route";
@@ -121,12 +123,14 @@ describe("POST /api/v1/auth/reset", () => {
       user: { id: "u1", email: EMAIL, accountType: "player" },
     });
     expect(resetPasswordWeb).toHaveBeenCalledWith("new-password");
+    expect(removeSubscriptions).toHaveBeenCalledWith("u1"); // of the devices it signed out
   });
   it("says when the code was too long ago", async () => {
     vi.mocked(resetPasswordWeb).mockRejectedValue(new AuthError("RESET_EXPIRED", 400));
     const res = await RESET(req({ password: "new-password" }));
     expect(res.status).toBe(400);
     await expect(res.json()).resolves.toMatchObject({ error: { code: "RESET_EXPIRED" } });
+    expect(removeSubscriptions).not.toHaveBeenCalled();
   });
   it.each([{ password: "short" }, { password: "x".repeat(73) }, null])(
     "refuses %j",

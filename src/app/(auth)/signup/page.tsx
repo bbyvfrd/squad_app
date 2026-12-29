@@ -19,7 +19,7 @@ import { PasswordField } from "@/components/auth/password-field";
 import { useHydrated } from "@/components/ui/theme-toggle";
 import { authClient } from "@/lib/auth/client";
 import { intentPath, withNext } from "@/lib/auth/routing";
-import { PASSWORD_MIN } from "@/lib/auth/schemas";
+import { PASSWORD_MIN, PERSON_NAME_MAX } from "@/lib/auth/schemas";
 import { readNext, useNext } from "@/lib/auth/use-next";
 
 // Sign up (artboard 05 Email). Ports `B_SignUp`: header (back + 2-dot pager, step 1 of
@@ -140,6 +140,7 @@ export default function SignUpPage() {
             icon="person"
             value={fullName}
             onChange={setFullName}
+            maxLength={PERSON_NAME_MAX}
             autoComplete="name"
             invalid={error?.fields?.includes("name")}
           />

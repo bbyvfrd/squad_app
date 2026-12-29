@@ -18,6 +18,10 @@ export const SESSION_COOKIE_OPTIONS = {
 // Scoped to the refresh-token lifetime, NOT the @supabase/ssr 400-day default.
 export const REMEMBER_MAX_AGE = 60 * 60 * 24 * 30;
 
+// There when "Stay signed in" was off. The session's own cookies are written again with every
+// renewal, about once an hour, and this says that they must still end with the browser.
+export const SESSION_ONLY_COOKIE = "squad-session-only";
+
 // Between the code of a forgotten password and the new password. Only those two endpoints
 // get this cookie.
 export const RESET_COOKIE = "squad-reset";
