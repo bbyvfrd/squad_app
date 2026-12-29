@@ -76,7 +76,7 @@ export async function send<T>(
 }
 
 // The same with a file as the body.
-export async function sendFile<T>(
+export async function upload<T>(
   method: "POST" | "PUT",
   path: string,
   file: Blob,

@@ -163,7 +163,7 @@ test("an owner adds photos and amenities, players swipe through them, and one is
       expect
         .poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
         .toBeGreaterThan(0);
-    const tile = (n: number, of: number) => button(owner, new RegExp(`^Photo ${n} of ${of}`));
+    const tile = (n: number, of: number) => button(owner, `Photo ${n} of ${of}`);
 
     // A file that is no picture is refused before anything is sent.
     await owner.setViewportSize({ width: 390, height: 844 });

@@ -1,7 +1,7 @@
 // src/lib/venues/client.ts
 // Browser-safe venue client: the only lib/venues module client components call. Never
 // imports lib/db.
-import { get, send, sendDelete, sendFile } from "@/lib/api/client";
+import { get, send, sendDelete, upload } from "@/lib/api/client";
 import type { Page, SportKey } from "@/lib/booking/types";
 import type { VenueBody } from "./schemas";
 import type { VenueSummary } from "./types";
@@ -36,7 +36,7 @@ export const venuesClient = {
   },
   // Adds one after the others. The key becomes the photo's id: keep it across retries.
   async addPhoto(id: string, photo: Blob, idempotencyKey: string): Promise<void> {
-    await sendFile("POST", `/api/v1/venues/${id}/photos`, photo, "photo", {
+    await upload("POST", `/api/v1/venues/${id}/photos`, photo, "photo", {
       "idempotency-key": idempotencyKey,
     });
   },
