@@ -125,8 +125,7 @@ test("Back from a new venue account leads to its venues, never to the sign-up sc
 }) => {
   const splash = owner.getByText("Warming up the pitch");
   await owner.goto("/welcome");
-  await button(owner, "See how it works").click();
-  await button(owner, "Skip").click();
+  await button(owner, "Create account").click();
   await owner.getByLabel("Full name").fill("E2E Owner");
   await owner
     .getByLabel("Email")

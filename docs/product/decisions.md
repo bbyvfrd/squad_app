@@ -91,11 +91,10 @@ On 2026-12-24 the founder asked for profile photos, and for our own avatars in t
 
 ## Chosen on 2026-12-28: the introduction
 
-On 2026-12-28 the founder asked for a longer first-run introduction that shows what SQUAD solves, its features and how to use them, with animation but no 3D. The details below are our choices, and the founder can change any of them. More, with the research behind it, is in the [spec](../engineering/specs/2026-12-28-onboarding-design.md).
+On 2026-12-28 the founder asked for a longer first-run introduction that shows what SQUAD solves, its features and how to use them, with animation but no 3D. On 2026-12-29 the founder decided against having anything to try in it, because it looked like requesting a real game or approving real players: it explains SQUAD with animation alone. The details below are our choices, and the founder can change any of them. More, with the research behind it, is in the [spec](../engineering/specs/2026-12-28-onboarding-design.md).
 
-- It has eight steps before sign-up. In three of them people try something: they pick their sports, ask for a spot, and answer requests. The games and people are made up, and nothing is sent.
-- It can be skipped at any step. Someone with an account can log in from the first.
-- The sports picked there are already chosen on "How will you use SQUAD?" after sign-up.
+- It is a film of eight short scenes that plays by itself.
+- "Create account" and "Log in" are there from the first moment, so nobody has to watch it.
 - It is about players and organizers. Venue owners still start from the "Own or run a venue?" button.
 
 ## Maps

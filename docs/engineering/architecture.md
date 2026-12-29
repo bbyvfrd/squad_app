@@ -254,7 +254,7 @@ Key architectural points:
 - **Material-icon ligatures, never SVG.** All icons render through the Plan 06 `Icon`
   component (font ligatures). The only SVGs are the Google and Apple brand marks
   (`GoogleMark`/`AppleMark` inline components) — logos, not icons.
-- **Real client interactions.** Method toggle, password reveal, the introduction on `/welcome`, OTP
+- **Real client interactions.** Method toggle, password reveal, OTP
   entry/auto-advance, chip multi-select, remember toggle, and screen-to-screen navigation
   are all real `useState` interactions; form submits call `router.push(...)` per the route
   map.

@@ -17,11 +17,11 @@ test.describe("auth screens render", () => {
     await expect(page).toHaveURL(/\/welcome$/);
   });
 
-  test("welcome shows the first onboarding slide", async ({ page }) => {
+  test("welcome opens on the first scene and goes on by itself", async ({ page }) => {
     await page.goto("/welcome");
-    await expect(
-      page.getByRole("heading", { name: "Fill your game without the chase" }),
-    ).toBeVisible();
+    const title = page.getByRole("heading", { level: 1 });
+    await expect(title).toHaveText("Who's in? Nobody knows");
+    await expect(title).toHaveText("SQUAD gets everyone in", { timeout: 15_000 });
   });
 
   test("signup shows the create-account title", async ({ page }) => {
@@ -68,54 +68,36 @@ test("/signin leads to the password reset", async ({ page }) => {
   await expect(page.getByLabel("Email")).toBeVisible();
 });
 
-// The introduction, on a small phone: every step fits, passes axe at rest, and leads to the next.
-test("welcome teaches the app in eight steps, then leads to sign-up", async ({ page }) => {
+// The introduction with reduced motion, on a small phone: nothing plays by itself, every scene
+// passes axe at its end, and there is a way to sign up from each.
+test("welcome shows what SQUAD does in eight scenes, then leads to sign-up", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/welcome");
   const title = page.getByRole("heading", { level: 1 });
-  const on = page.getByRole("button", { name: /^(See how it works|Continue|Create account)$/ });
-  const arrive = async (text: string) => {
+  const next = page.getByRole("button", { name: "Next", exact: true });
+  const scenes = [
+    "Who's in? Nobody knows",
+    "SQUAD gets everyone in",
+    "Find a game in your city",
+    "Ask to join Get your spot",
+    "Host your own game",
+    "You choose who plays",
+    "Show up and play",
+    "Eight sports One SQUAD",
+  ];
+  for (const [i, text] of scenes.entries()) {
+    if (i > 0) await next.click();
     await expect(title).toHaveText(text);
+    await expect(page.getByRole("button", { name: "Create account" })).toBeInViewport();
     await expectAccessible(page, `/welcome, ${text}`);
-  };
+  }
+  await expect(next).toBeHidden();
 
-  await arrive("Fill your game without the chase");
-  await on.click();
-  await arrive("What do you play?");
-  await page.getByRole("button", { name: "Padel" }).click();
-  await on.click();
-  await arrive("Find games in your city");
-  await on.click();
-  await arrive("Ask for a spot, get an answer");
-  await page.getByRole("button", { name: "Request spot" }).click();
-  await expect(page.getByText("Elvin approved your request")).toBeVisible();
-  await expectAccessible(page, "/welcome, approved");
-  await on.click();
-  await arrive("Everyone knows when and where");
-  await on.click();
-  await arrive("Set up your own game");
-  await on.click();
-  await arrive("You choose who plays");
-  await page.getByRole("button", { name: "Approve Leyla" }).click();
-  await page.getByRole("button", { name: "Approve Kamran" }).click();
-  await expect(page.getByText("4 of 4 confirmed")).toBeVisible();
-  await expect(page.getByText("Waitlist", { exact: true })).toBeVisible();
-  await on.click();
-  await arrive("Take your spot");
-
-  // the phone's Back is one step back
-  await page.goBack();
-  await expect(title).toHaveText("You choose who plays");
-  await page.goForward();
-  await on.click();
+  await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/signup$/);
   await page.getByRole("button", { name: "Back" }).click();
-  await expect(title).toHaveText("Take your spot");
-
-  // the pick waits for the account
-  await page.goto("/intent");
-  await expect(page.getByRole("button", { name: "Padel" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/\/welcome$/);
 });
 
 // Short-viewport scroll guard (Plan 07 review fix 1). The screens used to pin each

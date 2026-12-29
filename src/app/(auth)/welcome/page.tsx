@@ -1,258 +1,191 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
+import { useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { preload } from "react-dom";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AuButton } from "@/components/auth/auth-button";
-import {
-  ApproveDemo,
-  ChatDemo,
-  CreateDemo,
-  FindDemo,
-  GamedayDemo,
-  JoinDemo,
-  ReadyDemo,
-  SportsDemo,
-  type JoinState,
-} from "@/components/auth/onboarding/demos";
-import { setPickedSports, usePickedSports } from "@/components/auth/onboarding/picked-sports";
-import { ELVIN } from "@/components/auth/onboarding/sample";
-import { useStep } from "@/components/auth/onboarding/use-step";
+import { STORY } from "@/components/auth/onboarding/story";
 import { Icon } from "@/components/ui/icon";
 import { withNext } from "@/lib/auth/routing";
 import { readNext, useNext } from "@/lib/auth/use-next";
-import type { SportKey } from "@/lib/booking/types";
+import { AVATAR_KEYS, avatarUrl } from "@/lib/profile/avatars";
 import { cn } from "@/lib/ui/cn";
-import "./onboarding.css";
+import "./film.css";
 
-// The introduction (docs/engineering/specs/2026-12-28-onboarding-design.md): what SQUAD
-// solves, then the player's way through a game, then the organizer's, then sign-up. People try
-// things instead of reading about them: they pick their sports, ask for a spot and answer
-// requests. Nothing is sent, and no step waits for a try: every one can be passed or skipped.
-// It replaces the 3D slides of artboards 02 to 04.
+// The introduction (docs/engineering/specs/2026-12-28-onboarding-design.md): a short film that
+// shows what SQUAD does. It is only watched, never used: nothing in it looks like something to
+// answer. It plays by itself, like a story: the bar of a scene fills by a CSS animation, and its
+// end brings the next scene, so pausing the animations pauses all of it. The two ways on, a new
+// account and log in, are there all the time.
 
-const STEPS = [
-  "welcome",
-  "sports",
-  "find",
-  "request",
-  "game-day",
-  "create",
-  "approve",
-  "account",
-] as const;
-type Step = (typeof STEPS)[number];
-
-// One phrase in <em>: the title's terracotta.
-const COPY: Record<Step, { eyebrow: string; title: ReactNode; sub: string }> = {
-  welcome: {
-    eyebrow: "Why SQUAD",
-    title: (
-      <>
-        Fill your game <em>without the chase</em>
-      </>
-    ),
-    sub: "Group chats lose count. SQUAD keeps the time, the place and every player on one card.",
-  },
-  sports: {
-    eyebrow: "Your sports",
-    title: (
-      <>
-        What do <em>you play?</em>
-      </>
-    ),
-    sub: "Pick one or more. We show you their games first, and use them in the next steps.",
-  },
-  find: {
-    eyebrow: "Find a game",
-    title: (
-      <>
-        Find games <em>in your city</em>
-      </>
-    ),
-    sub: "Filter by sport, day, level and spots left. Switch to the map to see where.",
-  },
-  request: {
-    eyebrow: "Join",
-    title: (
-      <>
-        Ask for a spot, <em>get an answer</em>
-      </>
-    ),
-    sub: "Try it with the button below. This is an example, so nothing is sent.",
-  },
-  "game-day": {
-    eyebrow: "Game day",
-    title: (
-      <>
-        Everyone knows <em>when and where</em>
-      </>
-    ),
-    sub: "Get a reminder before the start, talk in the game chat and open directions.",
-  },
-  create: {
-    eyebrow: "Organize",
-    title: (
-      <>
-        Set up <em>your own game</em>
-      </>
-    ),
-    sub: "Choose the sport, time, place and number of players. Then share one link.",
-  },
-  approve: {
-    eyebrow: "Organize",
-    title: (
-      <>
-        You choose <em>who plays</em>
-      </>
-    ),
-    sub: "Try it: approve two players. When the game is full, the rest join the waitlist.",
-  },
-  account: {
-    eyebrow: "You are ready",
-    title: (
-      <>
-        Take <em>your spot</em>
-      </>
-    ),
-    sub: "All you need is a name, an email and a password.",
-  },
-};
-
-const ANSWER_MS = 1600; // how long the example organizer takes
+const HOLD_MS = 300; // a longer press only pauses
 
 export default function WelcomePage() {
   const router = useRouter();
-  const { index, next, back } = useStep(STEPS);
-  const step = STEPS[index];
-  const first = index === 0;
-  const last = index === STEPS.length - 1;
-  const picked = usePickedSports();
-  const sport: SportKey = picked[0] ?? "football";
-  const [join, setJoin] = useState<JoinState>("idle");
   const signIn = withNext("/signin", useNext());
-  const signUp = () => router.push(withNext("/signup", readNext()));
+  const [{ index, from }, setScene] = useState<{ index: number; from: number | null }>({
+    index: 0,
+    from: null, // the scene that this one covers
+  });
+  const [paused, setPaused] = useState(false);
+  const [held, setHeld] = useState(false);
+  const [byHand, setByHand] = useState(false);
+  const press = useRef<{ x: number; at: number } | null>(null);
+  const scene = STORY[index];
 
-  useEffect(() => {
-    if (join !== "pending") return;
-    const timer = setTimeout(() => setJoin("confirmed"), ANSWER_MS);
-    return () => clearTimeout(timer);
-  }, [join]);
+  for (const key of AVATAR_KEYS) preload(avatarUrl(key), { as: "image" });
 
-  // A swipe goes to the next or previous step. One from the screen's edge is the phone's Back.
-  const touch = useRef<{ x: number; y: number } | null>(null);
-  function onTouchStart(e: TouchEvent) {
-    const { clientX: x, clientY: y } = e.touches[0];
-    touch.current = x < 24 || x > window.innerWidth - 24 ? null : { x, y };
+  function go(to: number) {
+    if (to < 0 || to >= STORY.length || to === index) return;
+    setScene({ index: to, from: index });
   }
-  function onTouchEnd(e: TouchEvent) {
-    if (!touch.current) return;
-    const dx = e.changedTouches[0].clientX - touch.current.x;
-    const dy = e.changedTouches[0].clientY - touch.current.y;
-    touch.current = null;
-    if (Math.abs(dx) < 48 || Math.abs(dx) < 2 * Math.abs(dy)) return;
-    if (dx < 0) next();
-    else back();
+  function step(by: 1 | -1) {
+    setByHand(true);
+    go(index + by);
   }
 
-  const demos: Record<Step, () => ReactNode> = {
-    welcome: () => <ChatDemo />,
-    sports: () => (
-      <SportsDemo
-        picked={picked}
-        onToggle={(s) =>
-          setPickedSports(picked.includes(s) ? picked.filter((p) => p !== s) : [...picked, s])
-        }
-      />
-    ),
-    find: () => <FindDemo sport={sport} />,
-    request: () => <JoinDemo sport={sport} state={join} />,
-    "game-day": () => <GamedayDemo sport={sport} />,
-    create: () => <CreateDemo sport={sport} />,
-    approve: () => <ApproveDemo sport={sport} />,
-    account: () => <ReadyDemo sport={sport} />,
+  // Holding a finger on the film pauses it. A tap on the left goes back, one anywhere else goes
+  // on, and so does a swipe. The two buttons under it are for a keyboard or a screen reader.
+  function onDown(e: PointerEvent) {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId); // or a release outside would leave it held
+    press.current = { x: e.clientX, at: e.timeStamp };
+    setHeld(true);
+  }
+  function onUp(e: PointerEvent) {
+    const start = press.current;
+    letGo();
+    if (!start) return;
+    const { left, width } = e.currentTarget.getBoundingClientRect();
+    const dx = e.clientX - start.x;
+    if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1);
+    else if (e.timeStamp - start.at < HOLD_MS) step(start.x - left < width / 3 ? -1 : 1);
+  }
+  function letGo() {
+    press.current = null;
+    setHeld(false);
+  }
+  // a press with a pointer was answered above
+  const onKey = (by: 1 | -1) => (e: MouseEvent) => {
+    if (e.detail === 0) step(by);
   };
 
-  const { eyebrow, title, sub } = COPY[step];
-  const approved = step === "request" && join === "confirmed";
-
   return (
-    <div className="ob" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-      <div className="ob-stage">
-        <svg
-          className="ob-pitch"
-          viewBox="0 0 480 480"
-          preserveAspectRatio="xMidYMid slice"
-          style={{ transform: `translateX(${(STEPS.length / 2 - index) * 14}px)` }}
-          aria-hidden="true"
-        >
-          <path d="M-120 240H600M240-120V600M-60 40H20V200M540 280H460V440" />
-          <circle cx="240" cy="240" r="112" />
-        </svg>
+    <div className={cn("film", `is-${scene.key}`, (paused || held) && "is-paused")}>
+      {/* the scene before stays under the new one while it opens */}
+      {[from, index].map((i) => {
+        if (i === null) return null;
+        const { key, title, Stage } = STORY[i];
+        return (
+          <div
+            key={key}
+            className={cn(
+              "film-scene",
+              `is-${key}`,
+              i !== index && "is-left",
+              from !== null && "is-opening",
+            )}
+            aria-hidden="true"
+          >
+            <div className="film-title">
+              {title.map((line, n) => (
+                <span key={line} className="film-line">
+                  <span style={{ animationDelay: `${120 + n * 90}ms` }}>{line}</span>
+                </span>
+              ))}
+            </div>
+            <div className="film-area">
+              <div className="film-stage">
+                <Stage />
+              </div>
+            </div>
+          </div>
+        );
+      })}
+
+      <div className="film-words" aria-live={byHand ? "polite" : "off"}>
+        <h1>{scene.title.join(" ")}</h1>
+        <p>{scene.words}</p>
+      </div>
+
+      <div className="film-top">
         <div
-          className="ob-progress"
+          className="film-bars"
           role="progressbar"
           aria-label="Introduction"
           aria-valuemin={1}
-          aria-valuemax={STEPS.length}
+          aria-valuemax={STORY.length}
           aria-valuenow={index + 1}
-          aria-valuetext={`Step ${index + 1} of ${STEPS.length}`}
+          aria-valuetext={`Scene ${index + 1} of ${STORY.length}`}
         >
-          {STEPS.map((s, i) => (
-            <i key={s} className={cn(i <= index && "is-done")} />
+          {STORY.map(({ key, ms }, i) => (
+            <i key={key}>
+              {i <= index && (
+                <b
+                  className={cn(i === index && "is-now")}
+                  style={{ animationDuration: `${ms}ms` }}
+                  onAnimationEnd={() => i === index && go(index + 1)}
+                />
+              )}
+            </i>
           ))}
         </div>
-        <div className="ob-top">
-          {first ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src="/auth/mark_linen.png" width={30} alt="SQUAD" />
-          ) : (
-            <button type="button" className="ob-back" onClick={back}>
-              <Icon name="arrow_back" size={24} label="Back" />
-            </button>
-          )}
-          {!last && (
-            <button type="button" className="ob-skip" onClick={signUp}>
-              Skip
-            </button>
-          )}
-        </div>
-        <div className="ob-area" key={step}>
-          {demos[step]()}
-        </div>
       </div>
 
-      {/* read out as it changes: the button that was tapped keeps the focus */}
-      <div aria-live="polite" className="ob-copy">
-        <div key={step} className="ob-copy-in">
-          <div className="ob-eyebrow">{eyebrow}</div>
-          <h1 className="ob-title">{title}</h1>
-          <p className="ob-sub">
-            {approved
-              ? "Your spot is confirmed. In the app a notification tells you when the organizer answers."
-              : sub}
-          </p>
-        </div>
+      <div
+        className="film-halves"
+        onPointerDown={onDown}
+        onPointerUp={onUp}
+        onPointerCancel={letGo}
+      >
+        <button
+          type="button"
+          aria-label="Previous scene"
+          disabled={index === 0}
+          onClick={onKey(-1)}
+        />
+        <button
+          type="button"
+          aria-label="Next scene"
+          disabled={index === STORY.length - 1}
+          onClick={onKey(1)}
+        />
       </div>
 
-      <div className="ob-foot">
-        {step === "request" && join !== "confirmed" ? (
-          <AuButton busy={join === "pending"} onClick={() => join === "idle" && setJoin("pending")}>
-            {join === "idle" ? "Request spot" : `Waiting for ${ELVIN.name}`}
-          </AuButton>
-        ) : (
-          <AuButton trailingArrow onClick={last ? signUp : next}>
-            {first ? "See how it works" : last ? "Create account" : "Continue"}
-          </AuButton>
-        )}
-        {(first || last) && (
-          <div className="au-foot au-foot-light">
-            Already have an account?{" "}
-            <Link className="au-link" href={signIn}>
-              Log in
-            </Link>
-          </div>
-        )}
+      <div className="film-head">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/auth/mark_linen.png" width={34} alt="SQUAD" />
+        <button
+          type="button"
+          className={cn("film-pause", paused && "is-on")}
+          aria-label={paused ? "Play" : "Pause"}
+          onClick={() => setPaused(!paused)}
+        >
+          <i aria-hidden="true" />
+        </button>
+        {/* with reduced motion nothing plays, so there is a way on instead of a pause */}
+        <button
+          type="button"
+          className="film-next"
+          aria-label="Next"
+          disabled={index === STORY.length - 1}
+          onClick={() => step(1)}
+        >
+          <Icon name="arrow_forward" size={24} />
+        </button>
+      </div>
+
+      <div className="film-foot">
+        <AuButton onClick={() => router.push(withNext("/signup", readNext()))}>
+          Create account
+        </AuButton>
+        <div className="au-foot">
+          Already have an account?{" "}
+          <Link className="au-link" href={signIn}>
+            Log in
+          </Link>
+        </div>
       </div>
     </div>
   );
