@@ -140,6 +140,7 @@ describe("POST /api/v1/venues", () => {
     name: "Sahil Park",
     sports: ["football", "running"],
     phone: "+994005550101",
+    amenities: [],
     description: null,
     price: null,
     point: null,

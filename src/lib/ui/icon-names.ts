@@ -1,6 +1,7 @@
 // MUST mirror src/styles/squad/icon-inventory.txt (the subset input) — parity-tested.
 export const ICON_NAMES = [
   "add",
+  "apparel",
   "arrow_back",
   "arrow_forward",
   "block",
@@ -9,6 +10,8 @@ export const ICON_NAMES = [
   "chat",
   "check",
   "checklist",
+  "checkroom",
+  "chevron_left",
   "chevron_right",
   "close",
   "cloud_off",
@@ -31,7 +34,10 @@ export const ICON_NAMES = [
   "inbox",
   "info",
   "light_mode",
+  "lightbulb",
   "list",
+  "local_cafe",
+  "local_parking",
   "location_city",
   "location_on",
   "lock",
@@ -49,11 +55,13 @@ export const ICON_NAMES = [
   "pool",
   "refresh",
   "remove",
+  "roofing",
   "schedule",
   "search",
   "search_off",
   "send",
   "share",
+  "shower",
   "signal_cellular_alt",
   "smartphone",
   "sports",
@@ -69,5 +77,6 @@ export const ICON_NAMES = [
   "visibility",
   "warning",
   "waving_hand",
+  "wc",
 ] as const;
 export type IconName = (typeof ICON_NAMES)[number];

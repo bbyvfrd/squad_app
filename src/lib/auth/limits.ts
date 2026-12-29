@@ -17,6 +17,7 @@ const LIMITS = {
   emailCode: { max: 5, minutes: 60 },
   password: { max: 10, minutes: 15 }, // "enter your password" while signed in
   photo: { max: 30, minutes: 60 }, // each one is decoded and encoded again
+  venuePhoto: { max: 120, minutes: 60 }, // the same: 10 venues of 8 photos, and some again
   // Each of these tells someone, on their phone too.
   spotRequest: { max: 5, minutes: 60 }, // by one player for one game: ask, take it back, ask
   game: { max: 20, minutes: 60 }, // games created

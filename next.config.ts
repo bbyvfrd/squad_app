@@ -24,7 +24,7 @@ const nextConfig: NextConfig = {
     { source: "/:path*", headers: SECURITY_HEADERS },
     // What the API says is for one person at one moment. A photo sets its own (photoResponse).
     {
-      source: "/api/v1/:path((?!.*/photo$).*)",
+      source: "/api/v1/:path((?!.*/photo(?:s/[^/]+)?$).*)",
       headers: [{ key: "Cache-Control", value: "private, no-store" }],
     },
     // The avatars are on every list of people. Without this a browser asks for each one again on

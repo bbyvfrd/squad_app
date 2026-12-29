@@ -7,11 +7,13 @@ import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { config } from "@/lib/config";
 import { client, db } from "@/lib/db/client";
+import { newId } from "@/lib/db/id";
 import { venues } from "@/lib/db/schema";
 import { venuePhotoFiles } from "@/lib/storage";
 import { photoPath } from "./photo-files";
-import { readVenuePhoto, removeVenuePhoto, setVenuePhoto } from "./photos";
+import { addVenuePhoto, arrangeVenuePhotos, readVenuePhoto } from "./photos";
 import { getMyVenue, getVenue, listMyVenues } from "./reads";
+import { PHOTO_CAP, PHOTO_SIZES } from "./types";
 import { createOwner, insertVenue, venueInput } from "./venues.fixtures";
 import { removeVenue, updateVenue } from "./writes";
 
@@ -29,110 +31,156 @@ afterAll(async () => {
   await client.end();
 });
 
-const photoIdOf = async (id: string) => {
-  const [row] = await db.select({ p: venues.photoId }).from(venues).where(eq(venues.id, id));
-  return row!.p;
+const idsOf = async (id: string) => {
+  const [row] = await db.select({ ids: venues.photoIds }).from(venues).where(eq(venues.id, id));
+  return row!.ids;
 };
 const stored = (id: string, photoId: string) =>
-  Promise.all(
-    (["card", "page"] as const).map((s) => venuePhotoFiles.get(photoPath(id, photoId, s))),
-  );
+  Promise.all(PHOTO_SIZES.map((s) => venuePhotoFiles.get(photoPath(id, photoId, s))));
+const GONE = PHOTO_SIZES.map(() => null);
 
-describe("a venue's photo", () => {
-  it("is on every read once set, and stays when the listing is edited", async () => {
-    const owner = await createOwner();
-    const id = await insertVenue(owner);
-    expect((await getVenue(id)).photo).toBeNull();
-    await expect(readVenuePhoto(id, "page")).rejects.toMatchObject(NOT_FOUND);
+async function venueWith(count: number) {
+  const owner = await createOwner();
+  const id = await insertVenue(owner);
+  for (let i = 0; i < count; i++) await addVenuePhoto(owner, id, jpeg);
+  return { owner, id, ids: await idsOf(id) };
+}
+// Eight real uploads would take long: only the count matters.
+const pretend = async (id: string, count: number) => {
+  const photoIds = Array.from({ length: count }, newId);
+  await db.update(venues).set({ photoIds }).where(eq(venues.id, id));
+  return photoIds;
+};
 
-    const photo = await setVenuePhoto(owner, id, jpeg);
+describe("a venue's photos", () => {
+  it("are on every read in the order they were added, and stay when it is edited", async () => {
+    const { owner, id } = await venueWith(0);
+    expect((await getVenue(id)).photos).toEqual([]);
+    const first = await addVenuePhoto(owner, id, jpeg);
+    const second = await addVenuePhoto(owner, id, jpeg);
+    expect([first.existing, second.existing]).toEqual([false, false]);
+    const photos = [first.photo, second.photo];
     await updateVenue(owner, id, venueInput({ name: "Edited" }));
-    expect((await getVenue(id)).photo).toEqual(photo);
-    expect((await getMyVenue(owner, id)).photo).toEqual(photo);
-    expect((await listMyVenues(owner))[0]!.photo).toEqual(photo);
-
-    const { photoId, bytes } = await readVenuePhoto(id, "page");
-    expect(photo.page).toContain(photoId);
-    await expect(sharp(bytes).metadata()).resolves.toMatchObject({ format: "webp", width: 900 });
+    expect((await getVenue(id)).photos).toEqual(photos);
+    expect((await getMyVenue(owner, id)).photos).toEqual(photos);
+    expect((await listMyVenues(owner))[0]!.photos).toEqual(photos);
+    for (const size of PHOTO_SIZES) {
+      expect(photos[0]![size]).toBe(`/api/v1/venues/${id}/photos/${photos[0]!.id}?size=${size}`);
+      const bytes = await readVenuePhoto(id, photos[0]!.id, size);
+      await expect(sharp(bytes).metadata()).resolves.toMatchObject({ format: "webp" });
+    }
   });
 
-  it("replaces the one before, and deletes its files", async () => {
-    const owner = await createOwner();
-    const id = await insertVenue(owner);
-    const first = await setVenuePhoto(owner, id, jpeg);
-    const firstId = (await photoIdOf(id))!;
-    const second = await setVenuePhoto(owner, id, jpeg);
-    expect(second.page).not.toBe(first.page);
-    expect(await stored(id, firstId)).toEqual([null, null]);
-    expect(await stored(id, (await photoIdOf(id))!)).not.toContain(null);
+  it("all stay when several are added at once", async () => {
+    const { owner, id } = await venueWith(0);
+    const added = await Promise.all([1, 2, 3].map(() => addVenuePhoto(owner, id, jpeg)));
+    expect((await idsOf(id)).sort()).toEqual(added.map((a) => a.photo.id).sort());
   });
 
-  it("two at once end as one of them, with its files in place", async () => {
-    const owner = await createOwner();
-    const id = await insertVenue(owner);
-    await Promise.all([setVenuePhoto(owner, id, jpeg), setVenuePhoto(owner, id, jpeg)]);
-    await expect(readVenuePhoto(id, "card")).resolves.toMatchObject({
-      photoId: await photoIdOf(id),
+  it("the same key twice adds one photo, in turn and in parallel", async () => {
+    const { owner, id } = await venueWith(0);
+    const key = newId();
+    const both = await Promise.all([
+      addVenuePhoto(owner, id, jpeg, key),
+      addVenuePhoto(owner, id, jpeg, key.toUpperCase()),
+    ]);
+    expect(both.filter((r) => r.existing)).toHaveLength(1);
+    await expect(addVenuePhoto(owner, id, jpeg, key)).resolves.toMatchObject({
+      photo: { id: key },
+      existing: true,
+    });
+    expect(await idsOf(id)).toEqual([key]);
+    expect(await stored(id, key)).not.toContain(null);
+  });
+
+  it("stop at eight, also when the eighth and ninth come at once", async () => {
+    const { owner, id } = await venueWith(0);
+    const had = await pretend(id, PHOTO_CAP - 1);
+    const results = await Promise.allSettled([
+      addVenuePhoto(owner, id, jpeg),
+      addVenuePhoto(owner, id, jpeg),
+    ]);
+    const [refused] = results.filter((r) => r.status === "rejected");
+    expect(refused!.reason).toMatchObject({ code: "PHOTO_LIMIT", status: 409 });
+    const ids = await idsOf(id);
+    expect(ids).toHaveLength(PHOTO_CAP);
+    expect(ids.slice(0, -1)).toEqual(had);
+    // a retry of the eighth is not refused
+    await expect(addVenuePhoto(owner, id, jpeg, ids.at(-1))).resolves.toMatchObject({
+      existing: true,
     });
   });
 
-  it("can be removed, twice too", async () => {
-    const owner = await createOwner();
-    const id = await insertVenue(owner);
-    await setVenuePhoto(owner, id, jpeg);
-    const photoId = (await photoIdOf(id))!;
-    await removeVenuePhoto(owner, id);
-    await removeVenuePhoto(owner, id);
-    expect((await getVenue(id)).photo).toBeNull();
-    expect(await stored(id, photoId)).toEqual([null, null]);
+  it("get a new order, and the ones left out are deleted with their files", async () => {
+    const { owner, id, ids } = await venueWith(3);
+    const [a, b, c] = ids as [string, string, string];
+    const photos = await arrangeVenuePhotos(owner, id, [c, a]);
+    expect(photos.map((p) => p.id)).toEqual([c, a]);
+    expect((await getVenue(id)).photos).toEqual(photos);
+    expect(await stored(id, b)).toEqual(GONE);
+    expect(await stored(id, a)).not.toContain(null);
+    await expect(readVenuePhoto(id, b, "page")).rejects.toMatchObject(NOT_FOUND);
+    // b is gone already, and another venue's photo can't be claimed
+    const other = await venueWith(1);
+    await arrangeVenuePhotos(owner, id, [b, other.ids[0]!, a]);
+    expect(await idsOf(id)).toEqual([a]);
+    expect(await stored(other.id, other.ids[0]!)).not.toContain(null);
+    await arrangeVenuePhotos(owner, id, []);
+    await arrangeVenuePhotos(owner, id, []);
+    expect(await idsOf(id)).toEqual([]);
   });
 
-  it("goes with the listing", async () => {
-    const owner = await createOwner();
-    const id = await insertVenue(owner);
-    await setVenuePhoto(owner, id, jpeg);
-    const photoId = (await photoIdOf(id))!;
+  it("go with the listing", async () => {
+    const { owner, id, ids } = await venueWith(2);
     await removeVenue(owner, id);
-    expect(await photoIdOf(id)).toBeNull();
-    expect(await stored(id, photoId)).toEqual([null, null]);
-    await expect(readVenuePhoto(id, "page")).rejects.toMatchObject(NOT_FOUND);
-    await expect(setVenuePhoto(owner, id, jpeg)).rejects.toMatchObject(NOT_FOUND);
+    expect(await idsOf(id)).toEqual([]);
+    for (const photoId of ids) {
+      expect(await stored(id, photoId)).toEqual(GONE);
+      await expect(readVenuePhoto(id, photoId, "page")).rejects.toMatchObject(NOT_FOUND);
+    }
+    await expect(addVenuePhoto(owner, id, jpeg)).rejects.toMatchObject(NOT_FOUND);
+    await expect(arrangeVenuePhotos(owner, id, [])).rejects.toMatchObject(NOT_FOUND);
   });
 
-  it("is changed only by the venue's owner", async () => {
-    const owner = await createOwner();
-    const id = await insertVenue(owner);
-    const photo = await setVenuePhoto(owner, id, jpeg);
+  it("are changed only by the venue's owner", async () => {
+    const { id, ids } = await venueWith(1);
     const other = await createOwner();
-    await expect(setVenuePhoto(other, id, jpeg)).rejects.toMatchObject(NOT_FOUND);
-    await expect(removeVenuePhoto(other, id)).rejects.toMatchObject(NOT_FOUND);
-    expect((await getVenue(id)).photo).toEqual(photo);
+    await expect(addVenuePhoto(other, id, jpeg)).rejects.toMatchObject(NOT_FOUND);
+    await expect(arrangeVenuePhotos(other, id, [])).rejects.toMatchObject(NOT_FOUND);
+    expect(await idsOf(id)).toEqual(ids);
   });
 
-  it("is not encoded without end", async () => {
-    const owner = await createOwner();
-    const id = await insertVenue(owner);
-    const bad = () => setVenuePhoto(owner, id, Buffer.from("hello"));
-    for (let i = 0; i < 30; i++) await expect(bad()).rejects.toMatchObject({ status: 400 });
-    await expect(setVenuePhoto(owner, id, jpeg)).rejects.toMatchObject({ code: "RATE_LIMITED" });
-  });
-
-  it("keeps the one it has when the new file is not a photo", async () => {
-    const owner = await createOwner();
-    const id = await insertVenue(owner);
-    const photo = await setVenuePhoto(owner, id, jpeg);
-    await expect(setVenuePhoto(owner, id, Buffer.from("hello"))).rejects.toMatchObject({
+  it("stay as they are when the new file is not a photo", async () => {
+    const { owner, id, ids } = await venueWith(1);
+    await expect(addVenuePhoto(owner, id, Buffer.from("hello"))).rejects.toMatchObject({
       code: "PHOTO_INVALID",
     });
-    expect((await getVenue(id)).photo).toEqual(photo);
+    expect(await idsOf(id)).toEqual(ids);
+  });
+
+  it("are not encoded without end", async () => {
+    const { owner, id } = await venueWith(0);
+    const bad = () => addVenuePhoto(owner, id, Buffer.from("hello"));
+    for (let i = 0; i < 12; i++) {
+      const tries = await Promise.allSettled(Array.from({ length: 10 }, bad));
+      for (const t of tries) expect(t).toMatchObject({ reason: { code: "PHOTO_INVALID" } });
+    }
+    await expect(addVenuePhoto(owner, id, jpeg)).rejects.toMatchObject({ code: "RATE_LIMITED" });
+  });
+
+  it("from before the wide size show the page's instead", async () => {
+    const { id, ids } = await venueWith(1);
+    await venuePhotoFiles.remove([photoPath(id, ids[0]!, "wide")]);
+    const page = await readVenuePhoto(id, ids[0]!, "page");
+    expect(await readVenuePhoto(id, ids[0]!, "wide")).toEqual(page);
+    await venuePhotoFiles.remove([photoPath(id, ids[0]!, "card")]);
+    await expect(readVenuePhoto(id, ids[0]!, "card")).rejects.toMatchObject(NOT_FOUND);
   });
 });
 
 it("the bucket is closed to the public key: no reading, listing or writing", async () => {
-  const owner = await createOwner();
-  const id = await insertVenue(owner);
-  await setVenuePhoto(owner, id, jpeg);
-  const path = photoPath(id, (await photoIdOf(id))!, "page");
+  const { id, ids } = await venueWith(1);
+  const path = photoPath(id, ids[0]!, "page");
   const bucket = createClient(config.supabaseUrl, config.supabasePublishableKey, {
     auth: { persistSession: false },
   }).storage.from("venue-photos");

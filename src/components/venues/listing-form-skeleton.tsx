@@ -37,11 +37,17 @@ export function ListingFormSkeleton({ editing }: { editing?: boolean }) {
           label="Price from"
           hint="Your lowest price. Players check the exact price with you."
         />
+        <SkeletonField
+          name="amenities"
+          label="Amenities"
+          hint="Choose what your venue has."
+          height={248}
+        />
         <SkeletonField name="description" label="Description" height={127.5} />
         <SkeletonField
-          name="photo"
-          label="Cover photo"
-          hint="Players see it in the list and on your venue's page."
+          name="photos"
+          label="Photos"
+          hint="Players swipe through them in the list and on your page. The first one is the cover."
           height={120}
         />
       </div>

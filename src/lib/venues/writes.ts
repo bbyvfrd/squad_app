@@ -12,7 +12,8 @@ import { sports, venueOwnerProfiles, venues, venueSports } from "@/lib/db/schema
 import { changedSpotColumns, spotColumns } from "@/lib/places/columns";
 import { findCityId } from "./cities";
 import { VenueError } from "./errors";
-import { discardPhoto } from "./photo-files";
+import { discardPhotos } from "./photo-files";
+import { lockPhotos } from "./photos";
 import type { VenueInput, VenueProfileInput } from "./schemas";
 import { VENUE_CAP } from "./types";
 
@@ -46,6 +47,7 @@ async function columns(tx: Tx, input: VenueInput) {
     cityId,
     address: input.address,
     phone: input.phone,
+    amenities: input.amenities,
     description: input.description,
     priceAmount: input.price?.amount ?? null,
     priceUnit: input.price?.unit ?? null,
@@ -120,22 +122,17 @@ export async function updateVenue(ownerId: string, id: string, input: VenueInput
   });
 }
 
-// The row stays: games planned there still point to it, and keep their saved place. Its photo
-// goes.
+// The row stays: games planned there still point to it, and keep their saved place. Its photos
+// go.
 export async function removeVenue(ownerId: string, id: string): Promise<void> {
   const now = new Date();
-  const photoId = await db.transaction(async (tx) => {
-    const [had] = await tx
-      .select({ photoId: venues.photoId })
-      .from(venues)
-      .where(ownedLive(ownerId, id))
-      .for("update");
-    if (!had) throw new VenueError("NOT_FOUND");
+  const photoIds = await db.transaction(async (tx) => {
+    const had = await lockPhotos(tx, ownerId, id);
     await tx
       .update(venues)
-      .set({ deletedAt: now, updatedAt: now, photoId: null })
+      .set({ deletedAt: now, updatedAt: now, photoIds: [] })
       .where(eq(venues.id, id));
-    return had.photoId;
+    return had;
   });
-  if (photoId) await discardPhoto(id, photoId);
+  await discardPhotos(id, photoIds);
 }

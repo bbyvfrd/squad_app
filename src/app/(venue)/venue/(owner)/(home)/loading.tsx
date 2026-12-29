@@ -1,5 +1,5 @@
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
-import { VenueSkeleton } from "@/components/venues/venue-skeleton";
+import { VenueBigSkeleton } from "@/components/venues/venue-skeleton";
 
 // The shape of the dashboard with venues on it.
 export default function Loading() {
@@ -31,11 +31,10 @@ export default function Loading() {
 }
 
 const OwnerSkeleton = () => (
-  <div className="vv-own">
-    <VenueSkeleton />
+  <VenueBigSkeleton>
     <div className="vv-own-actions">
       <Skeleton style={{ borderRadius: 12 }} />
       <Skeleton style={{ borderRadius: 12 }} />
     </div>
-  </div>
+  </VenueBigSkeleton>
 );

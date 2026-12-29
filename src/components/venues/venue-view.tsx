@@ -3,17 +3,19 @@ import { BackToList } from "@/components/booking/list-return";
 import { PlaceMap, StillMap } from "@/components/map/place-map";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
-import { SportGlyph, SportTint } from "@/components/ui/sport-chip";
 import { SportTag } from "@/components/ui/sport-tag";
 import { formatDate } from "@/lib/booking/time";
 import { cn } from "@/lib/ui/cn";
 import type { IconName } from "@/lib/ui/icon-names";
 import { formatPhone, formatPrice, venuePlace } from "@/lib/venues/format";
 import type { VenueDetail } from "@/lib/venues/types";
+import { AmenityList } from "./amenities";
+import { VenueBand } from "./venue-band";
+import { VenuePhotos } from "./venue-photos";
 
 // Port of VenuePage (design/screens/venues/screens-venues-v1.jsx, boards 52 and 64). No
 // server-only import here: the owner's preview renders it in the browser. A preview has
-// nothing to tap but its own buttons. `updatedAt` is null for what is not saved yet.
+// nothing to tap but its own buttons; its photos can be swiped. `updatedAt` is null for what is not saved yet.
 export function VenueView({
   venue,
   backHref,
@@ -31,7 +33,8 @@ export function VenueView({
   games?: React.ReactNode; // what goes under "Open games here"
   actions?: React.ReactNode;
 }) {
-  const [first, ...rest] = venue.sports;
+  const [first] = venue.sports;
+  const { photos, amenities } = venue;
   return (
     <div className="v1-scroll is-flush">
       {preview && (
@@ -42,27 +45,22 @@ export function VenueView({
           </span>
         </div>
       )}
-      <SportTint sport={first} className={cn("v1-hero", venue.photo && "vv-hero-photo")}>
-        {venue.photo && (
-          // eslint-disable-next-line @next/next/no-img-element -- see venue-cover.tsx
-          <img src={venue.photo.page} alt={`Photo of ${venue.name}`} />
-        )}
-        <div className="v1-hero-top">
+      <div className="vv-hero">
+        <div className="vv-hero-top">
           {backHref ? (
             <BackToList fallback={backHref} />
           ) : (
             <IconButton onClick={onBack} icon="arrow_back" label="Back" className="v1-back" />
           )}
         </div>
-        {!venue.photo && (
-          <div className="vv-hero-glyphs">
-            <SportGlyph sport={first} className="v1-hero-glyph" />
-            {rest.slice(0, 3).map((sport) => (
-              <SportGlyph key={sport} sport={sport} size={24} className="vv-glyph-sm" />
-            ))}
-          </div>
+        {photos.length ? (
+          <VenuePhotos photos={photos} name={venue.name} still={preview}>
+            <VenueBand sports={venue.sports} plain />
+          </VenuePhotos>
+        ) : (
+          <VenueBand sports={venue.sports} className="is-page" />
         )}
-      </SportTint>
+      </div>
 
       <div className="v1-titleblock">
         <h1 className="v1-title" id={titleId} tabIndex={titleId ? -1 : undefined}>
@@ -114,6 +112,15 @@ export function VenueView({
           SQUAD doesn&apos;t book venues. The organizer arranges it with the venue directly.
         </span>
       </p>
+
+      {amenities.length > 0 && (
+        <>
+          <div className="hm-sec">
+            <h2 className="hm-sec-title">Amenities</h2>
+          </div>
+          <AmenityList amenities={amenities} />
+        </>
+      )}
 
       {venue.description && (
         <>

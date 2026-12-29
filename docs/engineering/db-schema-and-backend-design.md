@@ -174,7 +174,9 @@ CREATE TABLE venues (
   lng           double precision,   -- CONSTRAINT venues_point_check: both or neither
   google_place_id text,             -- the place on Google Maps it was picked as; kept for good
   google_spot_at  timestamptz,      -- when Google gave lat and lng, kept 30 days; null = a person's
-  photo_id      uuid,               -- names the cover photo's files in storage; null = none
+  photo_ids     uuid[] NOT NULL DEFAULT '{}',  -- the photos in order, the first is the cover; each names its files in storage
+  photo_id      uuid,               -- unused since 0022, kept for the version of the app before it
+  amenities     text[] NOT NULL DEFAULT '{}',  -- keys of AMENITY_KEYS in src/lib/venues/types.ts, checked by the app
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now(),
   deleted_at    timestamptz,        -- a removed listing keeps its row: games still point to it
@@ -520,8 +522,9 @@ The function lives in a **private (non-API-exposed) schema** — `SECURITY DEFIN
 | `GET /venues/:id`                                    | One live venue                                           | any auth           | shipped                                       |
 | `POST /venues`                                       | Publish a listing, at most 10 per owner                  | venue              | shipped                                       |
 | `PUT /venues/:id` · `DELETE /venues/:id`             | Replace or remove a listing                              | its owner          | shipped                                       |
-| `GET /venues/:id/photo`                              | The cover photo as WebP, `size=card` or `page`           | any auth           | shipped                                       |
-| `PUT` · `DELETE /venues/:id/photo`                   | Replace or remove it. The body is the photo              | its owner          | shipped                                       |
+| `GET /venues/:id/photos/:photoId`                    | A photo as WebP, `size=card`, `wide` or `page`           | any auth           | shipped                                       |
+| `POST /venues/:id/photos`                            | Add one, at most 8. The body is the photo                | its owner          | shipped                                       |
+| `PUT /venues/:id/photos`                             | `{ids}`: keep these in this order, delete the others     | its owner          | shipped                                       |
 | `PUT /me/password`                                   | Change the password, with the current one                | self               | shipped                                       |
 | `POST /me/email` · `PUT /me/email`                   | Send a code to a new email, then confirm it              | self               | shipped                                       |
 | `POST /me/deletion`                                  | Delete the account, with the password                    | self               | shipped                                       |
@@ -562,6 +565,8 @@ The auth endpoints under `/api/v1/auth` are also live, the public `forgot`, `res
 - A new game answers 201. A replay of the organizer's own key answers 200 with the same id; the body of the replay is not applied.
 - A malformed key, or a key that is another organizer's game id, answers 400 `INVALID_INPUT`.
 - Clients must send a fresh UUID (v7 preferred) per game and reuse it only to retry that game.
+
+`POST /venues/:id/photos` takes the header too, and it becomes the photo's id. Sending a photo again with the same key answers 200 and changes nothing.
 
 **Conventions:** action-based participation PATCH (state machine stays server-side) · error envelope `{error:{code,message,details?}}` with standard HTTP codes (`409` duplicate request, `422` semantic) · cursor/keyset pagination on `(starts_at, id)` · Zod validation at every boundary · optional `Idempotency-Key` header on creates (shipped) · rate-limiting documented as a deferred seam.
 

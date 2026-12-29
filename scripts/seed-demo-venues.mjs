@@ -50,16 +50,17 @@ async function saveVenue(tx, ownerId, v) {
   await tx`
     insert into venues
       (id, owner_id, name, city_id, address, phone, description, price_amount, price_unit,
-       lat, lng)
+       lat, lng, amenities)
     values (${v.id}, ${ownerId}, ${v.name}, (select id from cities where key = ${v.city}),
             ${v.address}, ${v.phone}, ${v.description}, ${v.price?.amount ?? null},
-            ${v.price?.unit ?? null}, ${v.point?.lat ?? null}, ${v.point?.lng ?? null})
+            ${v.price?.unit ?? null}, ${v.point?.lat ?? null}, ${v.point?.lng ?? null},
+            ${v.amenities})
     on conflict (id) do update set
       owner_id = excluded.owner_id, name = excluded.name, city_id = excluded.city_id,
       address = excluded.address, phone = excluded.phone, description = excluded.description,
       price_amount = excluded.price_amount, price_unit = excluded.price_unit,
       lat = excluded.lat, lng = excluded.lng, google_place_id = null, google_spot_at = null,
-      photo_id = null, updated_at = now(), deleted_at = null`;
+      amenities = excluded.amenities, photo_ids = '{}', updated_at = now(), deleted_at = null`;
   await tx`delete from venue_sports where venue_id = ${v.id}`;
   await tx`
     insert into venue_sports (venue_id, sport_id)

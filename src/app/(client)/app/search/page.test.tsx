@@ -44,7 +44,7 @@ const venue = (n: number): VenueSummary => ({
   city: { key: "baku", name: "Baku" },
   address: "12 Shore Street",
   price: null,
-  photo: null,
+  photos: [],
   point: null,
 });
 const some = <T,>(make: (n: number) => T, n: number) =>

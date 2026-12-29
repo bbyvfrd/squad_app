@@ -363,7 +363,7 @@ describe("CreateGameForm's location", () => {
     city: { key: "baku", name: "Baku" },
     address: "12 Shore Street, Sabail",
     price: null,
-    photo: null,
+    photos: [],
     point: null,
   };
   const YARD = {

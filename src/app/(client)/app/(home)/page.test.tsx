@@ -214,7 +214,7 @@ describe("Home, venues", () => {
     city: baku,
     address: "1 Test Street",
     price: null,
-    photo: null,
+    photos: [],
     point: null,
   };
   const found = { items: [venue], nextCursor: null };
@@ -248,8 +248,9 @@ describe("Home, venues", () => {
 
   it("shows a venue's cover photo", async () => {
     playing([]);
-    const photo = { card: "/card.webp", page: "/page.webp" };
-    vi.mocked(listVenues).mockResolvedValue({ ...found, items: [{ ...venue, photo }] });
+    const photo = { id: "p1", card: "/card.webp", wide: "/wide.webp", page: "/page.webp" };
+    const photos = [photo, { ...photo, id: "p2", card: "/other.webp" }];
+    vi.mocked(listVenues).mockResolvedValue({ ...found, items: [{ ...venue, photos }] });
     render(await Home());
     expect(screen.getByRole("link", { name: /Test Arena/ }).querySelector("img")).toHaveAttribute(
       "src",

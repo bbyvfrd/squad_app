@@ -10,14 +10,20 @@ const picture = (width: number, height: number) =>
 const INVALID = { code: "PHOTO_INVALID", status: 400 };
 
 describe("photoFiles", () => {
-  it("makes both sizes as WebP", async () => {
+  it("makes every size as WebP", async () => {
     const files = await photoFiles(await picture(3000, 2000).jpeg().toBuffer());
     await expect(sharp(files.page).metadata()).resolves.toMatchObject({
       format: "webp",
       width: 1600,
       height: 1067,
     });
-    // the short side covers a card
+    // covers a card in the list
+    await expect(sharp(files.wide).metadata()).resolves.toMatchObject({
+      format: "webp",
+      width: 800,
+      height: 533,
+    });
+    // the short side covers a small card
     await expect(sharp(files.card).metadata()).resolves.toMatchObject({
       format: "webp",
       width: 600,
@@ -27,7 +33,7 @@ describe("photoFiles", () => {
 
   it.each(["png", "webp"] as const)("takes %s, and never enlarges", async (format) => {
     const files = await photoFiles(await picture(200, 100).toFormat(format).toBuffer());
-    for (const file of [files.page, files.card]) {
+    for (const file of Object.values(files)) {
       await expect(sharp(file).metadata()).resolves.toMatchObject({ width: 200, height: 100 });
     }
   });

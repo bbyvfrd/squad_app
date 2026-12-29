@@ -1,6 +1,11 @@
 // src/lib/venues/schemas.test.ts
 import { describe, expect, it } from "vitest";
-import { listVenuesQuerySchema, venueProfileSchema, venueSchema } from "./schemas";
+import {
+  listVenuesQuerySchema,
+  photoOrderSchema,
+  venueProfileSchema,
+  venueSchema,
+} from "./schemas";
 
 const body = {
   name: "Sahil Park",
@@ -60,6 +65,31 @@ describe("venueSchema sports", () => {
   it("keeps the app's order and drops repeats", () => {
     expect(ok({ sports: ["tennis", "football", "tennis"] }).sports).toEqual(["football", "tennis"]);
   });
+});
+
+describe("venueSchema amenities", () => {
+  it("may be none, and keeps the app's order without repeats", () => {
+    expect(ok().amenities).toEqual([]);
+    expect(ok({ amenities: ["cafe", "parking", "cafe"] }).amenities).toEqual(["parking", "cafe"]);
+  });
+  it("refuses one the app doesn't know", () => {
+    expect(parse({ amenities: ["helipad"] }).success).toBe(false);
+  });
+});
+
+describe("photoOrderSchema", () => {
+  const id = (n: number) => `0198F1B2-7c3a-7d4e-8f00-00000000000${n}`;
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => id(i));
+  it("takes up to 8 photos, or none, in lower case as the database has them", () => {
+    expect(photoOrderSchema.parse({ ids: ids(8) }).ids).toEqual(ids(8).map((v) => v.toLowerCase()));
+    expect(photoOrderSchema.safeParse({ ids: [] }).success).toBe(true);
+  });
+  it.each([{}, { ids: ids(9) }, { ids: [id(1), id(1)] }, { ids: ["../other"] }])(
+    "refuses %j",
+    (body) => {
+      expect(photoOrderSchema.safeParse(body).success).toBe(false);
+    },
+  );
 });
 
 describe("venueSchema text", () => {

@@ -6,7 +6,7 @@ import { VenuesMap } from "@/components/map/venues-map";
 import { buttonClass, ButtonLink } from "@/components/ui/button";
 import { FilterLink } from "@/components/ui/filter-scope";
 import { Icon } from "@/components/ui/icon";
-import { VenueCard } from "@/components/venues/venue-card";
+import { CreateGameHere, VenueBigCard } from "@/components/venues/venue-card";
 import { requirePlayer } from "@/lib/auth/guards";
 import { getStartingCity } from "@/lib/booking/reads";
 import { toSearchParams, type PageParams } from "@/lib/ui/list-url";
@@ -104,7 +104,9 @@ export default async function VenuesPage({ searchParams }: { searchParams: Promi
             <>
               <ReturnHere className="v1-list">
                 {items.map((v) => (
-                  <VenueCard key={v.id} venue={v} href={`/app/venues/${v.id}`} create />
+                  <VenueBigCard key={v.id} venue={v} href={`/app/venues/${v.id}`}>
+                    <CreateGameHere venue={v} />
+                  </VenueBigCard>
                 ))}
               </ReturnHere>
               {nextCursor && (

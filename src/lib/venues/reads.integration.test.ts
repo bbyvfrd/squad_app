@@ -56,12 +56,13 @@ describe("listCities", () => {
 });
 
 describe("getVenue", () => {
-  it("reads a listing, with its sports in the app's order", async () => {
+  it("reads a listing, with its sports and amenities in the app's order", async () => {
     const owner = await createOwner();
     const id = await insertVenue(owner, {
       name: "Gənclik Court",
       sports: ["tennis", "football", "gym"],
       city: "ganja",
+      amenities: ["cafe", "showers"],
       description: "Two pitches.",
       price: { amount: 80, unit: "hour" },
     });
@@ -75,7 +76,8 @@ describe("getVenue", () => {
       phone: "+994005550101",
       description: "Two pitches.",
       price: { amount: 80, unit: "hour" },
-      photo: null,
+      amenities: ["showers", "cafe"],
+      photos: [],
       point: null,
       googlePlace: null,
       updatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/),
@@ -197,7 +199,7 @@ describe("listVenues", () => {
         city: { key: "ganja", name: "Ganja" },
         address: "12 Shore Street, Sabail",
         price: { amount: 12, unit: "visit" },
-        photo: null,
+        photos: [],
         point: null,
       },
     ]);
