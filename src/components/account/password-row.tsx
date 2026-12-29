@@ -5,6 +5,7 @@ import { Link } from "@/components/ui/link";
 import { toast } from "@/components/ui/toast";
 import { accountClient } from "@/lib/account/client";
 import { PASSWORD_MIN } from "@/lib/auth/schemas";
+import { renew } from "@/lib/notifications/device";
 import { AccountRow } from "./account-row";
 import { PasswordInput } from "./password-input";
 import { useAccountForm } from "./use-account-form";
@@ -18,6 +19,7 @@ export function PasswordRow({ email }: { email: string }) {
       "Password not changed",
       () => {
         form.reset();
+        renew().catch(() => {}); // only this device still gets notifications
         toast({ message: "Password changed", variant: "success" });
       },
     );

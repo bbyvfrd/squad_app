@@ -7,7 +7,17 @@ export const PASSWORD_MAX = 72; // in bytes: bcrypt ignores the rest, so Supabas
 // name (`fullName` required, trimmed) so the trigger's '' fallback never ships a
 // nameless profile (§3). `displayName` is optional/nullable per the open vault
 // question — treated as a nullable optional handle here.
-export const personName = z.string().trim().min(1); // Profile changes it by the same rule
+export const PERSON_NAME_MAX = 80;
+// Characters nobody types in a name: control characters, line breaks and those that turn the
+// direction of the text around them. A name stands in lists and notifications next to our words.
+const UNSEEN = /[\p{Cc}\p{Zl}\p{Zp}\u202A-\u202E\u2066-\u2069]/u;
+// Profile changes it by the same rule.
+export const personName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(PERSON_NAME_MAX)
+  .refine((v) => !UNSEEN.test(v) && /[\p{L}\p{N}\p{P}\p{S}]/u.test(v)); // and something to see
 
 const newPassword = z.string().min(PASSWORD_MIN).max(PASSWORD_MAX);
 const emailCode = z
@@ -17,9 +27,9 @@ const emailCode = z
 
 export const signupSchema = z.object({
   email: z.email(),
-  password: z.string().min(8),
+  password: newPassword,
   fullName: personName,
-  displayName: z.string().trim().min(1).optional().nullable(),
+  displayName: personName.nullish(),
 });
 
 export const signinSchema = z.object({

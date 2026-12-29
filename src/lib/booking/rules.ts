@@ -29,6 +29,11 @@ export function spotsLeft(g: Pick<GameFacts, "capacity" | "confirmedCount">): nu
   return Math.max(0, g.capacity - g.confirmedCount);
 }
 
+// In a game: with a spot, or waiting for the answer. Only then a game stays in sight of someone
+// who is kept apart from its organizer (lib/safety/blocked.ts).
+export const isIn = (status: ParticipationStatus | null): boolean =>
+  status === "approved" || status === "requested";
+
 export function hasStarted(startsAt: Date, now: Date): boolean {
   return now.getTime() >= startsAt.getTime();
 }

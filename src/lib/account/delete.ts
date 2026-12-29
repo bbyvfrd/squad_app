@@ -111,6 +111,7 @@ async function forget(tx: Tx, id: string): Promise<void> {
   await tx.delete(gameMessages).where(eq(gameMessages.authorId, id));
   await tx.delete(gameChatReads).where(eq(gameChatReads.profileId, id));
   // free text and phone numbers they wrote
+  await tx.update(participations).set({ note: null }).where(eq(participations.playerId, id));
   await tx.update(games).set({ notes: null }).where(eq(games.organizerId, id));
   await tx.update(venues).set({ phone: "", description: null }).where(eq(venues.ownerId, id));
 }

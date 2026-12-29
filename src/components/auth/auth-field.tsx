@@ -13,6 +13,7 @@ type AuFieldProps = {
   onChange: (value: string) => void;
   placeholder?: string;
   autoComplete?: string;
+  maxLength?: number;
   /** the form was refused because of this field */
   invalid?: boolean;
   /** trailing control (e.g. the password reveal button) */
@@ -31,6 +32,7 @@ export function AuField({
   onChange,
   placeholder,
   autoComplete,
+  maxLength,
   invalid = false,
   trailing,
 }: AuFieldProps) {
@@ -64,6 +66,7 @@ export function AuField({
           value={value}
           placeholder={placeholder}
           autoComplete={autoComplete}
+          maxLength={maxLength}
           aria-invalid={invalid || undefined}
           onChange={(e) => onChange(e.target.value)}
         />

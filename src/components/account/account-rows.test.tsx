@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "@/components/ui/toast";
 import { accountClient } from "@/lib/account/client";
 import { ApiClientError } from "@/lib/api/client";
+import { renew } from "@/lib/notifications/device";
 import { DeleteRow } from "./delete-row";
 import { EmailRow } from "./email-row";
 import { PasswordRow } from "./password-row";
@@ -12,6 +13,7 @@ import { PasswordRow } from "./password-row";
 const router = vi.hoisted(() => ({ refresh: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/components/ui/toast", () => ({ toast: vi.fn() }));
+vi.mock("@/lib/notifications/device", () => ({ renew: vi.fn(async () => {}) }));
 vi.mock("@/lib/account/client", () => ({
   accountClient: {
     changePassword: vi.fn(),
@@ -31,7 +33,10 @@ beforeAll(() => {
     this.dispatchEvent(new Event("close"));
   };
 });
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(renew).mockResolvedValue();
+});
 
 const ME = "leyla@example.com";
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
@@ -57,6 +62,7 @@ describe("the password", () => {
     await tap(send("Change password"));
     expect(accountClient.changePassword).toHaveBeenCalledWith("password1", "password2");
     expect(toast).toHaveBeenCalledWith({ message: "Password changed", variant: "success" });
+    expect(renew).toHaveBeenCalledOnce(); // the server dropped every device, this one too
     closed();
   });
   it("says what was wrong and keeps the rest, then forgets it all on closing", async () => {
@@ -66,6 +72,7 @@ describe("the password", () => {
     type(/^New password/, "password2");
     await tap(send("Change password"));
     expect(sheet().getByText(WRONG.message)).toBeInTheDocument();
+    expect(renew).not.toHaveBeenCalled();
     expect(sheet().getByLabelText(/^New password/)).toHaveValue("password2");
     await tap(send("Close"));
     await tap(button(/^Password/));

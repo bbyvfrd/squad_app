@@ -15,7 +15,12 @@ const { config, made, request } = vi.hoisted(() => ({
 vi.mock("@/lib/config", () => ({ config }));
 
 vi.mock("next/headers", () => ({
-  cookies: async () => ({ get: () => undefined, getAll: () => [], set: () => {} }),
+  cookies: async () => ({
+    get: () => undefined,
+    has: () => false,
+    getAll: () => [],
+    set: () => {},
+  }),
   headers: async () => {
     if (!request.headers) throw new Error("`headers` was called outside a request scope");
     return request.headers;
@@ -54,7 +59,7 @@ const clients: Record<string, () => Promise<unknown>> = {
   "renewing the session": () =>
     updateSession({
       headers: request.headers ?? new Headers(),
-      cookies: { getAll: () => [], set: () => {} },
+      cookies: { has: () => false, getAll: () => [], set: () => {} },
     } as unknown as NextRequest),
 };
 

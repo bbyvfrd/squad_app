@@ -8,6 +8,18 @@ test("health endpoint reports ok when the database is reachable", async ({ reque
   await expect(res.json()).resolves.toEqual({ status: "ok", db: "up" });
 });
 
+test("no answer can be framed by another site, and the API's are not kept", async ({ request }) => {
+  for (const path of ["/signin", "/api/v1/auth/session"]) {
+    const headers = (await request.get(path)).headers();
+    expect(headers["content-security-policy"], path).toContain("frame-ancestors 'none'");
+    expect(headers["x-frame-options"], path).toBe("DENY");
+    expect(headers["x-content-type-options"], path).toBe("nosniff");
+    expect(headers["x-powered-by"], path).toBeUndefined();
+  }
+  const session = await request.get("/api/v1/auth/session");
+  expect(session.headers()["cache-control"]).toContain("no-store");
+});
+
 // The client surface lives at /app (route group app/(client)/app), not /. There is no
 // root page in v1, so we assert against the path the page actually renders at. /app is
 // proxy-guarded, so mint a session first via the shared helper.

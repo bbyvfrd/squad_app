@@ -8,6 +8,7 @@
 // The database keeps time because GitHub doesn't: it started a ten minute schedule once in
 // nine hours (reminders.yml, kept as a spare). pg_cron keeps the time, pg_net sends the requests.
 import postgres from "postgres";
+import { withTls } from "../src/lib/config/database-url.mjs";
 
 // The routes in src/app/api/jobs/. Keep the list in .github/workflows/reminders.yml the same.
 const JOBS = ["reminders", "places"];
@@ -19,7 +20,7 @@ if (!DATABASE_URL || !APP_URL || !URL.canParse(APP_URL)) {
 }
 const urls = JOBS.map((job) => new URL(`/api/jobs/${job}`, APP_URL).href);
 
-const sql = postgres(DATABASE_URL, { max: 1, prepare: false, onnotice: () => {} });
+const sql = postgres(withTls(DATABASE_URL), { max: 1, prepare: false, onnotice: () => {} });
 try {
   await sql`create extension if not exists pg_cron with schema pg_catalog`;
   await sql`create extension if not exists pg_net with schema extensions`;

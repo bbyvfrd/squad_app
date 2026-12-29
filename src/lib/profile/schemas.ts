@@ -9,7 +9,7 @@ import { CITY_KEY_MAX } from "@/lib/venues/types";
 
 export const profileChangeSchema = z
   .object({
-    name: personName.refine(noNul).optional(),
+    name: personName.optional(),
     // A city key; the write checks that it exists. Empty clears the city, left out keeps it.
     city: z
       .string()

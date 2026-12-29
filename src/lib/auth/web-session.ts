@@ -1,7 +1,13 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { config } from "@/lib/config";
-import { RESET_COOKIE, RESET_COOKIE_OPTIONS, RESET_MAX_AGE } from "./cookie-options";
+import {
+  RESET_COOKIE,
+  RESET_COOKIE_OPTIONS,
+  RESET_MAX_AGE,
+  SESSION_COOKIE_OPTIONS,
+  SESSION_ONLY_COOKIE,
+} from "./cookie-options";
 import { connection } from "./connection";
 import { createSupabaseServerClient } from "./server-client";
 import { AuthError, mapSupabaseError } from "./errors";
@@ -18,7 +24,7 @@ import type { ResetCodeInput, SignupInput, SigninInput } from "./schemas";
  */
 
 export async function signUpWeb(input: SignupInput): Promise<AuthUser> {
-  const supabase = await createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient(true);
   const { data, error } = await supabase.auth.signUp({
     email: input.email,
     password: input.password,
@@ -27,7 +33,17 @@ export async function signUpWeb(input: SignupInput): Promise<AuthUser> {
   });
   if (error) throw mapSupabaseError(error);
   if (!data.user) throw new AuthError("UNEXPECTED", 500);
+  await keepChoice(true);
   return { id: data.user.id, email: data.user.email ?? input.email };
+}
+
+// Whether the session outlives the browser. Every later renewal goes by it.
+async function keepChoice(remember: boolean): Promise<void> {
+  const store = await cookies();
+  if (!remember) store.set(SESSION_ONLY_COOKIE, "1", SESSION_COOKIE_OPTIONS);
+  else if (store.has(SESSION_ONLY_COOKIE)) {
+    store.set(SESSION_ONLY_COOKIE, "", { ...SESSION_COOKIE_OPTIONS, maxAge: 0 });
+  }
 }
 
 // Anti session-fixation (§3): drop any stale sb-* chunks BEFORE a sign-in writes, so a
@@ -51,13 +67,15 @@ export async function clearSessionCookies(): Promise<void> {
 export async function signInWeb(input: SigninInput): Promise<AuthUser> {
   await clearSessionCookies();
   // remember selects persistent (maxAge) vs session cookie — see server-client.ts.
-  const supabase = await createSupabaseServerClient(input.remember ?? true);
+  const remember = input.remember ?? true;
+  const supabase = await createSupabaseServerClient(remember);
   const { data, error } = await supabase.auth.signInWithPassword({
     email: input.email,
     password: input.password,
   });
   if (error) throw mapSupabaseError(error);
   if (!data.user) throw new AuthError("UNEXPECTED", 500);
+  await keepChoice(remember);
   return { id: data.user.id, email: data.user.email ?? input.email };
 }
 

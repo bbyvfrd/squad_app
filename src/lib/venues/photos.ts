@@ -2,6 +2,7 @@
 // A venue's one cover photo. `ownerId` MUST come from the verified session.
 import "server-only";
 import { and, eq, isNull } from "drizzle-orm";
+import { takeAttempt } from "@/lib/auth/limits";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { venues } from "@/lib/db/schema";
@@ -40,6 +41,7 @@ export async function setVenuePhoto(
 ): Promise<VenuePhoto> {
   const [mine] = await db.select({ id: venues.id }).from(venues).where(ownedLive(ownerId, id));
   if (!mine) throw new VenueError("NOT_FOUND"); // before the costly part
+  await takeAttempt("photo", ownerId);
   const files = await photoFiles(bytes);
   const photoId = newId();
   let old: string | null;

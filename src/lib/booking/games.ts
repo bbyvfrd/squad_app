@@ -2,6 +2,7 @@
 import "server-only";
 import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { ensureClientProfile } from "@/lib/auth/bootstrap";
+import { takeAttempt } from "@/lib/auth/limits";
 import { db } from "@/lib/db/client";
 import { newId } from "@/lib/db/id";
 import { games, participations, sports, venues } from "@/lib/db/schema";
@@ -87,6 +88,7 @@ export async function createGame(
     .from(sports)
     .where(eq(sports.key, input.sport));
   if (!sport) throw new BookingError("INVALID_INPUT");
+  await takeAttempt("game", organizerId);
 
   return db.transaction(async (tx) => {
     const place = await placeColumns(tx, input, spotColumns(input, now));
@@ -171,6 +173,7 @@ export async function updateGame(
   input: EditGameInput,
   now: Date = new Date(),
 ): Promise<void> {
+  await takeAttempt("gameEdit", actorId);
   await db.transaction(async (tx) => {
     const game = await lockGameFacts(tx, gameId);
     checkEditGame(game, input, actorId, now);

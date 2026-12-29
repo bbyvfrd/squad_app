@@ -41,7 +41,7 @@ vi.mock("@supabase/ssr", () => ({
 }));
 
 import { updateSession } from "./update-session";
-import { SESSION_COOKIE_OPTIONS, REMEMBER_MAX_AGE } from "./cookie-options";
+import { SESSION_COOKIE_OPTIONS, SESSION_ONLY_COOKIE, REMEMBER_MAX_AGE } from "./cookie-options";
 
 // @supabase/ssr's DEFAULT_COOKIE_OPTIONS.maxAge — what the SDK puts on every SET
 // entry it hands to our setAll (it clobbers cookieOptions.maxAge with this LAST).
@@ -57,10 +57,10 @@ const sdkSetOptions = () => ({
 });
 
 // A minimal NextRequest stand-in: only what updateSession touches.
-const fakeRequest = () =>
+const fakeRequest = (...names: string[]) =>
   ({
     headers: new Headers(),
-    cookies: { getAll: () => [], set: vi.fn() },
+    cookies: { getAll: () => [], has: (name: string) => names.includes(name), set: vi.fn() },
   }) as never;
 
 describe("updateSession", () => {
@@ -85,6 +85,15 @@ describe("updateSession", () => {
     expect(opts.maxAge).toBe(REMEMBER_MAX_AGE); // overrides the SDK's 400d default
     expect(opts.httpOnly).toBe(true); // forced — never the supabase-js false
     expect("expires" in opts).toBe(false); // dropped so a stale expiry can't win
+  });
+
+  it("ends with the browser, also after a renewal, when 'Stay signed in' was off", async () => {
+    await updateSession(fakeRequest(SESSION_ONLY_COOKIE));
+    captured?.cookies.setAll([{ name: "sb-access", value: "tok", options: sdkSetOptions() }], {});
+    const [, , opts] = cookieSetMock.mock.calls[0];
+    expect("maxAge" in opts).toBe(false);
+    expect("expires" in opts).toBe(false);
+    expect(opts.httpOnly).toBe(true);
   });
 
   it("DELETE entry (maxAge:0) → preserved untouched, httpOnly forced", async () => {

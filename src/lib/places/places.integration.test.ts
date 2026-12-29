@@ -153,9 +153,9 @@ describe("renewSpots", () => {
     ],
     ["there is no key", () => vi.mocked(hasPlaceSearch).mockReturnValue(false)],
   ])("keeps a spot for 30 days and no longer when %s, and gets it back later", async (_, fail) => {
-    fail();
     const place = google();
     const { id } = await newGame(place);
+    fail(); // after the game: making one has a limit too
     await makeOlder(games, id, 26);
     await renewSpots();
     expect(await stored(games, id)).toMatchObject(SPOT);

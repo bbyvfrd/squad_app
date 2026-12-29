@@ -9,12 +9,18 @@ import { AuthError } from "./errors";
 // the app reaches it from the server's one, so that alone doesn't stop someone who guesses
 // one account's code.
 const LIMITS = {
+  signIn: { max: 10, minutes: 15 }, // passwords tried for one account from one address
+  signInAnywhere: { max: 100, minutes: 60 }, // and from all addresses together
   resetEmail: { max: 5, minutes: 60 }, // emails sent to one address
   resetCode: { max: 5, minutes: 60 }, // guesses at a six-digit code
   emailChange: { max: 5, minutes: 60 },
   emailCode: { max: 5, minutes: 60 },
   password: { max: 10, minutes: 15 }, // "enter your password" while signed in
   photo: { max: 30, minutes: 60 }, // each one is decoded and encoded again
+  // Each of these tells someone, on their phone too.
+  spotRequest: { max: 5, minutes: 60 }, // by one player for one game: ask, take it back, ask
+  game: { max: 20, minutes: 60 }, // games created
+  gameEdit: { max: 30, minutes: 60 },
   report: { max: 20, minutes: 24 * 60 },
   // Google's place search has a monthly allowance (lib/places)
   placeSearch: { max: 200, minutes: 60 }, // one for each pause in the typing
