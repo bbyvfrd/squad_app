@@ -269,7 +269,10 @@ export const venues = pgTable(
     priceAmount: integer("price_amount"), // whole manat, the lowest price
     priceUnit: priceUnit("price_unit"),
     description: text("description"),
-    photoId: uuid("photo_id"), // names the files in storage (lib/venues/photo-files.ts)
+    amenities: text("amenities").array().default([]).notNull(), // AMENITY_KEYS in lib/venues/types.ts
+    photoId: uuid("photo_id"), // unused: a venue has several now, in the next one
+    // Names the files in storage (lib/venues/photo-files.ts). In order: the first is the cover.
+    photoIds: uuid("photo_ids").array().default([]).notNull(),
     ...pointColumns(), // the exact spot
     ...googleColumns(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

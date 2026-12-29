@@ -9,7 +9,7 @@ export const profileClient = {
     await send("PATCH", "/api/v1/me/profile", change, "profile");
   },
   async setPhoto(photo: Blob): Promise<void> {
-    await sendFile("/api/v1/me/photo", photo, "profile");
+    await sendFile("PUT", "/api/v1/me/photo", photo, "profile");
   },
   async removePhoto(): Promise<void> {
     await sendDelete("/api/v1/me/photo");

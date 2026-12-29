@@ -2,6 +2,7 @@
 
 **Status:** Built 2026-12-24. The founder planned one cover photo per venue as the step after the first venues build, and left the details to the build.
 **Extends:** the [venues spec](2026-12-23-venues-design.md)
+**Replaced in part (2026-12-29):** a venue has several photos now. The [amenities and photos spec](2026-12-29-venue-amenities-and-photos-design.md) replaces P1, the API and the `photo_id` column below, and adds a third size. The rest still holds.
 
 ## Scope
 

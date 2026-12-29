@@ -1,4 +1,5 @@
 add
+apparel
 arrow_back
 arrow_forward
 block
@@ -7,6 +8,8 @@ call
 chat
 check
 checklist
+checkroom
+chevron_left
 chevron_right
 close
 cloud_off
@@ -29,7 +32,10 @@ image
 inbox
 info
 light_mode
+lightbulb
 list
+local_cafe
+local_parking
 location_city
 location_on
 lock
@@ -47,11 +53,13 @@ person
 pool
 refresh
 remove
+roofing
 schedule
 search
 search_off
 send
 share
+shower
 signal_cellular_alt
 smartphone
 sports
@@ -67,3 +75,4 @@ verified
 visibility
 warning
 waving_hand
+wc

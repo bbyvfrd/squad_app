@@ -177,7 +177,7 @@ describe("listMyVenues", () => {
 });
 
 describe("updateVenue", () => {
-  it("replaces sports, price, city and description, and moves updatedAt", async () => {
+  it("replaces sports, amenities, price, city and description, and moves updatedAt", async () => {
     const owner = await createOwner();
     const id = await insertVenue(owner, {
       sports: ["football", "running"],
@@ -189,6 +189,7 @@ describe("updateVenue", () => {
       name: "Renamed",
       sports: ["running", "gym"],
       city: "ganja",
+      amenities: ["parking", "cafe"],
       description: null,
       price: { amount: 5, unit: "visit" },
     });

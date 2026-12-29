@@ -28,7 +28,7 @@ function isMissing(error: object): boolean {
 export function supabaseStorage(bucket: string): FileStorage {
   return {
     async put(path, bytes, contentType) {
-      const { error } = await files(bucket).upload(path, bytes, { contentType });
+      const { error } = await files(bucket).upload(path, bytes, { contentType, upsert: true });
       if (error) throw error;
     },
     async get(path) {

@@ -9,7 +9,7 @@
 
 **In:** account type (player or venue); venue owner onboarding; create, edit, preview and remove a listing; the Venues tab with filters and search; the venue page; picking a venue in Create game; the venue on a game; demo venues; a takedown script and an account-type script.
 
-**Out:** photos (added later, see the [venue photos spec](2026-12-24-venue-photos-design.md)), ratings, distance, maps, featured, popular and saved venues, booking or availability, opening hours, editing a game, editing business details after onboarding, several staff on one venue, notifications to owners.
+**Out:** photos (added later, see the [venue photos spec](2026-12-24-venue-photos-design.md)), amenities (added later with larger cards, see the [amenities and photos spec](2026-12-29-venue-amenities-and-photos-design.md)), ratings, distance, maps, featured, popular and saved venues, booking or availability, opening hours, editing a game, editing business details after onboarding, several staff on one venue, notifications to owners.
 
 **Before public launch, not in this build:** real venues added by SQUAD, their "Added by SQUAD" label, the "Is this your venue?" line, the handover script and the contact address.
 
@@ -183,7 +183,7 @@ type GameVenue = { id: string; name: string; address: string; city: City } | nul
 
 **Where:** a new page, "Venues v1", in the "Mobile screens SQUAD" project. The earlier Venues artboards stay as they are for reference. This page replaces them for building.
 
-**Look:** the core loop's own parts: `AppFrame`, `Topbar`, `v1-*` cards, fields, sheets, banners, empty blocks and skeletons. Role tokens only. Light and dark for every artboard. One terracotta element per surface. Venue covers are flat sport tints with the sport's icon, the same treatment as the game page's header, because there are no photos.
+**Look:** the core loop's own parts: `AppFrame`, `Topbar`, `v1-*` cards, fields, sheets, banners, empty blocks and skeletons. Role tokens only. Light and dark for every artboard. One terracotta element per surface. Venue covers are flat sport tints with the sport's icon, the same treatment as the game page's header, because there are no photos. The [amenities and photos spec](2026-12-29-venue-amenities-and-photos-design.md) changed the cards and covers.
 
 **Copy:** present tense, one verb per button, no em dashes or exclamation marks. Never "Book now", "Reserve" or "Availability".
 

@@ -21,12 +21,28 @@ export const MAX_PRICE = { from: 5, to: 150, step: 5 };
 export const VENUE_ORDERS = ["name", "price"] as const; // A to Z when none is asked for
 export type VenueOrder = (typeof VENUE_ORDERS)[number];
 
-// The cover photo (one per venue). Hosting takes no request over 4.5 MB, so the browser sends a
-// smaller copy; a native app must too.
+// What a venue can say it has, in the order the app shows it (amenities spec, A1). Keys are
+// saved on venues: don't rename one.
+export const AMENITY_KEYS = [
+  "parking",
+  "changing_rooms",
+  "showers",
+  "toilets",
+  "lights",
+  "indoor",
+  "gear_rental",
+  "cafe",
+] as const;
+export type AmenityKey = (typeof AMENITY_KEYS)[number];
+
+// Hosting takes no request over 4.5 MB, so the browser sends a smaller copy of a photo; a
+// native app must too.
 export const PHOTO_MAX_BYTES = 4 * 1024 * 1024;
-export const PHOTO_SIZES = ["card", "page"] as const;
+export const PHOTO_CAP = 8; // per venue
+// A small cover, the big one of a card in the list, and the venue's page.
+export const PHOTO_SIZES = ["card", "wide", "page"] as const;
 export type PhotoSize = (typeof PHOTO_SIZES)[number];
-export type VenuePhoto = Record<PhotoSize, string>; // the address of each size
+export type VenuePhoto = { id: string } & Record<PhotoSize, string>; // the address of each size
 
 export type City = { key: string; name: string };
 // As the list of cities has it. The centre is where a map of it starts, null when not known.
@@ -40,13 +56,14 @@ export type VenueSummary = {
   city: City;
   address: string;
   price: Price | null;
-  photo: VenuePhoto | null;
+  photos: VenuePhoto[]; // the first is the cover. Often none
   point: Point | null; // the exact spot, null until the owner sets it
 };
 
 export type VenueDetail = VenueSummary & {
   googlePlace: GooglePlace | null;
   phone: string;
+  amenities: AmenityKey[]; // in AMENITY_KEYS order
   description: string | null;
   updatedAt: string; // ISO 8601 UTC
 };

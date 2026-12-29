@@ -116,28 +116,29 @@ describe("venuesClient.remove", () => {
 
 describe("venuesClient photos", () => {
   const photo = new Blob(["pixels"], { type: "image/jpeg" });
-  it("sends the file itself, with its type and the CSRF header", async () => {
-    const urls = { card: "/c", page: "/p" };
-    const fetch = answer(json(200, { photo: urls }));
-    await expect(venuesClient.setPhoto("v1", photo)).resolves.toEqual(urls);
-    expect(fetch).toHaveBeenCalledWith("/api/v1/venues/v1/photo", {
-      method: "PUT",
+  it("sends the file itself, with its type, its key and the CSRF header", async () => {
+    const fetch = answer(json(201, { photo: { id: "p1" } }));
+    await expect(venuesClient.addPhoto("v1", photo, "p1")).resolves.toBeUndefined();
+    expect(fetch).toHaveBeenCalledWith("/api/v1/venues/v1/photos", {
+      method: "POST",
       credentials: "same-origin",
-      headers: { "content-type": "image/jpeg", "x-squad-csrf": "1" },
+      headers: { "content-type": "image/jpeg", "x-squad-csrf": "1", "idempotency-key": "p1" },
       body: photo,
     });
   });
   it("throws our error envelope", async () => {
     answer(json(413, { error: { code: "PHOTO_TOO_LARGE", message: "Too large." } }));
-    await expect(venuesClient.setPhoto("v1", photo)).rejects.toMatchObject({
+    await expect(venuesClient.addPhoto("v1", photo, "p1")).rejects.toMatchObject({
       code: "PHOTO_TOO_LARGE",
       status: 413,
     });
   });
-  it("removes it", async () => {
-    const fetch = answer(new Response(null, { status: 204 }));
-    await expect(venuesClient.removePhoto("v1")).resolves.toBeUndefined();
-    expect(fetch.mock.calls[0]![0]).toBe("/api/v1/venues/v1/photo");
-    expect(fetch.mock.calls[0]![1]).toMatchObject({ method: "DELETE" });
+  it("puts the ones to keep in order, also when none is left", async () => {
+    const fetch = answer(json(200, { photos: [] }));
+    await expect(venuesClient.arrangePhotos("v1", ["p2", "p1"])).resolves.toBeUndefined();
+    const [path, init] = fetch.mock.calls[0]!;
+    expect(path).toBe("/api/v1/venues/v1/photos");
+    expect(init).toMatchObject({ method: "PUT", headers: { "x-squad-csrf": "1" } });
+    expect(JSON.parse(init.body)).toEqual({ ids: ["p2", "p1"] });
   });
 });

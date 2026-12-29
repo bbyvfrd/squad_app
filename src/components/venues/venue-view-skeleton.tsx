@@ -18,13 +18,11 @@ export function VenueViewSkeleton({ backHref, preview }: { backHref: string; pre
           </span>
         </div>
       )}
-      <div className="v1-hero bg-input">
-        <div className="v1-hero-top">
+      <div className="vv-hero">
+        <div className="vv-hero-top">
           <BackToList fallback={backHref} />
         </div>
-        <div className="vv-hero-glyphs">
-          <Skeleton className="v1-hero-glyph" style={{ borderRadius: 22 }} />
-        </div>
+        <Skeleton className="vv-band is-page" />
       </div>
 
       <div className="v1-titleblock">

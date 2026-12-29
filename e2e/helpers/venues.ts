@@ -15,6 +15,7 @@ export async function listVenue(
     name?: string;
     address?: string;
     point?: { lat: number; lng: number };
+    amenities?: string[];
     price?: { amount: number; unit: "hour" | "visit" } | null;
   } = {},
 ) {

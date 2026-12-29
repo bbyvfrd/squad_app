@@ -2,6 +2,7 @@
 // design classes are derived here and nowhere else.
 import type { SkillLevel, SportKey } from "@/lib/booking/types";
 import type { ViewerBadgeKey } from "@/lib/booking/view";
+import type { AmenityKey } from "@/lib/venues/types";
 import type { IconName } from "./icon-names";
 
 // DB seed keys (migrations/0001_signup_trigger_and_sports_seed.sql) and the
@@ -29,6 +30,18 @@ export const sportShortLabel = (sport: SportKey): string =>
 export const sportInSentence = (sport: SportKey): string =>
   sport === "gym" ? "gym" : sportLabel(sport).toLowerCase();
 export const sportIcon = (sport: SportKey): IconName => SPORT_UI[sport].icon;
+
+// What a venue has, as its owner's form and its page name it.
+export const AMENITY_UI: Record<AmenityKey, { icon: IconName; label: string }> = {
+  parking: { icon: "local_parking", label: "Parking" },
+  changing_rooms: { icon: "checkroom", label: "Changing rooms" },
+  showers: { icon: "shower", label: "Showers" },
+  toilets: { icon: "wc", label: "Toilets" },
+  lights: { icon: "lightbulb", label: "Lights" },
+  indoor: { icon: "roofing", label: "Indoor or covered" },
+  gear_rental: { icon: "apparel", label: "Gear rental" },
+  cafe: { icon: "local_cafe", label: "Cafe" },
+};
 
 // skill_level enum (schema.ts) → .sq-skill tier class.
 export const SKILL_UI: Record<SkillLevel, string> = {

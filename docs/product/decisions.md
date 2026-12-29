@@ -25,7 +25,7 @@ Decided by the founder on 2026-12-23. Built the same day, not released yet. The 
 - The player side and the owner side go public in the same release. The player side is built first.
 - The "Own or run a venue?" button on the "How will you use SQUAD?" screen is how someone becomes a venue owner. Continue and Skip lead to a player account. There is no separate choice screen. The account becomes a venue account when the business name and phone are saved, so a mistaken tap can be undone with Back.
 - An account is either a player or a venue. Only the founder can switch it, and only when it has no games, requests or listings. Existing accounts are players.
-- A listing can have one cover photo. It is optional: without one, the listing keeps its sport's color and icon. Planned as the step after venues, built 2026-12-24.
+- A listing can have several photos, and the first is its cover. They are optional: without one, the listing shows its sport's color and court. The founder asked for one cover photo first (built 2026-12-24) and for several on 2026-12-29.
 - A listing needs a name, at least one sport, a city, an address and a phone number. A description and one "from" price are optional. The price is in whole manat, per hour or per visit, and is information only.
 - An owner can have up to 10 listings. They go live when saved, after an optional preview. There are no drafts and no review.
 - Venues is the third tab, after Home and Games. Since 2026-12-24 it is always there, also while no venue is listed. It is one list with sport and city filters and a search by name or address. The order is A to Z unless someone changes it.
@@ -35,6 +35,12 @@ Decided by the founder on 2026-12-23. Built the same day, not released yet. The 
 - Owners don't see, approve or hear about games at their venue.
 - Only signed-in people see venues.
 - Demos use made-up venues on local and staging, never on production.
+
+On 2026-12-29 the founder asked for a bare-minimum list of amenities, several photos per venue, and venue cards with larger photos that can be swiped in the list. The choices below were made while building, and are not locked. The details are in the [spec](../engineering/specs/2026-12-29-venue-amenities-and-photos-design.md).
+
+- The amenities are Parking, Changing rooms, Showers, Toilets, Lights, Indoor or covered, Gear rental and Cafe. The venue page lists the ones a venue has. They are no filter.
+- A venue can have up to 8 photos.
+- The large cards are in the Venues list and on the owner's dashboard. The map and search keep the small ones.
 
 ## Locked: finding games, search and profile
 

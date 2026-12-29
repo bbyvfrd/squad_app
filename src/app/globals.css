@@ -329,6 +329,36 @@ dialog.sqapp-sheet-host::backdrop {
 [data-theme="dark"] .sqapp-sport-cover {
   color: oklch(0.83 0.085 var(--sport-h));
 }
+/* The lines of a sport's court or pitch (SportCourt), over a SportTint of its hue. Quiet: the
+       words and the sport tiles lie on top. */
+.sqapp-sport-court {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: oklch(0.88 0.07 var(--sport-h));
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+[data-theme="dark"] .sqapp-sport-court {
+  stroke: oklch(0.42 0.07 var(--sport-h));
+}
+.sqapp-sport-court .is-net {
+  stroke-width: 5;
+}
+.sqapp-sport-court .is-rope {
+  stroke-dasharray: 1 9;
+  stroke-width: 5;
+}
+.sqapp-sport-court .is-dot {
+  fill: currentColor;
+  color: oklch(0.88 0.07 var(--sport-h));
+}
+[data-theme="dark"] .sqapp-sport-court .is-dot {
+  color: oklch(0.42 0.07 var(--sport-h));
+}
 
 /* 18. Plan 11: whatever is tapped shows it at once, and a link keeps the look until its
        screen or placeholder arrives (src/components/ui/link.tsx). No movement, so it also

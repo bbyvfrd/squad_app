@@ -26,12 +26,15 @@ import {
   DESCRIPTION_MAX,
   NAME_MAX,
   PRICE_MAX,
+  type AmenityKey,
   type CityOnMap,
   type PriceUnit,
   type VenueDetail,
 } from "@/lib/venues/types";
+import { AmenityField } from "./amenities";
 import { CityField } from "./city-field";
 import { PhotoField } from "./photo-field";
+import { usePhotos } from "./use-photos";
 import { VenueView } from "./venue-view";
 
 // In screen order: the first invalid one takes the focus.
@@ -52,7 +55,7 @@ const NOT_SAVED = "Your venue was not saved. Nothing you entered is lost.";
 // No answer from our server, or a 5xx: the venue may have been saved. The retry is safe:
 // a create reuses its key, an edit saves the same listing again.
 const UNCONFIRMED = "We could not confirm it was saved. It is safe to try again.";
-const PHOTO_NOT_SAVED = "Your venue is saved, but not its photo. It is safe to try again.";
+const PHOTOS_NOT_SAVED = "Your venue is saved, but not all of its photos. It is safe to try again.";
 const NOT_REMOVED = "Your venue was not removed.";
 const REMOVAL_UNCONFIRMED = "We could not confirm it was removed. It is safe to try again.";
 
@@ -76,6 +79,7 @@ type Values = {
   phone: string;
   amount: string;
   unit: PriceUnit;
+  amenities: AmenityKey[];
   description: string;
 };
 
@@ -89,6 +93,7 @@ const initialValues = (phone: string, venue?: VenueDetail): Values => ({
   phone: formatPhone(phone),
   amount: venue?.price ? String(venue.price.amount) : "",
   unit: venue?.price?.unit ?? "hour",
+  amenities: venue?.amenities ?? [],
   description: venue?.description ?? "",
 });
 
@@ -126,10 +131,7 @@ export function ListingForm({
   const router = useRouter();
   const [initial] = useState(() => initialValues(phone, venue));
   const [values, setValues] = useState(initial);
-  // The photo to show, and the file while it is not saved yet.
-  const savedPhoto = venue?.photo?.page ?? null;
-  const [photo, setPhoto] = useState<{ url: string | null; file?: Blob }>({ url: savedPhoto });
-  const [readingPhoto, setReadingPhoto] = useState(false);
+  const photos = usePhotos(venue?.photos ?? []);
   const [errors, setErrors] = useState<Errors>({});
   const [view, setView] = useState(initialView);
   // false until the form was shown: Back in a preview opened from the list leads there
@@ -148,14 +150,6 @@ export function ListingForm({
   const tried = useRef(new Set<string>());
   // Sticks once an attempt may have saved: a later refusal answers for that retry only.
   const uncertain = useRef(false);
-
-  // Set once a photo was sent: the server may have it even if the answer got lost.
-  const photoTried = useRef(false);
-
-  useEffect(() => {
-    const { url, file } = photo;
-    if (url && file) return () => URL.revokeObjectURL(url);
-  }, [photo]);
 
   // After the render that shows the target, with the form enabled again.
   useEffect(() => {
@@ -231,18 +225,8 @@ export function ListingForm({
     return id;
   }
 
-  // After the listing itself, because a photo needs a venue to belong to.
-  async function savePhoto(id: string) {
-    if (photo.file) {
-      photoTried.current = true;
-      await venuesClient.setPhoto(id, photo.file);
-    } else if (!photo.url && (savedPhoto || photoTried.current)) {
-      await venuesClient.removePhoto(id);
-    }
-  }
-
   async function save() {
-    if (sent.current || readingPhoto) return;
+    if (sent.current || photos.reading) return;
     setBanner(null);
     const input = validate();
     if (!input) return;
@@ -254,10 +238,10 @@ export function ListingForm({
       const id = venue?.id ?? (await create(input));
       if (venue) await venuesClient.update(id, input);
       listed = true;
-      await savePhoto(id);
+      await photos.save(id); // after the listing: a photo needs a venue to belong to
       await leave(venue ? "Changes saved" : "Venue published");
     } catch (err) {
-      if (listed) return fail(err, PHOTO_NOT_SAVED);
+      if (listed) return fail(err, PHOTOS_NOT_SAVED);
       const refused = err instanceof ApiClientError && err.status < 500;
       uncertain.current ||= !refused;
       fail(err, uncertain.current ? UNCONFIRMED : NOT_SAVED);
@@ -296,19 +280,17 @@ export function ListingForm({
     </div>
   );
   if (view === "preview") {
-    const changed =
-      !venue || photo.url !== savedPhoto || JSON.stringify(values) !== JSON.stringify(initial);
+    const changed = !venue || photos.changed || JSON.stringify(values) !== JSON.stringify(initial);
     // opened only with valid fields, and they can't change while it shows
     const input = changed ? check(values).input : undefined;
     const city = cities.find((c) => c.key === input?.city);
-    const { url } = photo;
     const shown =
       input && city
         ? {
             ...input,
             id: venue?.id ?? "",
             city,
-            photo: url ? { card: url, page: url } : null,
+            photos: photos.photos.map(({ id, url }) => ({ id, card: url, wide: url, page: url })),
             updatedAt: null,
           }
         : venue;
@@ -331,7 +313,12 @@ export function ListingForm({
               {changed ? (
                 <div className="vv-two">
                   {edit}
-                  <SaveButton editing={!!venue} busy={busy} onClick={save} />
+                  <SaveButton
+                    editing={!!venue}
+                    busy={busy}
+                    sending={photos.sending}
+                    onClick={save}
+                  />
                 </div>
               ) : (
                 edit
@@ -518,6 +505,11 @@ export function ListingForm({
             )}
           </V1Field>
 
+          <AmenityField
+            value={values.amenities}
+            onChange={(amenities) => setValues((v) => ({ ...v, amenities }))}
+          />
+
           <V1Field
             name="description"
             label="Description"
@@ -532,28 +524,27 @@ export function ListingForm({
                   rows={4}
                   value={values.description}
                   onChange={(e) => set({ description: e.target.value }, "description")}
-                  placeholder="Surface, changing rooms, parking, how to get in"
+                  placeholder="Surface, house rules, how to get in"
                   maxLength={DESCRIPTION_MAX}
                 />
               </V1Box>
             )}
           </V1Field>
 
-          <PhotoField
-            url={photo.url}
-            reading={readingPhoto}
-            onReading={setReadingPhoto}
-            onChange={(file) =>
-              setPhoto(file ? { url: URL.createObjectURL(file), file } : { url: null })
-            }
-          />
+          <PhotoField {...photos} />
         </fieldset>
 
         <div className="vv-formfoot">
-          <SaveButton editing={!!venue} busy={busy} type="submit" disabled={readingPhoto} />
+          <SaveButton
+            editing={!!venue}
+            busy={busy}
+            sending={photos.sending}
+            type="submit"
+            disabled={photos.reading}
+          />
           <Button
             variant="outline"
-            disabled={busy || readingPhoto}
+            disabled={busy || photos.reading}
             onClick={() => {
               if (validate()) preview();
             }}
@@ -592,11 +583,13 @@ export function ListingForm({
 function SaveButton({
   editing,
   busy,
+  sending,
   ...rest
-}: { editing: boolean; busy: boolean } & Pick<
-  React.ComponentProps<typeof Button>,
-  "type" | "onClick" | "disabled"
->) {
+}: {
+  editing: boolean;
+  busy: boolean;
+  sending: { done: number; total: number } | null; // the photos, which take the longest
+} & Pick<React.ComponentProps<typeof Button>, "type" | "onClick" | "disabled">) {
   const [idle, active] = editing ? ["Save changes", "Saving"] : ["Publish venue", "Publishing"];
   return (
     <Button
@@ -605,7 +598,11 @@ function SaveButton({
       aria-disabled={busy || undefined}
     >
       {busy && <span className="v1-spin" aria-hidden />}
-      {busy ? active : idle}
+      {!busy
+        ? idle
+        : sending
+          ? `Photo ${Math.min(sending.done + 1, sending.total)} of ${sending.total}`
+          : active}
     </Button>
   );
 }

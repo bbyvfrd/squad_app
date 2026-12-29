@@ -77,14 +77,16 @@ export async function send<T>(
 
 // The same with a file as the body.
 export async function sendFile<T>(
+  method: "POST" | "PUT",
   path: string,
   file: Blob,
   key: string,
+  headers?: Record<string, string>,
 ): Promise<{ result: T; status: number }> {
   const res = await fetch(path, {
-    method: "PUT",
+    method,
     credentials: "same-origin",
-    headers: { "content-type": file.type, "x-squad-csrf": "1" },
+    headers: { "content-type": file.type, "x-squad-csrf": "1", ...headers },
     body: file,
   });
   return readResult(res, key);

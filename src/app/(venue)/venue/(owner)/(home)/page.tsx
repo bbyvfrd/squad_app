@@ -4,7 +4,7 @@ import { EmptyBlock } from "@/components/booking/empty-block";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { OwnerHeader } from "@/components/venues/owner-header";
-import { VenueCard } from "@/components/venues/venue-card";
+import { VenueBigCard } from "@/components/venues/venue-card";
 import { requireOwner } from "@/lib/auth/guards";
 import { getVenueProfile, listMyVenues } from "@/lib/venues/reads";
 import { VENUE_CAP, type VenueSummary } from "@/lib/venues/types";
@@ -66,8 +66,7 @@ function OwnerCard({ venue }: { venue: VenueSummary }) {
   const edit = `/venue/listings/${venue.id}/edit`;
   const named = <span className="sr-only">{venue.name}</span>;
   return (
-    <div className="vv-own">
-      <VenueCard venue={venue} />
+    <VenueBigCard venue={venue}>
       <div className="vv-own-actions">
         <ButtonLink variant="outline" size="sm" href={`${edit}?view=preview`}>
           <Icon name="visibility" size={16} />
@@ -78,6 +77,6 @@ function OwnerCard({ venue }: { venue: VenueSummary }) {
           <span>Edit {named}</span>
         </ButtonLink>
       </div>
-    </div>
+    </VenueBigCard>
   );
 }

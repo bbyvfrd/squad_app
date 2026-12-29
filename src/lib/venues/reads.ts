@@ -19,7 +19,7 @@ import {
 import { VenueError } from "./errors";
 import { photoUrls } from "./photo-urls";
 import type { VenueFilters } from "./schemas";
-import { PRICE_UNITS } from "./types";
+import { AMENITY_KEYS, PRICE_UNITS } from "./types";
 import type { CityOnMap, Price, PriceUnit, VenueDetail, VenueOrder, VenueSummary } from "./types";
 
 const live = isNull(venues.deletedAt);
@@ -31,7 +31,7 @@ const summaryColumns = {
   address: venues.address,
   priceAmount: venues.priceAmount,
   priceUnit: venues.priceUnit,
-  photoId: venues.photoId,
+  photoIds: venues.photoIds,
   lat: venues.lat,
   lng: venues.lng,
 };
@@ -179,12 +179,12 @@ export async function countVenues(q: VenueFilters, now: Date = new Date()): Prom
   return row?.n ?? 0;
 }
 
-type SummaryRow = Omit<VenueSummary, "sports" | "price" | "photo" | "point"> & {
+type SummaryRow = Omit<VenueSummary, "sports" | "price" | "photos" | "point"> & {
   lat: number | null;
   lng: number | null;
   priceAmount: number | null;
   priceUnit: PriceUnit | null;
-  photoId: string | null;
+  photoIds: string[];
 };
 
 async function withSports(rows: SummaryRow[]): Promise<VenueSummary[]> {
@@ -199,11 +199,11 @@ async function withSports(rows: SummaryRow[]): Promise<VenueSummary[]> {
         rows.map((r) => r.id),
       ),
     );
-  return rows.map(({ priceAmount, priceUnit, photoId, lat, lng, ...venue }) => ({
+  return rows.map(({ priceAmount, priceUnit, photoIds, lat, lng, ...venue }) => ({
     ...venue,
     sports: inAppOrder(played.filter((s) => s.venueId === venue.id).map((s) => s.key)),
     price: toPrice(priceAmount, priceUnit),
-    photo: photoId ? photoUrls(venue.id, photoId) : null,
+    photos: photoIds.map((photoId) => photoUrls(venue.id, photoId)),
     point: toPoint({ lat, lng }),
   }));
 }
@@ -235,6 +235,7 @@ async function readVenue(id: string, owned?: SQL): Promise<VenueDetail> {
       .select({
         ...summaryColumns,
         phone: venues.phone,
+        amenities: venues.amenities,
         description: venues.description,
         googlePlaceId: venues.googlePlaceId,
         googleSpotAt: venues.googleSpotAt,
@@ -250,13 +251,14 @@ async function readVenue(id: string, owned?: SQL): Promise<VenueDetail> {
       .where(eq(venueSports.venueId, id)),
   ]);
   if (!row) throw new VenueError("NOT_FOUND");
-  const { priceAmount, priceUnit, photoId, lat, lng, updatedAt, ...rest } = row;
-  const { googlePlaceId, googleSpotAt, ...venue } = rest;
+  const { priceAmount, priceUnit, photoIds, lat, lng, updatedAt, ...rest } = row;
+  const { googlePlaceId, googleSpotAt, amenities, ...venue } = rest;
   return {
     ...venue,
+    amenities: AMENITY_KEYS.filter((k) => amenities.includes(k)),
     sports: inAppOrder(played.map((s) => s.key)),
     price: toPrice(priceAmount, priceUnit),
-    photo: photoId ? photoUrls(venue.id, photoId) : null,
+    photos: photoIds.map((photoId) => photoUrls(venue.id, photoId)),
     point: toPoint({ lat, lng }),
     googlePlace: toGooglePlace({ googlePlaceId, googleSpotAt, lat }),
     updatedAt: updatedAt.toISOString(),

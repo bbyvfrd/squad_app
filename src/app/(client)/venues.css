@@ -4,7 +4,7 @@
    v1-*, hm-* and gd-* rules these screens build on. Role tokens only. Not ported:
    - The .vv overrides of the design's own base sheets. The app has those looks already
      (globals.css sections 7 and 12, core-loop.css .v1-sporttile, .v1-input).
-   - .vv-hero and .vv-glyph: the same as core-loop.css .v1-hero and .v1-hero-glyph.
+   - .vv-hero and .vv-glyph as drawn: photos took their place (amenities and photos spec).
    - .vv-tag: SportTag in src/components/ui/, styled in globals.css section 17.
    ─────────────────────────────────────────────────────────── */
 
@@ -71,16 +71,47 @@
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
-/* the cover photo: a wide box to tap, or the photo with its two buttons */
-.vv-photo {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+/* the photos: a wide box to tap while there are none, then the cover across the field as in the
+   list, and the others three to a row with the box to add more after them */
+.vv-photos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
-.vv-photo-add,
-.vv-photo-shown {
-  width: 100%;
+.vv-photo {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
   border-radius: 14px;
+  overflow: hidden;
+  background: var(--bg-input);
+  cursor: pointer;
+}
+.vv-photo.is-cover {
+  grid-column: 1 / -1;
+  aspect-ratio: 16 / 9;
+}
+.vv-photo > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vv-photo-badge {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  display: grid;
+  place-items: center;
+  background: var(--bg-page);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--fg-primary);
 }
 .vv-photo-add {
   display: flex;
@@ -88,8 +119,10 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 120px;
+  aspect-ratio: 1;
+  padding: 0;
   border: 1.5px dashed var(--rule-hairline-strong);
+  border-radius: 14px;
   background: var(--bg-input);
   cursor: pointer;
   font-family: var(--font-sans);
@@ -97,17 +130,70 @@
   font-size: 14px;
   color: var(--fg-primary);
 }
-.vv-photo-shown {
-  height: 200px;
-  object-fit: cover;
+.vv-photo-add:only-of-type {
+  grid-column: 1 / -1;
+  aspect-ratio: auto;
+  height: 120px;
 }
-.vv-photo-actions {
+.vv-photo-add:disabled {
+  cursor: progress;
+}
+/* one of them in its sheet, uncut */
+.vv-photo-large {
+  display: block;
+  width: 100%;
+  max-height: 44dvh;
+  border-radius: 14px;
+  object-fit: contain;
+  background: var(--bg-input);
+}
+
+/* what the venue has: a plain list on its page, tiles to tick in the form */
+.vv-amenities {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+  margin: 0 22px;
+  padding: 0;
+  list-style: none;
 }
-.vv-photo-actions > * {
-  min-height: 44px;
+.vv-amenity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.3;
+  text-align: left;
+  color: var(--fg-primary);
+}
+.vv-amenity > .sq-icon {
+  flex: 0 0 auto;
+  color: var(--fg-body);
+}
+.vv-amenities.is-choice {
+  gap: 8px;
+  margin: 0;
+}
+.is-choice > .vv-amenity {
+  position: relative; /* holds the tick */
+  min-height: 56px;
+  padding: 8px 26px 8px 14px;
+  border: none;
+  border-radius: 14px;
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 13px;
+}
+.is-choice > .vv-amenity.is-sel {
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1.5px var(--fg-primary);
+}
+.is-choice > .vv-amenity.is-sel > .sq-icon {
+  color: var(--fg-primary);
 }
 .vv-formfoot {
   display: flex;
@@ -183,7 +269,188 @@
   color: var(--fg-body);
 }
 
-/* ===== VENUE CARD (list, picker, owner) ============================= */
+/* ===== PHOTOS TO SWIPE (PhotoStrip) ================================= */
+.vv-strip {
+  display: block; /* its placeholder is a span */
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.vv-strip.is-card {
+  aspect-ratio: 16 / 9;
+}
+.vv-strip.is-page {
+  aspect-ratio: 3 / 2;
+}
+.vv-strip.is-viewer {
+  height: 100%;
+}
+/* what shows until a photo does */
+.vv-strip > .vv-band {
+  position: absolute;
+  inset: 0;
+}
+.vv-strip-view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain; /* the last photo doesn't turn the page */
+  scrollbar-width: none;
+}
+.vv-strip-view::-webkit-scrollbar {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vv-strip-view {
+    scroll-behavior: smooth;
+  }
+}
+/* a finger that swipes has not pressed it yet */
+a.vv-strip-view:active:not(:has(> [data-pending])) {
+  opacity: 1;
+}
+.vv-slide {
+  flex: 0 0 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: inherit;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+button.vv-slide {
+  cursor: zoom-in;
+}
+button.vv-slide:active {
+  opacity: 1;
+}
+.vv-slide > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.is-viewer .vv-slide > img {
+  object-fit: contain;
+}
+/* white on a dark edge, whatever the photo */
+.vv-dots {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  padding: 22px 0 10px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.45));
+  pointer-events: none;
+}
+.vv-dots > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.55);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.vv-dots > i.is-on {
+  background: #fff;
+  transform: scale(1.35);
+}
+/* the arrows are for a mouse: a finger swipes */
+.vv-turn {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .vv-turn {
+    position: absolute;
+    top: calc(50% - 20px);
+    left: 10px;
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--bg-page);
+    color: var(--fg-primary);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  .vv-turn.is-next {
+    left: auto;
+    right: 10px;
+  }
+  .vv-strip:hover > .vv-turn:not(:disabled) {
+    opacity: 1;
+  }
+  .vv-turn:disabled {
+    pointer-events: none;
+  }
+}
+
+/* in place of a photo: the lines of the sport's court, and a tile for each sport (VenueBand) */
+.vv-band {
+  display: block; /* its placeholder is a span */
+  position: relative;
+  overflow: hidden;
+}
+.vv-band.is-page {
+  aspect-ratio: 3 / 2;
+}
+.vv-band-glyphs {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.vv-band-glyph {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+}
+.vv-band-glyph.is-small {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+.vv-band.is-page > .vv-band-glyphs {
+  left: 22px;
+  bottom: 20px;
+}
+
+/* ===== VENUE CARD WITH ITS PHOTOS (list, owner) ===================== */
+.vv-big {
+  border-radius: var(--r-card);
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--rule-hairline);
+  overflow: hidden;
+}
+.vv-big-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px 16px;
+  text-decoration: none;
+}
+.vv-big-body > .vv-name {
+  font-size: 18px;
+}
+.vv-big-body > .vv-price {
+  margin-top: 2px;
+}
+.vv-big > a:focus-visible {
+  outline: 3px solid var(--fg-primary);
+  outline-offset: -3px;
+  border-radius: 0 0 var(--r-card) var(--r-card);
+}
+
+/* ===== VENUE CARD WITH A SMALL COVER (map, search) ================== */
 .vv-card {
   display: flex;
   align-items: stretch;
@@ -258,8 +525,7 @@ a.vv-card:hover {
   display: grid;
   place-items: center;
 }
-.vv-photobox > img,
-.vv-hero-photo > img {
+.vv-photobox > img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -306,25 +572,60 @@ a.vv-card:hover {
 }
 
 /* ===== VENUE PAGE =================================================== */
-/* the back button stays above the photo, on a solid surface: its own lets the photo through
-   in dark. (0,2,0) beats the canonical icon button */
-.vv-hero-photo > .v1-hero-top {
+.vv-hero {
   position: relative;
 }
-.vv-hero-photo .v1-back {
+.vv-hero-top {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  left: 22px;
+}
+/* on a solid surface: its own lets the photo through in dark. (0,2,0) beats the canonical
+   icon button */
+.vv-hero .v1-back {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
   background: var(--bg-page);
   color: var(--fg-primary);
 }
-.vv-hero-glyphs {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  padding: 0 6px;
+/* one photo over the whole phone */
+.vv-viewer {
+  width: 100%;
+  max-width: 28rem; /* the app's column */
+  height: 100dvh;
+  max-height: none;
+  margin: 0 auto;
+  padding: 0;
+  border: none;
+  background: var(--bg-page);
+  color: var(--fg-primary);
 }
-.vv-glyph-sm {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
+.vv-viewer::backdrop {
+  background: rgb(0 0 0 / 0.8);
+}
+.vv-viewer-head {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px 22px;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.vv-viewer-head > button {
+  width: 44px;
+  height: 44px;
+  background: var(--bg-elevated);
+}
+.vv-viewer .vv-dots {
+  padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  background: none;
 }
 .vv-tags {
   display: flex;
@@ -484,25 +785,11 @@ button.vv-pick {
 }
 
 /* ===== OWNER ======================================================== */
-.vv-own {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 12px;
-  border-radius: var(--r-card);
-  background: var(--bg-card);
-  box-shadow: inset 0 0 0 1px var(--rule-hairline);
-}
-.vv-own .vv-card {
-  padding: 0;
-  background: none;
-  box-shadow: none;
-  border-radius: 0;
-}
 .vv-own-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+  padding: 0 12px 12px;
 }
 .vv-own-actions > * {
   min-height: 44px;
@@ -570,13 +857,22 @@ a.vv-card:focus-visible,
 a.v1-infocard:focus-visible,
 .vv-city:focus-visible,
 .vv-clear:focus-visible,
+.vv-photo:focus-visible,
 .vv-photo-add:focus-visible,
+.vv-amenity:focus-visible,
 .vv-pick:focus-visible,
 .vv-cityopt:focus-visible,
 .vv-setup .au-icon-btn:focus-visible,
 .vv-setup .au-btn:focus-visible {
   outline: 2px solid var(--fg-primary);
   outline-offset: 2px;
+}
+
+/* inside the photos, whose edges cut off anything further out */
+.vv-slide:focus-visible,
+div.vv-strip-view:focus-visible {
+  outline: 3px solid var(--fg-primary);
+  outline-offset: -3px;
 }
 
 /* ===== LOCATION IN CREATE GAME ====================================== */

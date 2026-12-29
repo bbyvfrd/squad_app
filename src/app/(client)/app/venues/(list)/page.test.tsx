@@ -33,7 +33,7 @@ const venue = (n: number): VenueSummary => ({
   city: { key: "baku", name: "Baku" },
   address: "12 Shore Street",
   price: null,
-  photo: null,
+  photos: [],
   point: null,
 });
 const venues = (n: number) => Array.from({ length: n }, (_, i) => venue(i + 1));

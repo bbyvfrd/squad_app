@@ -25,8 +25,9 @@ test.afterEach(cleanUp);
 
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name });
 const link = (page: Page, name: string | RegExp) => page.getByRole("link", { name });
-// in the list, where another link under it creates a game there
-const card = (page: Page, name: string) => page.locator("a.vv-card", { hasText: name });
+// in the list, where its photos lead there too and another link under it creates a game there
+const cards = (page: Page) => page.locator("a.vv-big-body");
+const card = (page: Page, name: string) => cards(page).filter({ hasText: name });
 const heading = (page: Page, name: string | RegExp) => page.getByRole("heading", { name });
 const dialog = (page: Page) => page.getByRole("dialog");
 
@@ -117,17 +118,43 @@ test("an owner lists a venue, a player creates a game there, and it keeps its pl
   });
 });
 
-test("an owner adds a cover photo, players see it, and it can be removed", async ({
+// A finger drags the photos to the left, as far as `share` of their width.
+async function swipe(page: Page, strip: Locator, share = 0.6) {
+  const box = (await strip.boundingBox())!;
+  const y = box.y + box.height / 2;
+  const from = box.x + box.width * 0.85;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: x === undefined ? [] : [{ x, y }],
+    });
+  await touch("touchStart", from);
+  for (let step = 1; step <= 10; step++) {
+    await touch("touchMove", from - (box.width * share * step) / 10);
+  }
+  await touch("touchEnd");
+  await cdp.detach();
+}
+
+test("an owner adds photos and amenities, players swipe through them, and one is removed", async ({
   browser,
   baseURL,
 }) => {
   test.slow(); // both sides, one after the other
-  // Larger than what is kept, as a phone's photo is.
-  const photo = await sharp({
-    create: { width: 2400, height: 1800, channels: 3, background: "#3a7d44" },
-  })
-    .jpeg()
-    .toBuffer();
+  // Larger than what is kept, as a phone's photos are.
+  const photo = async (name: string, background: string) => ({
+    name,
+    mimeType: "image/jpeg",
+    buffer: await sharp({ create: { width: 2400, height: 1800, channels: 3, background } })
+      .jpeg()
+      .toBuffer(),
+  });
+  const files = await Promise.all([
+    photo("pitch.jpg", "#3a7d44"),
+    photo("hall.jpg", "#8a5a3c"),
+    photo("rooms.jpg", "#4a6fa5"),
+  ]);
   await withUsers(browser, baseURL, 2, async (owner, player) => {
     await setUpVenue(owner);
     const venue = await listVenue(owner);
@@ -136,13 +163,15 @@ test("an owner adds a cover photo, players see it, and it can be removed", async
       expect
         .poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
         .toBeGreaterThan(0);
+    const tile = (n: number, of: number) => button(owner, new RegExp(`^Photo ${n} of ${of}`));
 
     // A file that is no picture is refused before anything is sent.
+    await owner.setViewportSize({ width: 390, height: 844 });
     await owner.goto(edit);
-    const file = owner.getByLabel("Cover photo file");
+    const input = owner.getByLabel("Photo files");
     // Again until it answers: a file chosen before the page is interactive goes nowhere.
     await expect(async () => {
-      await file.setInputFiles({
+      await input.setInputFiles({
         name: "notes.jpg",
         mimeType: "image/jpeg",
         buffer: Buffer.from("not a picture"),
@@ -152,43 +181,86 @@ test("an owner adds a cover photo, players see it, and it can be removed", async
       });
     }).toPass();
 
-    await file.setInputFiles({ name: "pitch.jpg", mimeType: "image/jpeg", buffer: photo });
-    await loaded(owner.getByAltText("Your cover photo"));
-    await owner.setViewportSize({ width: 390, height: 844 });
-    await expectAccessible(owner, "form with a photo");
+    // Three at once, the last of which becomes the cover.
+    await input.setInputFiles(files);
+    for (const n of [1, 2, 3]) await loaded(tile(n, 3).locator("img"));
+    const last = await tile(3, 3).locator("img").getAttribute("src");
+    await tile(3, 3).click();
+    await expectAccessible(owner, "a photo's sheet");
+    await dialog(owner).getByRole("button", { name: "Make it cover" }).click();
+    await expect(tile(1, 3).locator("img")).toHaveAttribute("src", last!);
+    await expect(tile(1, 3)).toBeFocused();
+    await button(owner, "Showers").click();
+    await button(owner, "Parking").click();
+    await expectAccessible(owner, "form with photos");
     expect(await overflowing(owner)).toEqual([]);
+
     await button(owner, "Preview").click();
-    await loaded(owner.getByAltText(`Photo of ${venue.name}`));
+    await loaded(owner.getByAltText(`Photo 1 of 3, ${venue.name}`));
     await button(owner, "Save changes").click();
     await expect(owner).toHaveURL(/\/venue$/);
-    await loaded(owner.locator(`img[src*="${venue.id}"]`));
+    await loaded(owner.locator(`img[src*="${venue.id}"]`).first());
 
-    await player.goto(`/app/venues?${new URLSearchParams({ q: venue.name })}`);
-    await loaded(card(player, venue.name).locator("img"));
-    await card(player, venue.name).click();
-    const hero = player.getByAltText(`Photo of ${venue.name}`);
+    // The player swipes in the list and stays there. Only a tap opens the venue.
+    await player.setViewportSize({ width: 390, height: 844 });
+    const list = `/app/venues?${new URLSearchParams({ q: venue.name })}`;
+    await player.goto(list);
+    const strip = player.locator(".vv-strip-view");
+    const photos = strip.locator("img");
+    const shown = () => strip.evaluate((el) => el.scrollLeft / el.clientWidth);
+    await loaded(photos.first());
+    await expect(photos).toHaveCount(1); // the others wait for a swipe
+    await expectAccessible(player, "list with photos");
+    await swipe(player, strip);
+    await expect.poll(shown).toBe(1);
+    await loaded(photos.nth(1));
+    await swipe(player, strip);
+    await expect.poll(shown).toBe(2);
+    await expect(player).toHaveURL(list);
+    await strip.click();
+    await expect(heading(player, venue.name)).toBeVisible();
+    await expect(player.getByText("Showers")).toBeVisible();
+    await expect(player.getByText("Parking")).toBeVisible();
+    const hero = player.getByAltText(`Photo 1 of 3, ${venue.name}`);
     await loaded(hero);
-    await expectAccessible(player, "venue with a photo");
+    await expectAccessible(player, "venue with photos");
 
-    // Only signed-in people see it, and a browser keeps it.
+    // A tap there shows the whole photo, and the others beside it.
+    await hero.click();
+    const viewer = player.getByRole("dialog", { name: `Photos of ${venue.name}` });
+    await expect(viewer.getByText("1 of 3")).toBeVisible();
+    await expectAccessible(player, "a photo, whole");
+    await player.keyboard.press("ArrowRight");
+    await expect(viewer.getByText("2 of 3")).toBeVisible();
+    await player.keyboard.press("Escape");
+    await expect(hero).toHaveCount(1); // the viewer's copy is gone with it
+
+    // Only signed-in people see them, and a browser keeps them.
     const address = (await hero.getAttribute("src"))!;
-    const caching = await player.evaluate(
-      async (url) => (await fetch(url)).headers.get("cache-control"),
-      address,
-    );
-    expect(caching).toBe("private, max-age=31536000, immutable");
+    const answer = () =>
+      player.evaluate(async (url) => {
+        const res = await fetch(url, { cache: "reload" });
+        return { status: res.status, caching: res.headers.get("cache-control") };
+      }, address);
+    expect(await answer()).toEqual({
+      status: 200,
+      caching: "private, max-age=31536000, immutable",
+    });
     const anyone = await request.newContext({ baseURL });
     expect((await anyone.get(address)).status()).toBe(401);
     await anyone.dispose();
 
+    // The cover goes, and the next one takes its place.
     await owner.goto(edit);
-    await button(owner, "Remove photo").click();
-    await expect(button(owner, "Add photo")).toBeFocused();
+    await expect(button(owner, "Showers")).toHaveAttribute("aria-pressed", "true");
+    await tile(1, 3).click();
+    await dialog(owner).getByRole("button", { name: "Remove photo" }).click();
+    await expect(button(owner, "Add more")).toBeFocused();
     await button(owner, "Save changes").click();
     await expect(owner).toHaveURL(/\/venue$/);
     await player.reload();
-    await expect(heading(player, venue.name)).toBeVisible();
-    await expect(hero).toHaveCount(0);
+    await expect(player.getByAltText(`Photo 1 of 2, ${venue.name}`)).toBeVisible();
+    expect(await answer()).toMatchObject({ status: 404 });
   });
 });
 
@@ -253,7 +325,7 @@ async function narrowVenues(owner: Page, player: Page, word: string) {
   const game = await createGame(player, { venueId: court.id });
 
   const box = player.getByLabel("Search venues");
-  const found = player.locator('a[href^="/app/venues/"]');
+  const found = cards(player);
   const names = async (...expected: string[]) => {
     await expect(found).toHaveCount(expected.length);
     for (const [i, name] of expected.entries()) {
@@ -709,7 +781,8 @@ test("every player venue screen passes axe in light and dark, and fits 390px wit
   await withUsers(browser, baseURL, 2, async (owner, player) => {
     await setUpVenue(owner);
     const name = venueName();
-    const venue = await listVenue(owner, long(name));
+    const amenities = ["parking", "changing_rooms", "gear_rental"];
+    const venue = await listVenue(owner, { ...long(name), amenities });
     const empty = await listVenue(owner);
     const game = await createGame(player, { venueId: venue.id });
 

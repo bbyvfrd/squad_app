@@ -155,6 +155,13 @@
       "when": 1798500104821,
       "tag": "0021_close_data_api",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798565694196,
+      "tag": "0022_venue_amenities_and_photos",
+      "breakpoints": true
     }
   ]
 }

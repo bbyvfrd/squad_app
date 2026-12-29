@@ -4,7 +4,7 @@
 import { get, send, sendDelete, sendFile } from "@/lib/api/client";
 import type { Page, SportKey } from "@/lib/booking/types";
 import type { VenueBody } from "./schemas";
-import type { VenuePhoto, VenueSummary } from "./types";
+import type { VenueSummary } from "./types";
 
 export const venuesClient = {
   // One page of live venues, A to Z. The Create game picker reads it.
@@ -34,12 +34,15 @@ export const venuesClient = {
   async update(id: string, body: VenueBody): Promise<void> {
     await send("PUT", `/api/v1/venues/${id}`, body, "venue");
   },
-  // Replaces the one it has. Sending the same photo again is safe.
-  async setPhoto(id: string, photo: Blob): Promise<VenuePhoto> {
-    return (await sendFile<VenuePhoto>(`/api/v1/venues/${id}/photo`, photo, "photo")).result;
+  // Adds one after the others. The key becomes the photo's id: keep it across retries.
+  async addPhoto(id: string, photo: Blob, idempotencyKey: string): Promise<void> {
+    await sendFile("POST", `/api/v1/venues/${id}/photos`, photo, "photo", {
+      "idempotency-key": idempotencyKey,
+    });
   },
-  async removePhoto(id: string): Promise<void> {
-    await sendDelete(`/api/v1/venues/${id}/photo`);
+  // The photos it keeps, in their order. The others are deleted.
+  async arrangePhotos(id: string, ids: string[]): Promise<void> {
+    await send("PUT", `/api/v1/venues/${id}/photos`, { ids }, "photos");
   },
   async remove(id: string): Promise<void> {
     await sendDelete(`/api/v1/venues/${id}`);
