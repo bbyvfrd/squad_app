@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ChatView } from "@/components/chat/chat-view";
 import { requirePlayer } from "@/lib/auth/guards";
@@ -7,6 +8,7 @@ import { idSchema } from "@/lib/booking/schemas";
 import { isChatError } from "@/lib/chat/errors";
 import { countUnread, readChat } from "@/lib/chat/reads";
 
+export const metadata: Metadata = { title: "Game chat" };
 export const dynamic = "force-dynamic";
 
 // For the organizer and confirmed players. Anyone else goes to the game, which says where

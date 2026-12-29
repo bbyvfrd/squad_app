@@ -104,7 +104,7 @@ describe("GameCard", () => {
   it("tells a host with nothing pending whether anyone ever joined", () => {
     const hosted = { ...base, viewer: { ...base.viewer, role: "organizer" as const } };
     const { rerender } = render(<GameCard now={NOW} game={hosted} requests />);
-    expect(screen.getByText("No pending requests.")).toBeInTheDocument(); // 8 confirmed
+    expect(screen.getByText("No pending requests")).toBeInTheDocument(); // 8 confirmed
     rerender(<GameCard now={NOW} game={{ ...hosted, confirmedCount: 1 }} requests />);
     expect(screen.getByText("No requests yet")).toBeInTheDocument();
   });

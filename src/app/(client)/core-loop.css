@@ -48,10 +48,9 @@
   gap: 10px;
   padding: 6px 0 12px;
 }
-/* the back button starts at the screen's 22px gutter, padded or flush */
+/* the back button starts at the same place on every screen, padded or flush */
 .v1-scroll.is-flush > .v1-topbar {
-  padding-left: 22px;
-  padding-right: 22px;
+  padding: 10px 22px 12px;
 }
 .v1-topbar-title {
   flex: 1;
@@ -1199,6 +1198,7 @@ button.v1-reqrow {
   background: none;
   border: none;
   cursor: pointer;
+  min-height: 44px;
   padding: 8px 14px;
   font-family: var(--font-sans);
   font-weight: 700;
@@ -1390,15 +1390,26 @@ button.v1-opt:disabled {
   margin-top: 4px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px 19px;
   flex-wrap: wrap;
+  overflow-x: clip;
   font-family: var(--font-body);
   font-size: 12.5px;
   color: var(--fg-body);
 }
-.v1-req-sub .sep {
+/* A dot between two facts, drawn in the gap before the second. At the start of a line it
+   falls outside the row and is clipped, so none is left hanging when the row wraps. */
+.v1-req-sub > * + * {
+  position: relative;
+}
+.v1-req-sub > * + *::before {
+  content: "";
+  position: absolute;
+  left: -11px;
+  top: 50%;
   width: 3px;
   height: 3px;
+  margin-top: -1.5px;
   border-radius: 99px;
   background: var(--fg-muted);
 }
@@ -1452,12 +1463,25 @@ button.v1-opt:disabled {
 }
 .v1-conf {
   display: flex;
+  flex-wrap: wrap; /* the buttons go under a name they would squeeze */
   align-items: center;
-  gap: 12px;
+  justify-content: flex-end;
+  gap: 4px 12px;
   padding: 10px 10px 10px 14px;
   border-radius: 14px;
   background: var(--bg-card);
   box-shadow: inset 0 0 0 1px var(--rule-hairline);
+}
+.v1-conf > .v1-req-body {
+  flex-basis: 96px;
+}
+.v1-conf-do {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+.v1-conf .v1-remove {
+  padding: 0 10px;
 }
 /* Remove is the design's danger text button: (0,2,0) beats the ghost look */
 .v1-conf .v1-remove:not(:disabled) {
@@ -1523,6 +1547,8 @@ button.v1-opt:disabled {
   color: var(--fg-body);
   font-weight: 500;
   letter-spacing: 0.04em;
+  flex: none;
+  white-space: nowrap;
 }
 /* the input's visual box; the native control inside it carries no chrome */
 .v1-input {
@@ -1694,9 +1720,16 @@ button.v1-opt:disabled {
   gap: 8px;
 }
 .v1-levels > button {
+  position: relative;
   height: 36px;
   padding: 0 13px;
   font-size: 12.5px;
+}
+/* 36px to look at and 44px to touch */
+.v1-levels > button::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
 }
 .v1-stepper {
   display: flex;

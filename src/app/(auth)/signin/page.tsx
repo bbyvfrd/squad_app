@@ -112,7 +112,7 @@ export default function SignInPage() {
       <BackButton onClick={() => router.push(withNext("/welcome", next))} />
 
       <h1 style={{ ...titleStyle, marginTop: 26, marginBottom: 6 }}>Welcome back</h1>
-      <p style={subStyle}>Sign in with your email.</p>
+      <p style={subStyle}>Log in with your email.</p>
 
       <form
         noValidate

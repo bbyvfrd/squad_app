@@ -152,9 +152,16 @@ describe("ManageRequests", () => {
     expect(screen.queryByText("Hasn't seen the change")).toBeNull();
   });
   it("is read only once the game has started", () => {
-    render(screenFor(game({ started: true })));
+    const { rerender } = render(screenFor(game({ started: true, startsAt: NOW })));
     expect(screen.getByText("This game has started")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /approve|decline|remove/i })).toBeNull();
+    // nothing reads as still open
+    expect(screen.queryByText("Open")).toBeNull();
+    expect(screen.queryByText(/spots left/)).toBeNull();
+    rerender(screenFor(game({ started: true }), requests.slice(2))); // months ago
+    expect(screen.getByText("This game is over")).toBeInTheDocument();
+    expect(screen.getByText("Requests are closed.")).toBeInTheDocument();
+    expect(screen.queryByText("Players who request a spot appear here.")).toBeNull();
   });
 });
 
@@ -189,7 +196,7 @@ describe("ManageRequests content", () => {
     expect(screen.getByText("Asked 5 min ago")).toBeInTheDocument();
   });
   it.each([
-    [8, "No pending requests."],
+    [8, "No pending requests"],
     [1, "No requests yet"], // only the organizer
   ])("with %i confirmed and nothing pending says %s", (confirmedCount, title) => {
     render(screenFor(game({ confirmedCount }), requests.slice(2)));
