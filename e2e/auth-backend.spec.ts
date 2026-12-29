@@ -71,7 +71,7 @@ test("an existing account can sign in to /app", async ({ page }) => {
 
   // Sign in again without a reload: what the router fetched ahead for a stranger, "/app sends
   // you to /signin", must not be used now.
-  await page.getByRole("button", { name: "Skip" }).click();
+  await page.getByRole("button", { name: "Create account" }).click();
   await page.getByRole("link", { name: "Log in" }).click();
   await expect(page).toHaveURL(/\/signin$/);
   await page.getByLabel("Email").fill(email);
@@ -85,7 +85,7 @@ test("a sign-up after a sign-out goes on to /app", async ({ page, baseURL }) => 
   await authenticate(page, baseURL);
   await page.goto("/app/profile");
   await page.getByRole("button", { name: /sign out/i }).click();
-  await page.getByRole("button", { name: "Skip" }).click();
+  await page.getByRole("button", { name: "Create account" }).click();
   await page.getByLabel("Full name").fill("E2E Second");
   await page.getByLabel("Email").fill(freshEmail());
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);

@@ -1,0 +1,1156 @@
+/* The film on /welcome (page.tsx, and the scenes in src/components/auth/onboarding/scenes.tsx).
+   Flat color, the real avatars and court lines, and the design system's ease without bounce.
+   Position is left and top; motion is translate, scale and rotate, so they add up. */
+
+.film {
+  --snap: cubic-bezier(0.16, 1, 0.3, 1);
+  --leave: cubic-bezier(0.6, 0, 0.9, 0.3);
+  --head-h: calc(66px + env(safe-area-inset-top));
+  --foot-h: calc(134px + env(safe-area-inset-bottom));
+  --title-size: min((100vw - 48px) / 9.3, 44px, 5.6svh); /* the longest line fits */
+  --title-h: calc(var(--title-size) * 2.1);
+  --area-h: max(1px, 100svh - var(--head-h) - var(--title-h) - var(--foot-h) - 16px);
+  position: relative;
+  flex: 1;
+  min-height: 100svh;
+  overflow: hidden;
+  color: var(--linen-100);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* ===== SCENE ======================================================== */
+.film-scene {
+  --ground: var(--steel-700);
+  --line: var(--steel-600);
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  background: var(--ground);
+}
+.film-scene.is-together {
+  --ground: oklch(0.42 0.095 150);
+  --line: oklch(0.52 0.105 150);
+}
+.film-scene.is-city {
+  --ground: oklch(0.38 0.065 225);
+  --line: oklch(0.46 0.07 225);
+}
+.film-scene.is-join {
+  --ground: oklch(0.38 0.115 262);
+  --line: oklch(0.47 0.12 262);
+}
+.film-scene.is-host {
+  --ground: oklch(0.36 0.09 340);
+  --line: oklch(0.46 0.1 340);
+}
+.film-scene.is-choose {
+  --ground: oklch(0.36 0.11 292);
+  --line: oklch(0.46 0.12 292);
+}
+.film-scene.is-play {
+  --ground: oklch(0.42 0.095 150);
+  --line: oklch(0.52 0.105 150);
+}
+/* a new scene opens as a circle over the one before */
+.film-scene.is-opening:not(.is-left) {
+  animation: film-open 620ms cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+@keyframes film-open {
+  from {
+    clip-path: circle(0 at 50% 58%);
+  }
+  to {
+    clip-path: circle(120% at 50% 58%);
+  }
+}
+.film-title {
+  position: absolute;
+  z-index: 1;
+  top: var(--head-h);
+  left: 24px;
+  right: 24px;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: var(--title-size);
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+}
+.film-line {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.film-line > span {
+  display: block;
+  animation: film-line 560ms var(--snap) both;
+}
+@keyframes film-line {
+  from {
+    translate: 0 105%;
+  }
+}
+.film-area {
+  position: absolute;
+  top: calc(var(--head-h) + var(--title-h) + 8px);
+  left: 0;
+  right: 0;
+  height: var(--area-h);
+}
+/* tan(atan2()) turns two lengths into a number */
+.film-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 360px;
+  height: 470px;
+  transform: translate(-50%, -50%)
+    scale(min(1.25, tan(atan2(var(--area-h), 470px)), tan(atan2(min(100vw, 480px) - 16px, 360px))));
+}
+
+/* ===== CONTROLS ===================================================== */
+.film-top {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  left: 20px;
+  right: 20px;
+}
+.film-bars {
+  display: flex;
+  gap: 5px;
+}
+.film-bars i {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(245, 242, 233, 0.28);
+}
+.film-bars b {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--linen-100);
+}
+.film-bars b.is-now {
+  transform-origin: 0 50%;
+  animation: film-fill linear both;
+}
+@keyframes film-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+.film-halves {
+  position: absolute;
+  inset: 0;
+  bottom: var(--foot-h);
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  touch-action: pan-y;
+}
+.film-halves button {
+  border: none;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+  opacity: 1;
+}
+/* so a swipe that starts on it still counts */
+.film-halves button:disabled {
+  pointer-events: none;
+}
+.film-halves button:focus-visible {
+  outline: 3px solid var(--linen-100);
+  outline-offset: -6px;
+}
+.film-head {
+  position: absolute;
+  top: calc(18px + env(safe-area-inset-top));
+  left: 24px;
+  right: 12px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+.film-head button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.film-pause i {
+  width: 14px;
+  height: 16px;
+  border: solid var(--linen-100);
+  border-width: 0 4px;
+}
+.film-pause.is-on i {
+  border: none;
+  background: var(--linen-100);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.film-head .film-next {
+  display: none;
+}
+.film-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--foot-h);
+  padding: 12px 24px env(safe-area-inset-bottom);
+}
+.film-foot .au-foot {
+  margin-top: 16px;
+}
+.film-foot .au-link {
+  color: var(--linen-100);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.film-foot .au-btn {
+  box-shadow: none;
+}
+/* said, not shown: the scene shows it */
+.film-words {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ===== PARTS ======================================================== */
+.f-at {
+  position: absolute;
+  width: 0;
+  height: 0;
+  display: grid;
+  place-items: center;
+  place-content: center;
+}
+.f-at > *,
+.f-merge > *,
+.f-tile > * {
+  grid-area: 1 / 1;
+}
+.f-lines {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 3;
+}
+.f-player {
+  position: relative;
+  display: block;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--linen-100);
+  padding: 3px;
+}
+.f-face {
+  width: 100%;
+  height: 100%;
+}
+.f-player.is-large {
+  width: 78px;
+  height: 78px;
+}
+.f-player.is-you {
+  width: 68px;
+  height: 68px;
+  padding: 5px;
+}
+.f-sport {
+  --h: 150;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: oklch(0.83 0.13 var(--h));
+  color: oklch(0.27 0.06 var(--h));
+}
+.f-sport.is-huge {
+  width: 124px;
+  height: 124px;
+}
+.f-sport.is-huge .sq-icon {
+  font-size: 76px !important;
+}
+.f-sport.is-basketball,
+.f-bit.is-basketball {
+  --h: 60;
+}
+.f-sport.is-tennis,
+.f-bit.is-tennis {
+  --h: 112;
+}
+.f-sport.is-volleyball,
+.f-bit.is-volleyball {
+  --h: 255;
+}
+.f-sport.is-padel,
+.f-bit.is-padel {
+  --h: 195;
+}
+.f-sport.is-running,
+.f-bit.is-running {
+  --h: 345;
+}
+.f-sport.is-gym,
+.f-bit.is-gym {
+  --h: 292;
+}
+.f-sport.is-swimming,
+.f-bit.is-swimming {
+  --h: 225;
+}
+.f-row {
+  display: flex;
+  gap: 8px;
+}
+.f-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 99px;
+  background: var(--linen-100);
+  color: var(--steel-700);
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 15px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.f-pill .sq-icon {
+  margin-left: -5px;
+}
+.f-tag {
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--steel-700);
+  color: var(--linen-100);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 11px;
+}
+.f-say {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 17px;
+  border-radius: 20px 20px 20px 5px;
+  background: var(--linen-100);
+  color: var(--steel-700);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 17px;
+  white-space: nowrap;
+  rotate: var(--turn);
+}
+.f-say.is-dim {
+  border-radius: 20px 20px 5px 20px;
+  background: var(--steel-500);
+  color: var(--linen-100);
+}
+.f-say.is-mid {
+  background: var(--steel-200);
+}
+.f-say-face {
+  width: 28px;
+  height: 28px;
+  margin: -4px 0 -4px -7px;
+}
+.f-count {
+  display: grid;
+  place-items: center;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: var(--linen-100);
+  box-shadow: 0 0 0 10px var(--ground);
+  color: var(--steel-700);
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 78px;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.f-count.is-big {
+  font-size: 68px;
+}
+.f-reel {
+  display: block;
+  height: 1.1em;
+  overflow: hidden;
+  line-height: 1.1;
+  text-align: center;
+}
+.f-strip {
+  display: block;
+  animation: f-roll 900ms cubic-bezier(0.3, 0, 0.1, 1) both;
+  animation-delay: var(--d);
+}
+.f-strip > span {
+  display: block;
+  height: 1.1em;
+}
+@keyframes f-roll {
+  to {
+    translate: 0 calc(var(--n) * -1.1em);
+  }
+}
+.f-yes {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--success-500);
+  box-shadow: 0 0 0 4px var(--linen-100);
+  color: var(--linen-100);
+}
+.f-yes.is-corner {
+  position: absolute;
+  right: -8px;
+  top: -8px;
+  width: 30px;
+  height: 30px;
+  box-shadow: 0 0 0 3px var(--linen-100);
+}
+
+/* ===== MOVES ======================================================== */
+.f-pop {
+  animation: f-pop 460ms var(--snap) both;
+  animation-delay: var(--d);
+}
+@keyframes f-pop {
+  from {
+    scale: 0;
+  }
+}
+.f-rise {
+  animation: f-rise 560ms var(--snap) both;
+  animation-delay: var(--d);
+}
+@keyframes f-rise {
+  from {
+    translate: 0 70px;
+    opacity: 0;
+  }
+}
+.f-fly {
+  animation: f-fly 700ms var(--snap) both;
+  animation-delay: var(--d);
+}
+@keyframes f-fly {
+  from {
+    translate: var(--fx) var(--fy);
+    scale: 0.4;
+  }
+}
+.f-hop {
+  animation: f-hop 420ms ease-in-out both;
+  animation-delay: var(--d);
+}
+.f-hop.is-twice {
+  animation-iteration-count: 3;
+}
+@keyframes f-hop {
+  40% {
+    translate: 0 -20px;
+  }
+}
+.f-drop {
+  animation: f-drop 420ms cubic-bezier(0.5, 0, 0.9, 0.5) both;
+  animation-delay: var(--d);
+}
+@keyframes f-drop {
+  0% {
+    translate: 0 -190px;
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  72% {
+    translate: 0 0;
+    scale: 1;
+  }
+  82% {
+    scale: 1.22 0.8;
+    animation-timing-function: var(--ease-out);
+  }
+  100% {
+    scale: 1;
+  }
+}
+.f-away {
+  animation: f-away 260ms var(--leave) both;
+  animation-delay: var(--d);
+}
+@keyframes f-away {
+  to {
+    scale: 0;
+  }
+}
+.f-slide {
+  position: relative;
+  animation: f-slide 500ms var(--snap) both;
+  animation-delay: var(--d);
+}
+@keyframes f-slide {
+  to {
+    translate: var(--mx) var(--my);
+  }
+}
+.f-merge {
+  position: relative;
+  display: grid;
+  animation: f-merge 420ms cubic-bezier(0.6, 0, 0.3, 1) both;
+  animation-delay: var(--d);
+}
+@keyframes f-merge {
+  80% {
+    opacity: 1;
+  }
+  to {
+    translate: var(--mx) var(--my);
+    scale: 0.2;
+    opacity: 0;
+  }
+}
+.f-wave {
+  position: absolute;
+  grid-area: auto; /* or left and top count from the grid cell, not from the point */
+  left: 0;
+  top: 0;
+  width: 100px;
+  height: 100px;
+  margin: -50px;
+  border: 4px solid var(--linen-100);
+  border-radius: 50%;
+  opacity: 0;
+  animation: f-wave 900ms var(--ease-out);
+  animation-delay: var(--d);
+}
+.f-wave.is-small {
+  position: static;
+  grid-area: 1 / 1;
+  width: 40px;
+  height: 40px;
+  margin: 36px 0 0;
+}
+@keyframes f-wave {
+  from {
+    scale: 0.5;
+    opacity: 0.9;
+  }
+  to {
+    scale: 4;
+    opacity: 0;
+  }
+}
+.f-spark {
+  position: absolute;
+  grid-area: auto;
+  left: 0;
+  top: 0;
+  width: 5px;
+  height: 18px;
+  margin: -9px -2.5px;
+  border-radius: 9px;
+  background: var(--linen-100);
+  opacity: 0;
+  transform: rotate(var(--a)) translateY(calc(var(--r) * -1));
+  animation: f-spark 460ms var(--ease-out);
+  animation-delay: var(--d);
+}
+@keyframes f-spark {
+  from {
+    opacity: 1;
+    transform: rotate(var(--a)) translateY(calc(var(--r) * -0.45)) scaleY(0.4);
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(calc(var(--r) * -1.35)) scaleY(0.2);
+  }
+}
+.f-draw > * {
+  stroke-dasharray: 1;
+  animation: f-draw 900ms cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+@keyframes f-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* 1. chaos */
+.f-pile {
+  animation: f-shake 180ms linear 2200ms infinite;
+}
+@keyframes f-shake {
+  25% {
+    translate: -3px 1px;
+    rotate: -0.7deg;
+  }
+  75% {
+    translate: 3px -1px;
+    rotate: 0.7deg;
+  }
+}
+
+/* 3. city */
+.f-camera {
+  position: absolute;
+  inset: 0;
+  transform-origin: 206px 236px;
+  animation: f-zoom 900ms cubic-bezier(0.7, 0, 0.2, 1) 2300ms both;
+}
+@keyframes f-zoom {
+  to {
+    translate: -26px -70px;
+    scale: 1.75;
+  }
+}
+.f-map {
+  position: absolute;
+  left: -200px;
+  top: -200px;
+  width: 760px;
+  height: 870px;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 12;
+}
+.f-map .is-thin {
+  stroke-width: 5;
+}
+.f-map .f-sea {
+  fill: oklch(0.31 0.065 235);
+  stroke: none;
+}
+.f-pin {
+  position: relative;
+  display: grid;
+  transform-origin: 50% 100%;
+}
+.f-pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 3px;
+  background: var(--linen-100);
+  transform: rotate(45deg);
+  z-index: -1;
+}
+.f-pin .f-sport {
+  box-shadow: 0 0 0 4px var(--linen-100);
+}
+.f-ticket {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: 264px;
+  padding: 18px 0;
+  border-radius: 24px;
+  background: var(--linen-100);
+  color: var(--steel-700);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 15px;
+}
+.f-ticket b {
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+.f-dots {
+  display: flex;
+  gap: 6px;
+}
+.f-dots i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--steel-700);
+  animation: f-pop 300ms var(--snap) var(--d) both;
+}
+.f-dots i.is-free {
+  background: none;
+  box-shadow: inset 0 0 0 2.5px var(--steel-700);
+  animation:
+    f-pop 300ms var(--snap) var(--d) both,
+    f-blink 700ms ease-in-out 3700ms infinite alternate;
+}
+@keyframes f-blink {
+  to {
+    background: var(--steel-200);
+  }
+}
+
+/* 4. join */
+.f-seat {
+  width: 68px;
+  height: 68px;
+  border: 3px dashed var(--linen-100);
+  border-radius: 50%;
+}
+.f-trail {
+  stroke: var(--linen-100);
+  stroke-dasharray: 2 10;
+  stroke-linecap: round;
+  opacity: 0;
+  animation: f-trail 1100ms linear 1200ms;
+}
+@keyframes f-trail {
+  20%,
+  60% {
+    opacity: 0.8;
+  }
+}
+.f-plane {
+  position: absolute;
+  grid-area: auto;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--linen-100);
+  color: var(--steel-700);
+  offset-path: path("M212 412C330 380 316 210 222 184");
+  offset-rotate: 0deg;
+  transform: scale(0); /* not `scale`, which would shrink the path too */
+  animation: f-plane 680ms cubic-bezier(0.5, 0, 0.3, 1) var(--d);
+}
+@keyframes f-plane {
+  from {
+    offset-distance: 0%;
+    transform: scale(0);
+  }
+  15%,
+  85% {
+    transform: scale(1);
+  }
+  to {
+    offset-distance: 100%;
+    transform: scale(0.2);
+  }
+}
+.f-jump {
+  animation: f-jump 460ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation-delay: var(--d);
+}
+@keyframes f-jump {
+  25% {
+    translate: 0 8px;
+    scale: 1.08 0.9;
+  }
+  65% {
+    scale: 1.24;
+  }
+  to {
+    translate: 0 -116px;
+  }
+}
+
+/* 5. host */
+.f-tile {
+  display: grid;
+  place-items: center;
+  place-content: center;
+  width: 148px;
+  height: 148px;
+  border-radius: 34px;
+  overflow: hidden;
+  background: var(--linen-100);
+  color: var(--steel-700);
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 76px;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.f-tile .sq-icon {
+  font-size: 84px !important;
+  line-height: 1;
+}
+.f-tile.is-sport {
+  background: oklch(0.83 0.12 255);
+  color: oklch(0.27 0.06 255);
+  font-size: 84px;
+}
+.f-tile.is-place {
+  background: oklch(0.85 0.13 112);
+  color: oklch(0.27 0.05 112);
+}
+.f-tile svg {
+  width: 112px;
+  height: 112px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.f-hour,
+.f-minute {
+  transform-origin: 50px 50px;
+  animation: f-turn 1200ms cubic-bezier(0.3, 0, 0.1, 1) var(--d) both;
+}
+.f-hour {
+  --to: 240deg;
+}
+.f-minute {
+  --to: 1080deg;
+}
+@keyframes f-turn {
+  to {
+    rotate: var(--to);
+  }
+}
+.f-rays path {
+  stroke: var(--linen-100);
+  stroke-width: 4;
+  stroke-dasharray: 1;
+  animation: f-draw 380ms var(--ease-out) var(--d) both;
+}
+
+/* 6. choose */
+.f-gauge circle {
+  stroke-width: 24;
+  stroke-dasharray: 8.6 91.4;
+  transform: rotate(var(--a));
+  transform-origin: 180px 146px;
+}
+.f-gauge .is-lit {
+  stroke: var(--linen-100);
+  animation: f-light 240ms linear var(--d) both;
+}
+@keyframes f-light {
+  from {
+    opacity: 0;
+  }
+}
+.f-gauge .is-new {
+  stroke: oklch(0.83 0.15 150);
+}
+.f-number {
+  display: grid;
+  justify-items: center;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 84px;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.f-number small {
+  white-space: nowrap;
+  margin-top: -4px;
+  font-size: 18px;
+  letter-spacing: 0;
+}
+.is-stepped .f-strip {
+  animation: f-steps 1700ms var(--snap) 1580ms both;
+}
+@keyframes f-steps {
+  16%,
+  41% {
+    translate: 0 -1.1em;
+  }
+  57%,
+  82% {
+    translate: 0 -2.2em;
+  }
+  98%,
+  100% {
+    translate: 0 -3.3em;
+  }
+}
+.f-selector {
+  width: 78px;
+  height: 78px;
+  border: 5px solid var(--linen-100);
+  border-radius: 50%;
+  animation:
+    f-pop 300ms var(--snap) 700ms both,
+    f-select 2000ms linear 900ms both,
+    f-away 200ms var(--leave) 2850ms forwards;
+}
+@keyframes f-select {
+  0%,
+  22% {
+    translate: 0 0;
+    animation-timing-function: var(--snap);
+  }
+  35%,
+  57% {
+    translate: 140px 0;
+    animation-timing-function: var(--snap);
+  }
+  70%,
+  100% {
+    translate: 210px 0;
+  }
+}
+
+/* 7. play */
+.f-bell {
+  display: grid;
+  place-items: center;
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  background: var(--linen-100);
+  color: var(--steel-700);
+}
+.f-bell .sq-icon {
+  font-size: 68px !important;
+  transform-origin: 50% 8%;
+  animation: f-ring 900ms ease-in-out 350ms both;
+}
+@keyframes f-ring {
+  15% {
+    rotate: 22deg;
+  }
+  35% {
+    rotate: -18deg;
+  }
+  55% {
+    rotate: 13deg;
+  }
+  75% {
+    rotate: -8deg;
+  }
+}
+.f-steps {
+  stroke: var(--linen-100);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 1 13;
+  opacity: 0;
+  animation: f-trail 1100ms linear var(--d);
+}
+.f-run {
+  position: absolute;
+  grid-area: auto;
+  left: 0;
+  top: 0;
+  offset-rotate: 0deg;
+  offset-distance: 100%;
+  animation: f-run 800ms cubic-bezier(0.3, 0, 0.2, 1) var(--d) both;
+}
+.f-run .f-hop {
+  display: block;
+}
+@keyframes f-run {
+  from {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+}
+.f-net {
+  transform-origin: 180px 32px;
+  animation: f-net 460ms var(--ease-out) 3050ms both;
+}
+.f-net path {
+  stroke: var(--linen-100);
+}
+.f-net .is-mesh {
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+.f-net .is-post {
+  stroke-width: 8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+@keyframes f-net {
+  25% {
+    transform: scale(1.05, 1.14);
+  }
+  60% {
+    transform: scale(0.99, 0.97);
+  }
+}
+.f-ball {
+  position: absolute;
+  grid-area: auto;
+  left: 0;
+  top: 0;
+  width: 46px;
+  height: 46px;
+  offset-path: path("M180 312C150 250 196 150 228 74");
+  offset-rotate: 0deg;
+  offset-distance: 100%;
+  animation:
+    f-ball-in 400ms var(--snap) 2250ms backwards,
+    f-ball 360ms cubic-bezier(0.3, 0, 0.6, 1) 2720ms both;
+}
+.f-ball svg {
+  display: block;
+  fill: var(--steel-700);
+  scale: 0.72; /* here, since on the ball itself it would shrink the path too */
+  animation: f-spin 700ms var(--ease-out) 2720ms both;
+}
+.f-ball circle {
+  fill: var(--linen-50);
+}
+.f-ball .is-seam {
+  stroke: var(--steel-700);
+  stroke-width: 3;
+}
+@keyframes f-ball-in {
+  from {
+    opacity: 0;
+    translate: 0 -120px;
+  }
+}
+@keyframes f-ball {
+  from {
+    offset-distance: 0%;
+  }
+}
+@keyframes f-spin {
+  from {
+    scale: 1;
+  }
+  to {
+    rotate: 540deg;
+  }
+}
+.f-bit {
+  --h: 150;
+  position: absolute;
+  grid-area: auto;
+  left: 0;
+  top: 0;
+  width: 12px;
+  height: 18px;
+  margin: -9px -6px;
+  border-radius: 3px;
+  background: oklch(0.85 0.14 var(--h));
+  opacity: 0;
+  animation: f-bit 1500ms cubic-bezier(0.1, 0.7, 0.5, 1) var(--d);
+}
+@keyframes f-bit {
+  0% {
+    opacity: 1;
+    scale: 0.3;
+  }
+  30% {
+    translate: var(--bx) var(--by);
+    scale: 1;
+    rotate: var(--turn);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    translate: calc(var(--bx) * 1.3) calc(var(--by) + 190px);
+    rotate: calc(var(--turn) * 3);
+    opacity: 0;
+  }
+}
+
+/* 8. squad */
+.f-orbit {
+  position: absolute;
+  grid-area: auto;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  animation:
+    f-orbit-in 1400ms var(--snap) both,
+    f-orbit 40s linear 1400ms infinite;
+}
+.f-upright {
+  display: grid;
+  animation:
+    f-upright-in 1400ms var(--snap) both,
+    f-orbit 40s linear 1400ms infinite reverse;
+}
+@keyframes f-orbit-in {
+  from {
+    rotate: -140deg;
+  }
+}
+@keyframes f-upright-in {
+  from {
+    rotate: 140deg;
+  }
+}
+@keyframes f-orbit {
+  to {
+    rotate: 360deg;
+  }
+}
+.f-small > * {
+  width: 52px;
+  height: 52px;
+}
+.f-mark {
+  width: 132px;
+  max-width: none;
+}
+
+/* ===== PAUSE AND REDUCED MOTION ====================================== */
+.film.is-paused *,
+.film-scene.is-left * {
+  animation-play-state: paused !important;
+}
+/* every scene at its end, and nothing goes on by itself */
+@media (prefers-reduced-motion: reduce) {
+  .film *,
+  .film *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .film-bars b.is-now,
+  .film-scene.is-opening:not(.is-left),
+  .f-pile {
+    animation: none !important;
+  }
+  .film-head .film-pause {
+    display: none;
+  }
+  .film-head .film-next {
+    display: grid;
+  }
+  .film-head .film-next:disabled {
+    visibility: hidden;
+  }
+}
