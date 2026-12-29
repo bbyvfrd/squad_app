@@ -3,6 +3,7 @@
 // runs after the response, and again with every reminder run for what was left behind.
 import "server-only";
 import { and, asc, inArray, isNull, lte, notInArray, or } from "drizzle-orm";
+import { closesAt } from "@/lib/chat/rules";
 import { db } from "@/lib/db/client";
 import { notifications, pushSubscriptions } from "@/lib/db/schema";
 import { push } from "@/lib/push";
@@ -77,9 +78,10 @@ async function send(ids: string[], now: Date): Promise<void> {
           url: item.href,
           unread: unread.get(item.profileId) ?? 1,
         };
-        // a phone that was off hears nothing about a game that is over
-        const untilStart = Math.floor((item.startsAt.getTime() - now.getTime()) / 1000);
-        const ttl = Math.min(DAY_S, Math.max(60, untilStart));
+        // a phone that was off hears nothing of a game that has started, or of a closed chat
+        const until = item.kind === "chat_message" ? closesAt(item) : item.startsAt;
+        const left = Math.floor((until.getTime() - now.getTime()) / 1000);
+        const ttl = Math.min(DAY_S, Math.max(60, left));
         if ((await push.send(target, message, keys, ttl)) === "gone") gone.add(target.endpoint);
       }),
     );

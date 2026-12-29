@@ -9,6 +9,8 @@ import { Banner } from "@/components/booking/banner";
 import { V1Box, V1Field } from "@/components/booking/v1-field";
 import { Icon } from "@/components/ui/icon";
 import { ApiClientError, apiErrorMessage } from "@/lib/api/client";
+import { intentPath } from "@/lib/auth/routing";
+import { readNext } from "@/lib/auth/use-next";
 import { cn } from "@/lib/ui/cn";
 import { venuesClient } from "@/lib/venues/client";
 import { venueProfileSchema } from "@/lib/venues/schemas";
@@ -90,7 +92,7 @@ export function VenueSetupForm() {
   return (
     <form className="vv-setup" onSubmit={onSubmit} noValidate>
       <div className="vv-setup-head">
-        <BackButton onClick={() => router.push("/intent")} />
+        <BackButton onClick={() => router.push(intentPath(readNext()))} />
         <Pager active={0} count={2} />
       </div>
       <h1>Set up your venue account</h1>

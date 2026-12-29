@@ -94,6 +94,7 @@ describe("SignUpPage", () => {
     [" ", "a@b.co", "password1", "Enter your full name", "Full name"],
     ["Aysel M", "a@b", "password1", "Check your email", "Email"],
     ["Aysel M", "a@b.co", "short", "at least 8 characters", "Password"],
+    ["Aysel M", "a@b.co", "ə".repeat(37), "Choose a shorter password", "Password"], // 74 bytes
   ])("names the field that is not right: %s, %s, %s", (name, email, password, message, field) => {
     render(<SignUpPage />);
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: name } });

@@ -7,7 +7,7 @@ export const inChat = ({ viewer }: Pick<GameSummary, "viewer">): boolean =>
   viewer.role === "organizer" || viewer.status === "approved";
 
 // People still write after a game: who is late, who has the ball. A day later it is over.
-export function isClosed(game: { startsAt: Date; endsAt: Date | null }, now: Date): boolean {
-  const over = (game.endsAt ?? game.startsAt).getTime();
-  return now.getTime() >= over + CLOSES_AFTER_HOURS * 3_600_000;
-}
+type Times = { startsAt: Date; endsAt: Date | null };
+export const closesAt = ({ startsAt, endsAt }: Times): Date =>
+  new Date((endsAt ?? startsAt).getTime() + CLOSES_AFTER_HOURS * 3_600_000);
+export const isClosed = (game: Times, now: Date): boolean => now >= closesAt(game);

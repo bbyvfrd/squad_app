@@ -104,6 +104,15 @@ describe("ForgotPage", () => {
     expect(openInstead).not.toHaveBeenCalled();
   });
 
+  it("says that a password is too long without sending it", async () => {
+    await toCode();
+    await enterCode();
+    type("New password", "ə".repeat(37)); // 74 bytes
+    await tap("Save password");
+    expect(screen.getByRole("alert")).toHaveTextContent("Choose a shorter password");
+    expect(reset).not.toHaveBeenCalled();
+  });
+
   it("starts again when the code was too long ago", async () => {
     await toCode();
     await enterCode();

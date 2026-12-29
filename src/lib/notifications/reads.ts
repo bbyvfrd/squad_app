@@ -18,7 +18,7 @@ export async function readItems(
   where: SQL | undefined,
   limit: number,
   now: Date,
-): Promise<(NotificationItem & { profileId: string; startsAt: Date })[]> {
+): Promise<(NotificationItem & { profileId: string; startsAt: Date; endsAt: Date | null })[]> {
   const rows = await db
     .select({
       id: notifications.id,
@@ -67,6 +67,7 @@ export async function readItems(
       unread: r.readAt === null,
       profileId: r.profileId,
       startsAt: r.startsAt,
+      endsAt: r.endsAt,
     };
   });
 }
@@ -76,7 +77,7 @@ export async function listNotifications(
   now: Date = new Date(),
 ): Promise<NotificationItem[]> {
   const items = await readItems(eq(notifications.profileId, profileId), LIST_SIZE, now);
-  return items.map(({ profileId: _owner, startsAt: _startsAt, ...item }) => item);
+  return items.map(({ profileId: _owner, startsAt: _start, endsAt: _end, ...item }) => item);
 }
 
 export async function countUnread(profileIds: string[]): Promise<Map<string, number>> {

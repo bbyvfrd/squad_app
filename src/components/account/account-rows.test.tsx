@@ -65,6 +65,16 @@ describe("the password", () => {
     expect(renew).toHaveBeenCalledOnce(); // the server dropped every device, this one too
     closed();
   });
+  it("says that a new one is too long", async () => {
+    await open();
+    type(/^Current password/, "password1");
+    type(/^New password/, "ə".repeat(37)); // 74 bytes
+    expect(sheet().getByText("Choose a shorter password")).toBeInTheDocument();
+    expect(send("Change password")).toBeDisabled();
+    type(/^New password/, "ə".repeat(36));
+    expect(sheet().queryByText("Choose a shorter password")).toBeNull();
+    expect(send("Change password")).toBeEnabled();
+  });
   it("says what was wrong and keeps the rest, then forgets it all on closing", async () => {
     vi.mocked(accountClient.changePassword).mockRejectedValue(WRONG);
     await open();

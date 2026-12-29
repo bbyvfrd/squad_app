@@ -127,4 +127,12 @@ describe("VenueSetupForm", () => {
     expect(push).toHaveBeenCalledWith("/intent");
     expect(createProfile).not.toHaveBeenCalled();
   });
+
+  it("Back keeps the game of an invite link", () => {
+    window.history.replaceState(null, "", "/venue/setup?next=%2Fapp%2Fgames%2F1");
+    render(<VenueSetupForm />);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(push).toHaveBeenCalledWith("/intent?next=%2Fapp%2Fgames%2F1");
+    window.history.replaceState(null, "", "/");
+  });
 });

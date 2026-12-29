@@ -1,5 +1,6 @@
 import { Alert } from "@/components/ui/alert";
 import { AuthClientError } from "@/lib/auth/client";
+import { passwordTooLong } from "@/lib/auth/schemas";
 
 // Why an auth form did not go through: what is wrong, then what to do about it. The fields it
 // names get a red border.
@@ -41,5 +42,14 @@ export function emailError(email: string): FormError | null {
     title: "Check your email",
     message: "It should look like you@email.com.",
     fields: ["email"],
+  };
+}
+
+export function longPasswordError(password: string): FormError | null {
+  if (!passwordTooLong(password)) return null;
+  return {
+    title: "Choose a shorter password",
+    message: "This one is too long.",
+    fields: ["password"],
   };
 }

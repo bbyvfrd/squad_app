@@ -70,7 +70,10 @@ export function PlaceFinder({ near, onPlace, venues, onPin, onName }: Props) {
             enterKeyHint="search"
             maxLength={LOCATION_MAX}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              google.goOn();
+              setText(e.target.value);
+            }}
             onKeyDown={(e) => {
               if (e.key !== "Enter") return;
               e.preventDefault();
@@ -83,6 +86,7 @@ export function PlaceFinder({ near, onPlace, venues, onPin, onName }: Props) {
               className="vv-clear"
               aria-label="Clear"
               onClick={() => {
+                google.goOn();
                 setText("");
                 input.current?.focus(); // the button goes away
               }}
@@ -92,7 +96,14 @@ export function PlaceFinder({ near, onPlace, venues, onPin, onName }: Props) {
           )}
         </V1Box>
         {onPin && (
-          <button type="button" className="lc-line" onClick={() => onPin(typed)}>
+          <button
+            type="button"
+            className="lc-line"
+            onClick={() => {
+              google.goOn();
+              onPin(typed);
+            }}
+          >
             <Icon name="map" size={24} />
             Put a pin on the map
             <Icon name="chevron_right" size={24} />
@@ -105,7 +116,14 @@ export function PlaceFinder({ near, onPlace, venues, onPin, onName }: Props) {
           <GoogleResults {...google} query={query} onPlace={onPlace} />
         )}
         {onName && typed && (unsearchable || noHelp) && (
-          <button type="button" className="vv-pick" onClick={() => onName(typed)}>
+          <button
+            type="button"
+            className="vv-pick"
+            onClick={() => {
+              google.goOn();
+              onName(typed);
+            }}
+          >
             <span className="vv-plainic">
               <Icon name="edit" size={24} />
             </span>
@@ -135,7 +153,9 @@ function GoogleResults({
     setOpening(hit.id);
     setFailed(false);
     try {
-      const { id, address, city, point } = await open(hit);
+      const place = await open(hit);
+      if (!place) return;
+      const { id, address, city, point } = place;
       onPlace({
         name: hit.name.slice(0, LOCATION_MAX).trim(),
         address: address === hit.name ? null : address,

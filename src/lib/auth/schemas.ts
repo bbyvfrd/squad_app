@@ -1,7 +1,10 @@
 import { z } from "zod";
 
 export const PASSWORD_MIN = 8;
-export const PASSWORD_MAX = 72; // in bytes: bcrypt ignores the rest, so Supabase refuses it
+const PASSWORD_MAX = 72; // in bytes: bcrypt ignores the rest, so Supabase refuses it
+// Not by length: a letter such as "ə" takes two bytes.
+export const passwordTooLong = (password: string): boolean =>
+  new TextEncoder().encode(password).length > PASSWORD_MAX;
 
 // Request bodies for the cookie-auth mutation endpoints. The app guarantees the
 // name (`fullName` required, trimmed) so the trigger's '' fallback never ships a
@@ -19,7 +22,10 @@ export const personName = z
   .max(PERSON_NAME_MAX)
   .refine((v) => !UNSEEN.test(v) && /[\p{L}\p{N}\p{P}\p{S}]/u.test(v)); // and something to see
 
-const newPassword = z.string().min(PASSWORD_MIN).max(PASSWORD_MAX);
+const newPassword = z
+  .string()
+  .min(PASSWORD_MIN)
+  .refine((v) => !passwordTooLong(v));
 const emailCode = z
   .string()
   .trim()

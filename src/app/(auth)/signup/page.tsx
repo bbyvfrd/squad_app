@@ -12,6 +12,7 @@ import {
   emailError,
   FormErrorAlert,
   formErrorOf,
+  longPasswordError,
   type FormError,
 } from "@/components/auth/form-error";
 import { PasswordField } from "@/components/auth/password-field";
@@ -94,7 +95,8 @@ export default function SignUpPage() {
     const missing =
       (name ? null : NO_NAME) ??
       emailError(address) ??
-      (password.length < PASSWORD_MIN ? SHORT_PASSWORD : null);
+      (password.length < PASSWORD_MIN ? SHORT_PASSWORD : null) ??
+      longPasswordError(password);
     setError(missing);
     if (missing) return;
     setSubmitting(true);

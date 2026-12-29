@@ -75,6 +75,15 @@ describe("signupSchema", () => {
       signupSchema.parse({ email: "not-an-email", password: "longenough", fullName: "Ada" }),
     ).toThrow();
   });
+
+  it("counts the longest password in bytes, as Supabase does", () => {
+    const takes = (password: string) =>
+      signupSchema.safeParse({ email: "a@example.com", password, fullName: "Ada" }).success;
+    expect(takes("a".repeat(72))).toBe(true);
+    expect(takes("a".repeat(73))).toBe(false);
+    expect(takes("ə".repeat(36))).toBe(true);
+    expect(takes("ə".repeat(37))).toBe(false);
+  });
 });
 
 describe("signinSchema", () => {

@@ -11,6 +11,7 @@ import {
   emailError,
   FormErrorAlert,
   formErrorOf,
+  longPasswordError,
   type FormError,
 } from "@/components/auth/form-error";
 import { OtpInput } from "@/components/auth/otp-input";
@@ -126,12 +127,15 @@ export default function ForgotPage() {
       setStep("password");
     });
 
-  const savePassword = () =>
-    run(async () => {
+  const savePassword = () => {
+    const tooLong = longPasswordError(password);
+    if (tooLong) return setError(tooLong);
+    return run(async () => {
       const user = await authClient.resetPassword(password);
       await renew().catch(() => {}); // only this device still gets notifications
       leave(afterSignIn(user.accountType, readNext()));
     });
+  };
 
   const goTo = (to: typeof step) => {
     setError(null);

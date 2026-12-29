@@ -70,6 +70,10 @@ test("an owner lists a venue, a player creates a game there, and it keeps its pl
   await expect(heading(owner, name)).toBeVisible();
   await button(owner, "Edit").click();
   await expect(owner.getByLabel("Name")).toHaveValue(name);
+  await button(owner, "Preview").click();
+  await expect(heading(owner, name)).toBeVisible();
+  await owner.goBack(); // the phone's own Back does the same
+  await expect(owner.getByLabel("Name")).toHaveValue(name);
   await button(owner, "Save changes").click();
   await expect(owner).toHaveURL(/\/venue$/);
   await expect(link(owner, `Edit ${name}`)).toBeVisible();

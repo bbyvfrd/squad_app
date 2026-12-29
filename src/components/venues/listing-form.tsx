@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Banner } from "@/components/booking/banner";
 import { ConfirmSheet } from "@/components/booking/confirm-sheet";
@@ -17,6 +17,7 @@ import type { SportKey } from "@/lib/booking/types";
 import type { Point } from "@/lib/map/point";
 import type { GooglePlace } from "@/lib/places/types";
 import { cn } from "@/lib/ui/cn";
+import { goBack } from "@/lib/ui/go-back";
 import { venuesClient } from "@/lib/venues/client";
 import { formatPhone } from "@/lib/venues/format";
 import { venueSchema, type VenueInput } from "@/lib/venues/schemas";
@@ -186,7 +187,34 @@ export function ListingForm({
     setFocus({ id: next === "form" ? FORM_TITLE : PREVIEW_TITLE, top: true });
   }
 
-  function leave(message: string) {
+  // A preview opened from the form gets its own place in the history, so that the phone's Back
+  // returns to the form too and doesn't leave with everything that was typed.
+  const previewing = useRef(false);
+  const showForm = useEffectEvent(() => {
+    if (!previewing.current) return;
+    previewing.current = false;
+    if (view === "preview") show("form");
+  });
+  useEffect(() => {
+    const onBack = () => showForm();
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
+  }, []);
+  function preview() {
+    previewing.current = true;
+    window.history.pushState(null, "");
+    show("preview");
+  }
+  function backToForm() {
+    if (previewing.current) void goBack();
+    else show("form");
+  }
+
+  async function leave(message: string) {
+    if (previewing.current) {
+      previewing.current = false;
+      await goBack(); // to the form's place, which the list takes
+    }
     toast({ message, variant: "success" });
     // the list takes this screen's place in history, so Back does not return to a filled
     // form, and the refresh drops the cached list
@@ -227,7 +255,7 @@ export function ListingForm({
       if (venue) await venuesClient.update(id, input);
       listed = true;
       await savePhoto(id);
-      leave(venue ? "Changes saved" : "Venue published");
+      await leave(venue ? "Changes saved" : "Venue published");
     } catch (err) {
       if (listed) return fail(err, PHOTO_NOT_SAVED);
       const refused = err instanceof ApiClientError && err.status < 500;
@@ -245,7 +273,7 @@ export function ListingForm({
         // already gone: an earlier try whose answer got lost, or another device
         if (!(err instanceof ApiClientError && err.code === "NOT_FOUND")) throw err;
       });
-      leave("Venue removed");
+      await leave("Venue removed");
     } catch (err) {
       setRemoving(false);
       const refused = err instanceof ApiClientError && err.status < 500;
@@ -286,7 +314,7 @@ export function ListingForm({
         : venue;
     if (shown) {
       const edit = (
-        <Button variant="outline" disabled={busy} onClick={() => show("form")}>
+        <Button variant="outline" disabled={busy} onClick={backToForm}>
           Edit
         </Button>
       );
@@ -296,7 +324,7 @@ export function ListingForm({
           preview
           titleId={PREVIEW_TITLE}
           backHref={formSeen ? undefined : "/venue"}
-          onBack={() => !busy && show("form")}
+          onBack={() => !busy && backToForm()}
           actions={
             <>
               {alert}
@@ -527,7 +555,7 @@ export function ListingForm({
             variant="outline"
             disabled={busy || readingPhoto}
             onClick={() => {
-              if (validate()) show("preview");
+              if (validate()) preview();
             }}
           >
             <Icon name="visibility" size={20} />

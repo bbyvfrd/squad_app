@@ -149,6 +149,19 @@ describe("WelcomePage", () => {
     expect(step()).toBe("Step 7 of 8");
   });
 
+  it("goes back one step for two quick taps, and doesn't leave", async () => {
+    vi.useRealTimers();
+    openAt("/welcome?twice");
+    tap("See how it works");
+    tap("Continue");
+    const back = vi.spyOn(window.history, "back");
+    fireEvent.click(button("Back"));
+    fireEvent.click(button("Back"));
+    await waitFor(() => expect(step()).toBe("Step 2 of 8"));
+    expect(back).toHaveBeenCalledOnce();
+    back.mockRestore();
+  });
+
   it("opens at the first step for an unknown address", () => {
     openAt("/welcome#nothing");
     expect(step()).toBe("Step 1 of 8");
