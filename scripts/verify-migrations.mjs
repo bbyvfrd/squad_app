@@ -4,6 +4,7 @@
 // un-migrated schema. Run with DATABASE_URL set, after `drizzle-kit migrate`.
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
+import { withTls } from "../src/lib/config/database-url.mjs";
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -14,7 +15,7 @@ if (!url) {
 const journal = JSON.parse(readFileSync("migrations/meta/_journal.json", "utf8"));
 const expected = journal.entries.length;
 
-const sql = postgres(url, { max: 1, prepare: false });
+const sql = postgres(withTls(url), { max: 1, prepare: false });
 try {
   const [{ count }] = await sql`select count(*)::int as count from drizzle.__drizzle_migrations`;
   // "<" not "!==": a DB ahead of the journal (e.g. after a squash) is safe.

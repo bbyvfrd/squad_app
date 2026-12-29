@@ -23,6 +23,7 @@ paths:
 
 - `getCurrentUser(req?)` is the one resolver. It reads the httpOnly cookie (web) or `Authorization: Bearer` (native) and verifies locally.
 - Tokens never appear in a response body, and there is no `/refresh` endpoint. Native clients will get their own Supabase session.
+- With "Stay signed in" off, `squad-session-only` stands beside the session's cookies. Every renewal looks at it, so that the session still ends with the browser.
 - `@supabase/ssr` is imported only in `server-client.ts`, `update-session.ts` and `session.ts` under `src/lib/auth/`, each marked `server-only`. The browser never imports `@supabase/*`; screens call `src/lib/auth/client.ts`.
 - Route guarding is in `src/proxy.ts` (Next 16 renamed middleware to proxy). Public endpoints are listed there one by one, so a new one must be added by name. The proxy only knows whether someone is signed in. An account is a player or a venue, never both (`src/lib/auth/account.ts`), and the guards in `src/lib/auth/guards.ts` send each to its own side.
 - Every page under `/app` and `/venue` starts with `await requirePlayer()`, `requireOwner()` or `requireUndecided()`. The layouts run the same guard but don't wait for it, because a `loading.tsx` shows nothing while a layout above it waits. So the page's own call is what keeps its content back. `layout.test.tsx` and `layouts.test.tsx` check every page.
@@ -38,7 +39,9 @@ paths:
 ## Account changes
 
 - Changing the email or password and deleting the account ask for the password again. Put the check through `withPassword` in `src/lib/account/changes.ts`, which limits the guesses.
-- Anything guessable, or that sends an email, takes a `takeAttempt` (`src/lib/auth/limits.ts`) before it runs.
+- Anything guessable, that sends an email or that makes someone else's phone buzz takes a `takeAttempt` (`src/lib/auth/limits.ts`) before it runs.
+- A new password signs out the other devices, so it also ends their notifications (`removeSubscriptions`). The browser in hand then sends its own again with `renew`.
+- A person's name is always a `personName` (`src/lib/auth/schemas.ts`): it has a longest length and no invisible characters.
 - `forgot` never says whether an account exists, by its answer or its timing.
 - The right reset code doesn't sign in. It sets `squad-reset`, a 15-minute httpOnly cookie, which `resetPasswordWeb` takes only for a session that an emailed code began.
 - A deleted account keeps its `profiles` row with `deleted_at`. Its access token can still verify for a while, so `getAccountType` and the page guards refuse it. Don't read `account_type` any other way.

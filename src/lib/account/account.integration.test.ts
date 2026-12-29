@@ -6,6 +6,7 @@ vi.mock("server-only", () => ({}));
 const jar = vi.hoisted(() => new Map<string, string>());
 vi.mock("next/headers", () => ({
   cookies: async () => ({
+    has: (name: string) => jar.has(name),
     get: (name: string) => (jar.has(name) ? { name, value: jar.get(name)! } : undefined),
     getAll: () => [...jar].map(([name, value]) => ({ name, value })),
     set: (name: string, value: string, options?: { maxAge?: number }) =>
@@ -29,6 +30,7 @@ import { messageForReport, readChat } from "@/lib/chat/reads";
 import { markRead, sendMessage } from "@/lib/chat/writes";
 import { config } from "@/lib/config";
 import { client, db } from "@/lib/db/client";
+import { newId } from "@/lib/db/id";
 import {
   blocks,
   clientProfiles,
@@ -145,7 +147,17 @@ describe("changing the password", () => {
       changePassword(user, { currentPassword, newPassword: "password2" }, "web");
 
     await expect(change("not it")).rejects.toMatchObject({ code: "WRONG_PASSWORD", status: 403 });
+    const devices = () =>
+      db.select().from(pushSubscriptions).where(eq(pushSubscriptions.profileId, user.id));
+    await saveSubscription(user.id, {
+      endpoint: `https://push.example.com/${user.id}`,
+      p256dh: "key",
+      auth: "auth",
+    });
+    await expect(change("nor this")).rejects.toMatchObject({ code: "WRONG_PASSWORD" });
+    expect(await devices()).toHaveLength(1);
     await change(PASSWORD);
+    expect(await devices()).toEqual([]); // signed out, so no more notifications either
     expect(await getCurrentUser()).toMatchObject({ id: user.id });
     const [left] = await client`
       select count(*)::int as n from auth.sessions where user_id = ${user.id}`;
@@ -220,7 +232,7 @@ describe("deleting an account", () => {
     await actOnParticipation(user.id, spot.id, "approve");
 
     const theirs = await createGame(friend, gameInput());
-    const mine = await requestSpot(user.id, theirs.id);
+    const mine = await requestSpot(user.id, theirs.id, undefined, "Call me: 050 123 45 67");
     await actOnParticipation(friend, mine.id, "approve");
 
     const earlier = new Date(Date.now() - 72 * 3_600_000);
@@ -240,6 +252,8 @@ describe("deleting an account", () => {
       organizer: { name: "Deleted account" },
       viewer: { status: "approved" },
     });
+    const [left] = await db.select().from(participations).where(eq(participations.id, mine.id));
+    expect(left).toMatchObject({ status: "cancelled", note: null });
     const after = await getGameDetail(friend, theirs.id);
     expect(after.roster.map((p) => p.name)).toEqual(["Friend"]);
     expect(await getGameInvite(past.id)).toMatchObject({
@@ -300,6 +314,7 @@ describe("deleting an account", () => {
     const over = { code: "UNAUTHORIZED", status: 401 };
     await expect(ensureClientProfile(user.id)).rejects.toMatchObject(over);
     await expect(createGame(user.id, gameInput())).rejects.toMatchObject(over);
+    await expect(sendMessage(user.id, newId(), "Still here")).rejects.toMatchObject(over);
 
     const [row] = await client`
       select to_jsonb(u) as account,

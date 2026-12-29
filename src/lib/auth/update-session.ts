@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { config } from "@/lib/config";
 import { connectionFor } from "./connection";
-import { SESSION_COOKIE_OPTIONS, REMEMBER_MAX_AGE } from "./cookie-options";
+import { SESSION_COOKIE_OPTIONS, SESSION_ONLY_COOKIE, REMEMBER_MAX_AGE } from "./cookie-options";
 
 // The ONE place the web session is refreshed and cookies are (re)written. Runs in
 // the proxy on every guarded request. Hard rule: no code between createServerClient
@@ -13,6 +13,7 @@ export async function updateSession(
   request: NextRequest,
 ): Promise<{ userId: string | null; response: NextResponse }> {
   let response = NextResponse.next({ request });
+  const remember = !request.cookies.has(SESSION_ONLY_COOKIE);
 
   const { key, headers } = connectionFor(request.headers);
   const supabase = createServerClient(config.supabaseUrl, key, {
@@ -45,13 +46,8 @@ export async function updateSession(
           }
           // SET path. Re-force the SECURITY flags, then own the lifetime: drop the
           // SDK's clobbered 400-day maxAge AND any expires (so a stale absolute expiry
-          // can't override us), and bound the lifetime to REMEMBER_MAX_AGE.
-          //
-          // The proxy cannot know the original remember toggle (no remember=false
-          // signal survives into a refresh), so we always use the bounded
-          // REMEMBER_MAX_AGE on a refresh. A remember=false session cookie therefore
-          // becomes bounded-persistent after the first token refresh — an accepted v1
-          // limitation; the proper fix (a companion remember-flag cookie) is deferred.
+          // can't override us), and bound the lifetime to REMEMBER_MAX_AGE, or to the
+          // browser's when "Stay signed in" was off.
           const setOptions = {
             ...options,
             httpOnly: SESSION_COOKIE_OPTIONS.httpOnly,
@@ -60,7 +56,7 @@ export async function updateSession(
           };
           delete setOptions.maxAge;
           delete setOptions.expires;
-          setOptions.maxAge = REMEMBER_MAX_AGE;
+          if (remember) setOptions.maxAge = REMEMBER_MAX_AGE;
           response.cookies.set(name, value, setOptions);
         }
         // A Set-Cookie now rides on this (rebuilt) response. @supabase/ssr@0.12.0

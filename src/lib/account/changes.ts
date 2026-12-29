@@ -5,6 +5,7 @@ import { getAuthProvider } from "@/lib/auth";
 import { AuthError, isAuthError } from "@/lib/auth/errors";
 import { forgetAttempts, takeAttempt } from "@/lib/auth/limits";
 import type { AuthProvider, AuthUser } from "@/lib/auth/types";
+import { removeSubscriptions } from "@/lib/notifications/subscriptions";
 import { renewSessionWeb, updatePasswordWeb } from "@/lib/auth/web-session";
 
 // How the request signed in. The web's session is in the cookies, which are ours to write.
@@ -40,7 +41,7 @@ export async function withPassword<T>(
   }
 }
 
-// Every other device is signed out.
+// Every other device is signed out, and gets no more notifications.
 export async function changePassword(
   user: AuthUser,
   input: { currentPassword: string; newPassword: string },
@@ -51,6 +52,7 @@ export async function changePassword(
       ? updatePasswordWeb(input.newPassword)
       : auth.updatePassword(input.newPassword),
   );
+  await removeSubscriptions(user.id);
 }
 
 // Step one of a new email: the password, then a code to the new address.

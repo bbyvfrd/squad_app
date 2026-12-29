@@ -34,6 +34,12 @@ export async function ensurePublicKey(origin: string): Promise<string> {
   return (await getPushKeys())!.publicKey; // the winner's, if two came at once
 }
 
+// A new password signs out every device, so none of them may go on showing what is new either.
+// The one in hand sends its own again (renew in ./device.ts).
+export async function removeSubscriptions(profileId: string): Promise<void> {
+  await db.delete(pushSubscriptions).where(eq(pushSubscriptions.profileId, profileId));
+}
+
 // A browser belongs to whoever used it last: signing in as someone else moves it.
 export async function saveSubscription(
   profileId: string,

@@ -13,6 +13,7 @@ type AuFieldProps = {
   onChange: (value: string) => void;
   placeholder?: string;
   autoComplete?: string;
+  maxLength?: number;
   /** the form was refused because of this field */
   invalid?: boolean;
   /** what is expected, said before anything goes wrong */
@@ -33,6 +34,7 @@ export function AuField({
   onChange,
   placeholder,
   autoComplete,
+  maxLength,
   invalid = false,
   hint,
   trailing,
@@ -67,6 +69,7 @@ export function AuField({
           value={value}
           placeholder={placeholder}
           autoComplete={autoComplete}
+          maxLength={maxLength}
           aria-invalid={invalid || undefined}
           aria-describedby={hint && `${id}-hint`}
           onChange={(e) => onChange(e.target.value)}

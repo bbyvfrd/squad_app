@@ -3,14 +3,15 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { config } from "@/lib/config";
 import { connection } from "./connection";
-import { SESSION_COOKIE_OPTIONS, REMEMBER_MAX_AGE } from "./cookie-options";
+import { SESSION_COOKIE_OPTIONS, SESSION_ONLY_COOKIE, REMEMBER_MAX_AGE } from "./cookie-options";
 
 // Cookie-bound Supabase client for route handlers / server actions (the WRITE path).
 // remember=true → persistent cookie (maxAge = REMEMBER_MAX_AGE); remember=false →
-// a session cookie (no maxAge). The cookie session model lives entirely behind this
+// a session cookie (no maxAge); left out → as this browser's session was started. The cookie session model lives entirely behind this
 // factory + web-session.ts; the browser never imports @supabase/*.
-export async function createSupabaseServerClient(remember = true) {
+export async function createSupabaseServerClient(choice?: boolean) {
   const cookieStore = await cookies(); // async in Next 16
+  const remember = choice ?? !cookieStore.has(SESSION_ONLY_COOKIE);
   // We pass SESSION_COOKIE_OPTIONS as cookieOptions for its SECURITY flags
   // (httpOnly/secure/sameSite/path/domain) — those survive into the per-cookie
   // options @supabase/ssr emits. We deliberately do NOT put maxAge here: the SDK

@@ -160,6 +160,8 @@ Every env var is declared in one **Zod schema** and validated at boot. App code 
 - **`.env.example` is the contract** — every var documented (purpose, secret?, which envs); the Zod schema mirrors it one-to-one.
 - Per-env values are set **through Terraform** (`modules/app`) → env vars are versioned IaC, not dashboard-clicked.
 - **Least-privilege everywhere:** CI uses deploy-scoped tokens, never owner PATs. Service-role keys never reach the client (only anon / `NEXT_PUBLIC_` client-side).
+- **The database connection is encrypted:** the driver does that only when the address asks for it, so `withTls` (`src/lib/config/database-url.mjs`) adds `sslmode=require` to every address that isn't on this machine and names no `sslmode`. A database without TLS on another host needs `sslmode=disable` in its address.
+- **Security headers** are in `next.config.ts`. They keep other sites from framing the app and the API's answers out of caches. A list of allowed scripts (a full Content Security Policy) is still to do: the map and Next's inline scripts need exceptions first.
 - `gitleaks` + push protection stop secrets at commit time. A short **rotation runbook** documents how to rotate each credential.
 - **Secrets manager stays a documented seam** in v1 (YAGNI); wiring Doppler/Vault is the team-growth upgrade.
 

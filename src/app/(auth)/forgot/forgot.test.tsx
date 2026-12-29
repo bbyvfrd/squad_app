@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }) }));
 
+const renew = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/notifications/device", () => ({ renew }));
+
 import { AuthClientError, authClient } from "@/lib/auth/client";
 import { newPage } from "@/components/auth/use-leave";
 import ForgotPage from "./page";
@@ -75,6 +78,7 @@ describe("ForgotPage", () => {
     type("New password", "new-password");
     await tap("Save password");
     expect(reset).toHaveBeenCalledWith("new-password");
+    expect(renew).toHaveBeenCalledOnce(); // the server dropped every device, this one too
     expect(openInstead).toHaveBeenCalledWith("/app/games/1");
   });
 

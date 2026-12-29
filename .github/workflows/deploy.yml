@@ -55,7 +55,7 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL_STAGING }}
       - name: Install Vercel CLI
-        run: npm install -g vercel@latest
+        run: npm install -g vercel@69.10.0 # not latest: it gets the deploy token. Raise it by hand
       # --environment=production pulls THIS project's production-target env config:
       # each env is its own Vercel project deployed to its own production (plan §2).
       - name: Pull staging env from Vercel
@@ -147,7 +147,7 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL_PROD }}
       - name: Install Vercel CLI
-        run: npm install -g vercel@latest
+        run: npm install -g vercel@69.10.0 # not latest: it gets the deploy token. Raise it by hand
       - name: Pull production env from Vercel
         run: vercel pull --yes --environment=production
       - name: Build

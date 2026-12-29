@@ -43,6 +43,7 @@ vi.mock("./supabase", () => ({ createServerSideClient: () => ({ auth }) }));
 vi.mock("next/headers", () => ({
   cookies: vi.fn(async () => ({
     get: (name: string) => cookieState.jar.find((c) => c.name === name),
+    has: (name: string) => cookieState.jar.some((c) => c.name === name),
     getAll: () => cookieState.jar,
     delete: deleteCookie,
     set: setCookie,
@@ -273,6 +274,23 @@ describe("web-session", () => {
 
       await signInWeb({ email: "a@example.com", password: "longenough", remember: false });
       expect(createSupabaseServerClient).toHaveBeenCalledWith(false);
+    });
+
+    it("notes that the session ends with the browser, until a sign-in says otherwise", async () => {
+      auth.signInWithPassword.mockResolvedValue({
+        data: { user: { id: "u1", email: "a@example.com" }, session: { access_token: "tok" } },
+        error: null,
+      });
+      const noted = () => cookieState.jar.some((c) => c.name === "squad-session-only");
+      const input = { email: "a@example.com", password: "longenough" };
+
+      await signInWeb({ ...input, remember: false });
+      expect(noted()).toBe(true);
+      const [, , options] = setCookie.mock.calls[0]!;
+      expect(options).toMatchObject({ httpOnly: true, sameSite: "lax", path: "/" });
+      expect(options).not.toHaveProperty("maxAge");
+      await signInWeb({ ...input, remember: true });
+      expect(noted()).toBe(false);
     });
 
     it("clears stale sb-* cookie chunks before writing (anti session-fixation, §3)", async () => {

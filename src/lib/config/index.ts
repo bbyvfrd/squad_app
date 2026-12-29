@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { withTls } from "./database-url.mjs";
 
 // Left empty is the same as left out.
 const optionalKey = z
@@ -69,7 +70,7 @@ export function parseEnv(env: Record<string, string | undefined>): Config {
   const clientKey = (e.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? e.NEXT_PUBLIC_SUPABASE_ANON_KEY)!;
   return {
     nodeEnv: e.NODE_ENV,
-    databaseUrl: e.DATABASE_URL,
+    databaseUrl: withTls(e.DATABASE_URL),
     supabaseUrl: e.NEXT_PUBLIC_SUPABASE_URL,
     supabasePublishableKey: clientKey,
     supabaseServiceRoleKey: e.SUPABASE_SERVICE_ROLE_KEY,

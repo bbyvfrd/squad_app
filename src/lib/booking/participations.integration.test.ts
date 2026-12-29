@@ -61,6 +61,22 @@ describe("the core loop", () => {
     expect(await codeOf(requestSpot(player, gameId))).toBe("ALREADY_REQUESTED");
   });
 
+  it("stops a player who keeps asking and taking it back, in this game alone", async () => {
+    const { org, gameId } = await setup();
+    const other = await createGame(org, gameInput());
+    const player = await createUser("Player Again");
+    for (let i = 0; i < 5; i++) {
+      const { id } = await requestSpot(player, gameId);
+      await actOnParticipation(player, id, "cancel");
+    }
+    await expect(requestSpot(player, gameId)).rejects.toMatchObject({
+      code: "RATE_LIMITED",
+      status: 429,
+    });
+    expect((await requestSpot(player, other.id)).status).toBe("requested");
+    expect((await requestSpot(await createUser("Someone"), gameId)).status).toBe("requested");
+  });
+
   it("decline is final, own cancel reopens, removal is final", async () => {
     const { org, gameId } = await setup();
     const declined = await createUser("Declined P");

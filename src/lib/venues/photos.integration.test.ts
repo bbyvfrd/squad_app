@@ -109,6 +109,14 @@ describe("a venue's photo", () => {
     expect((await getVenue(id)).photo).toEqual(photo);
   });
 
+  it("is not encoded without end", async () => {
+    const owner = await createOwner();
+    const id = await insertVenue(owner);
+    const bad = () => setVenuePhoto(owner, id, Buffer.from("hello"));
+    for (let i = 0; i < 30; i++) await expect(bad()).rejects.toMatchObject({ status: 400 });
+    await expect(setVenuePhoto(owner, id, jpeg)).rejects.toMatchObject({ code: "RATE_LIMITED" });
+  });
+
   it("keeps the one it has when the new file is not a photo", async () => {
     const owner = await createOwner();
     const id = await insertVenue(owner);

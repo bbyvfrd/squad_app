@@ -832,14 +832,17 @@ describe("the other people in a game", () => {
     render(<DetailView now={NOW} game={game({ roster })} />);
     expect(screen.queryByRole("button", { name: /Farid|Report or block/ })).toBeNull();
   });
-  it("leaves the game whose organizer was blocked, unless they keep a spot in it", async () => {
-    const { unmount } = show({ viewer: viewer({ participationId: null }) });
-    fireEvent.click(button(/^Report or block Elvin$/));
-    await block();
-    expect(safetyClient.block).toHaveBeenCalledWith("o");
-    expect(router.replace).toHaveBeenCalledWith("/app/games");
-    unmount();
-    router.replace.mockClear();
+  it.each([{ participationId: null }, { status: "declined" }, { status: "cancelled" }] as const)(
+    "leaves the game whose organizer was blocked (%j)",
+    async (was) => {
+      show({ viewer: viewer(was) });
+      fireEvent.click(button(/^Report or block Elvin$/));
+      await block();
+      expect(safetyClient.block).toHaveBeenCalledWith("o");
+      expect(router.replace).toHaveBeenCalledWith("/app/games");
+    },
+  );
+  it("stays in it with a spot", async () => {
     show({ viewer: viewer({ status: "approved" }) });
     fireEvent.click(button(/^Report or block Elvin$/));
     await block();

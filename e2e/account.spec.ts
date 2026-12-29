@@ -176,6 +176,8 @@ test("an organizer blocks a player who asked, and the request goes", async ({
       await inDialog(organizer, "Block").click();
       await inDialog(organizer, "Block").click();
       await expect(organizer.getByRole("heading", { name: "Pending requests (0)" })).toBeVisible();
+      await player.goto(game.url);
+      await expect(player.getByText("This game is not available")).toBeVisible();
     },
     ["Organizer", "Rude Player"],
   );
