@@ -28,6 +28,11 @@ describe("cityOf", () => {
     const village = [part("Mehdiabad", "locality"), COUNTRY];
     expect(cityOf(village, NEAR_KHIRDALAN, CITIES)?.key).toBe("khirdalan");
   });
+  it("is Baku as far as its last villages", () => {
+    const zira = { lat: 40.359, lng: 50.2931 };
+    const center = { lat: 40.3797, lng: 49.8486 }; // as in the database
+    expect(cityOf([COUNTRY], zira, [{ ...BAKU, center }, KHIRDALAN])?.key).toBe("baku");
+  });
   it("is none far from all of them", () => {
     expect(cityOf([COUNTRY], NOWHERE, CITIES)).toBeNull();
   });
@@ -59,5 +64,16 @@ describe("streetOf", () => {
     ["Baku Street 4, Baku", "Baku Street 4"],
     ["Baku, Azerbaijan", null],
     ["", null],
-  ])("%s is %s", (address, street) => expect(streetOf(address, parts)).toBe(street));
+    // Google's code for a spot isn't an address
+    ["975V+J69", null],
+    ["975V+J69 Baku, Azerbaijan", null],
+    ["JM2F+FP9, Samad Vurghun", "Samad Vurghun"],
+    ["P946+FR6 City Stadium, Baku", "City Stadium"],
+  ])("%s is %s", (address, street) => expect(streetOf(address, parts, null)).toBe(street));
+
+  it("leaves out our city also when Google's parts spell it differently", () => {
+    const spelled = [part("Bakı şəhəri", "locality"), COUNTRY];
+    const address = "10 Fatali Khan Khoyski, Baku";
+    expect(streetOf(address, spelled, BAKU)).toBe("10 Fatali Khan Khoyski");
+  });
 });
