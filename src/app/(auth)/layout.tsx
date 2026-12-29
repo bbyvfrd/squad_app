@@ -1,3 +1,4 @@
+import { OwnerGoesHome } from "@/components/auth/owner-goes-home";
 import "./auth.css";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -33,7 +34,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           background: "var(--linen-100)",
         }}
       >
-        {children}
+        <OwnerGoesHome>{children}</OwnerGoesHome>
       </main>
     </div>
   );
