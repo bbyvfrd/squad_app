@@ -30,10 +30,11 @@ export async function getPlace(
   if (!hasPlaceSearch()) throw new PlaceError("PLACES_OFF");
   await takeAttempt("placeDetails", profileId);
   const [found, cities] = await Promise.all([details(id, session), listCities()]);
+  const city = cityOf(found.parts, found.point, cities);
   return {
     id: found.id,
-    address: streetOf(found.address, found.parts),
+    address: streetOf(found.address, found.parts, city),
     point: found.point,
-    city: cityOf(found.parts, found.point, cities),
+    city,
   };
 }

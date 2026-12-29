@@ -230,7 +230,7 @@ export async function holdPages(page: Page) {
   await page.route("**/*", async (route) => {
     const headers = route.request().headers();
     if (headers.rsc && !headers["next-router-prefetch"]) await held;
-    await route.continue();
+    await route.fallback(); // not continue(): that skips the stand-ins for Google
   });
   return () => release();
 }
@@ -250,7 +250,7 @@ export async function openPlaceholder(page: Page, path: string) {
       expect(start, `${path} sends its placeholder first`).toBeGreaterThan(0);
       await route.fulfill({ response, body: html.slice(0, start) });
     } else if (request.resourceType() === "script") await route.abort();
-    else await route.continue();
+    else await route.fallback();
   });
   await page.goto(path);
   await page.unrouteAll();

@@ -50,7 +50,7 @@ Before the app opens to the public, its terms and privacy pages must say that it
 - Migration 0020 adds `google_place_id` and `google_spot_at` to `venues` and `games`. `google_spot_at` is when Google gave the spot in `lat` and `lng`, and null when a person set it.
 - The API and the code have `googlePlace: { id, ownSpot } | null` beside `point`, on `VenueDetail`, `GameDetail`, and in the bodies that create and change them. It follows the rules of `point`: for a typed place or a venue, never with a `venueId`.
 - `GET /places?q=&near=&session=` returns `{ items: [{ id, name, area }] }`. `q` has 3 to 80 characters, `near` is `lat,lng`. Whole cities and countries are left out.
-- `GET /places/:id?session=` returns `{ place: { id, address, point, city } }`. The address is the street alone, and `city` is the one of ours that it names, or the closest within 30 km.
+- `GET /places/:id?session=` returns `{ place: { id, address, point, city } }`. The address is the street alone, without Google's plus codes ("975V+J69"), and is null when nothing else is left. `city` is the one of ours that it names, or the closest within 40 km, so that all of Baku's peninsula counts as Baku.
 - `session` is a UUID the client makes for one search and sends up to the pick. Google counts it as one.
 - Errors: `PLACES_OFF` (503) without keys, over the limit or without an answer, `NOT_FOUND` for a place Google no longer has, `RATE_LIMITED` for one person's limit.
 - `POST /api/jobs/places` renews and drops spots. It runs with the reminders every 10 minutes, asks for at most 20 places a run, and only for venues still listed and games still to come.
