@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { DeleteRow } from "@/components/account/delete-row";
 import { EmailRow } from "@/components/account/email-row";
 import { PasswordRow } from "@/components/account/password-row";
@@ -7,6 +8,7 @@ import { BlockedList } from "@/components/safety/blocked-list";
 import { requirePlayer } from "@/lib/auth/guards";
 import { listBlocked } from "@/lib/safety/writes";
 
+export const metadata: Metadata = { title: "Account and security" };
 export const dynamic = "force-dynamic";
 
 // Not drawn (account safety spec). Opened from Profile's settings.

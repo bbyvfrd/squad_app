@@ -1,16 +1,12 @@
 import localFont from "next/font/local";
 
+// No italic faces: the design has no italics, and each one is downloaded by every page.
 export const montserrat = localFont({
   src: [
     {
       path: "../styles/squad/fonts/Montserrat-VariableFont_wght.woff2",
       weight: "100 900",
       style: "normal",
-    },
-    {
-      path: "../styles/squad/fonts/Montserrat-Italic-VariableFont_wght.woff2",
-      weight: "100 900",
-      style: "italic",
     },
   ],
   variable: "--font-montserrat",
@@ -23,11 +19,6 @@ export const karla = localFont({
       path: "../styles/squad/fonts/Karla-VariableFont_wght.woff2",
       weight: "200 800",
       style: "normal",
-    },
-    {
-      path: "../styles/squad/fonts/Karla-Italic-VariableFont_wght.woff2",
-      weight: "200 800",
-      style: "italic",
     },
   ],
   variable: "--font-karla",

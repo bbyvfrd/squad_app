@@ -48,7 +48,7 @@ export function GameCard({
           <div className="v1-card-title">{game.title}</div>
           <div className="v1-card-when">{formatWhen(game.startsAt, game.endsAt, now)}</div>
         </div>
-        {!(past && game.status === "open") && <StatusBadge kind="game" status={game.status} />}
+        <StatusBadge kind="game" status={game.status} started={past} />
       </div>
       <div className="v1-card-meta">
         <span className={cn("v1-meta", !game.locationText && "is-unset")}>

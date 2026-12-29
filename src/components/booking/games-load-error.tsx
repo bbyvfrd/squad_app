@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { EmptyBlock } from "@/components/booking/empty-block";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 
 // The body of an error screen: the game lists (Games, My games) and, with its own
@@ -11,9 +11,11 @@ import { Icon } from "@/components/ui/icon";
 export function GamesLoadError({
   retry,
   title = "Games didn't load",
+  home,
 }: {
   retry: () => void;
   title?: string;
+  home?: { href: string; label: string }; // the way out of a screen without tabs or Back
 }) {
   // Next resets an error boundary on a pathname change only, and the controls on
   // these lists change just the query: retry when it moves off the one that failed.
@@ -31,6 +33,11 @@ export function GamesLoadError({
         <Icon name="refresh" size={20} />
         Try again
       </Button>
+      {home && (
+        <ButtonLink variant="outline" href={home.href}>
+          {home.label}
+        </ButtonLink>
+      )}
     </EmptyBlock>
   );
 }

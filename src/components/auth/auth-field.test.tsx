@@ -21,6 +21,11 @@ describe("AuField", () => {
     expect(onChange).toHaveBeenCalledWith("a@b.co");
   });
 
+  it("reads its hint with the input", () => {
+    render(<AuField label="Password" value="" onChange={() => {}} hint="At least 8 characters" />);
+    expect(screen.getByLabelText("Password")).toHaveAccessibleDescription("At least 8 characters");
+  });
+
   // A saved password, or fast typing, comes before React does.
   it("takes over what was filled in before React ran", async () => {
     function Form() {

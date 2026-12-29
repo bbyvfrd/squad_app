@@ -143,8 +143,12 @@ export function ChatView({
           {empty && (
             <EmptyBlock
               icon="chat"
-              title="No messages yet"
-              sub="Sort out the details here. Everyone with a confirmed spot sees what you write."
+              title={chat.closed ? "No messages" : "No messages yet"}
+              sub={
+                chat.closed
+                  ? "Nobody wrote here before the chat closed."
+                  : "Sort out the details here. Everyone with a confirmed spot sees what you write."
+              }
             />
           )}
           {chat.above && (

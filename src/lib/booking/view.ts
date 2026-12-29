@@ -82,7 +82,16 @@ export function waitingCount(g: Pick<GameSummary, "status" | "pendingCount">): s
 // What a host reads when nothing is waiting. The organizer is one of the confirmed, so
 // past one, someone did ask.
 export function nothingPending(g: Pick<GameSummary, "confirmedCount">): string {
-  return g.confirmedCount > 1 ? "No pending requests." : "No requests yet";
+  return g.confirmedCount > 1 ? "No pending requests" : "No requests yet";
+}
+
+const DAY_MS = 24 * 3_600_000;
+
+// What a game that has started says about itself. "Has started" reads wrong a week later, so
+// once it has ended it is over. Without an end time, that is a day after the start.
+export function startedTitle(g: Pick<GameSummary, "startsAt" | "endsAt">, now: string): string {
+  const end = g.endsAt ? Date.parse(g.endsAt) : Date.parse(g.startsAt) + DAY_MS;
+  return Date.parse(now) >= end ? "This game is over" : "This game has started";
 }
 
 // A game's place on one line. A listed venue's address says enough; a typed or saved place

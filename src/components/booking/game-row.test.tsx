@@ -40,7 +40,7 @@ describe("GameRow", () => {
     expect(screen.getByText("Tue 2 Jun · 19:30 · Port Baku Courts")).toBeInTheDocument();
     expect(screen.getByText("1 pending request")).toBeInTheDocument();
     rerender(<GameRow now={NOW} game={{ ...hosted, pendingCount: 0 }} />);
-    expect(screen.getByText("No pending requests.")).toBeInTheDocument(); // 2 confirmed
+    expect(screen.getByText("No pending requests")).toBeInTheDocument(); // 2 confirmed
     rerender(<GameRow now={NOW} game={{ ...hosted, pendingCount: 0, confirmedCount: 1 }} />);
     expect(screen.getByText("No requests yet")).toBeInTheDocument();
   });

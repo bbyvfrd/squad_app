@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Banner } from "@/components/booking/banner";
 import { EmptyBlock } from "@/components/booking/empty-block";
 import { ButtonLink } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import { requireOwner } from "@/lib/auth/guards";
 import { getVenueProfile, listMyVenues } from "@/lib/venues/reads";
 import { VENUE_CAP, type VenueSummary } from "@/lib/venues/types";
 
+export const metadata: Metadata = { title: "Your venues" };
 export const dynamic = "force-dynamic";
 
 // Port of Dashboard (design/screens/venues/screens-venues-v1.jsx, board 62).

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GameCard } from "@/components/booking/game-card";
 import { ReturnHere } from "@/components/booking/list-return";
@@ -12,6 +13,7 @@ import { PAGE_SIZE, type Page, type GameSummary } from "@/lib/booking/types";
 import { isVenueError } from "@/lib/venues/errors";
 import { getVenue } from "@/lib/venues/reads";
 
+export const metadata: Metadata = { title: "Venue" };
 export const dynamic = "force-dynamic";
 
 export default async function VenuePage({ params }: { params: Promise<{ id: string }> }) {

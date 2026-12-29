@@ -18,7 +18,7 @@ import type { GameDetail, Person, RequestRow } from "@/lib/booking/types";
 import { Banner } from "./banner";
 import { ConfirmSheet } from "./confirm-sheet";
 import { EmptyBlock } from "./empty-block";
-import { nothingPending } from "@/lib/booking/view";
+import { nothingPending, startedTitle } from "@/lib/booking/view";
 import { PageTopbar } from "./page-topbar";
 import { useFocusAfterWrite } from "./use-focus-after-write";
 
@@ -88,7 +88,7 @@ export function ManageRequests({
           <Banner
             tone="neutral"
             icon={cancelled ? "event_busy" : "schedule"}
-            title={cancelled ? "You cancelled this game" : "This game has started"}
+            title={cancelled ? "You cancelled this game" : startedTitle(game, now)}
             msg="Requests are closed and the roster is final."
           />
         </div>
@@ -113,7 +113,7 @@ export function ManageRequests({
         <EmptyBlock
           icon="inbox"
           title={nothingPending(game)}
-          sub="Players who request a spot appear here."
+          sub={readOnly ? "Requests are closed." : "Players who request a spot appear here."}
         />
       ) : (
         <div className="v1-rows">
@@ -126,15 +126,9 @@ export function ManageRequests({
                   <div className="v1-req-body">
                     <div className="v1-req-name">{r.player.name}</div>
                     <div className="v1-req-sub">
-                      {waitlist && (
-                        <>
-                          <b>Number {i + 1}</b>
-                          <span className="sep" aria-hidden />
-                        </>
-                      )}
+                      {waitlist && <b>Number {i + 1}</b>}
                       <Level row={r} />
-                      <span className="sep" aria-hidden />
-                      {formatAsked(r.requestedAt, now)}
+                      <span>{formatAsked(r.requestedAt, now)}</span>
                     </div>
                     {!readOnly && <Unseen row={r} />}
                   </div>
@@ -202,20 +196,24 @@ export function ManageRequests({
               {!readOnly && <Unseen row={r} />}
               <Note row={r} />
             </div>
-            {!r.isOrganizer && !readOnly && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="v1-remove"
-                disabled={held}
-                aria-label={`${running?.id === r.id ? "Removing" : "Remove"} ${r.player.name}`}
-                onClick={() => setRemovingId(r.id)}
-              >
-                {running?.id === r.id && <span className="v1-spin" aria-hidden />}
-                {running?.id === r.id ? "Removing" : "Remove"}
-              </Button>
+            {!r.isOrganizer && (
+              <div className="v1-conf-do">
+                {!readOnly && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="v1-remove"
+                    disabled={held}
+                    aria-label={`${running?.id === r.id ? "Removing" : "Remove"} ${r.player.name}`}
+                    onClick={() => setRemovingId(r.id)}
+                  >
+                    {running?.id === r.id && <span className="v1-spin" aria-hidden />}
+                    {running?.id === r.id ? "Removing" : "Remove"}
+                  </Button>
+                )}
+                <PersonOptions person={r.player} onOpen={setPerson} />
+              </div>
             )}
-            {!r.isOrganizer && <PersonOptions person={r.player} onOpen={setPerson} />}
           </div>
         ))}
       </div>
@@ -256,16 +254,21 @@ function Summary({ game }: { game: GameDetail }) {
             {game.confirmedCount} of {game.capacity}
             <small>confirmed</small>
           </div>
-          {/* a cancelled game has no spots to offer */}
-          {!cancelled && (
+          {/* a game that is off or under way has no spots to offer */}
+          {!cancelled && !(game.started && left > 0) && (
             <div className="v1-sumcard-sub">
               {left === 0 ? "No spots left" : `${left} ${left === 1 ? "spot" : "spots"} left`}
             </div>
           )}
         </div>
-        <StatusBadge kind="game" status={game.status} />
+        <StatusBadge kind="game" status={game.status} started={game.started} />
       </div>
-      <Spots taken={game.confirmedCount} capacity={game.capacity} cancelled={cancelled} />
+      <Spots
+        taken={game.confirmedCount}
+        capacity={game.capacity}
+        cancelled={cancelled}
+        past={game.started}
+      />
     </div>
   );
 }

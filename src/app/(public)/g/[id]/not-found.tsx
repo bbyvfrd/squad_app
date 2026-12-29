@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { InviteBrand } from "@/components/invite/invite-view";
 import { ButtonLink } from "@/components/ui/button";
+
+export const metadata: Metadata = { title: "Game not found" };
 
 export default function InviteNotFound() {
   return (

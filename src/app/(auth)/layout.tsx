@@ -20,7 +20,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         } as React.CSSProperties
       }
     >
-      <div
+      <main
         style={{
           width: "100%",
           maxWidth: 480,
@@ -34,7 +34,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         }}
       >
         {children}
-      </div>
+      </main>
     </div>
   );
 }

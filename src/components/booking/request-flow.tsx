@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { Sheet } from "@/components/ui/sheet";
 import { SportChip } from "@/components/ui/sport-chip";
 import { toast } from "@/components/ui/toast";
+import { firstName } from "@/lib/account/types";
 import { attemptWrite, bookingClient } from "@/lib/booking/client";
 import { formatDayLong, formatTimeRange } from "@/lib/booking/time";
 import { REQUEST_NOTE_MAX, type GameDetail, type SkillLevel } from "@/lib/booking/types";
@@ -197,7 +198,7 @@ export function RequestFlow({
           </div>
           <V1Field
             name="request-note"
-            label={`Note for ${organizer}`}
+            label={`Note for ${firstName(organizer)}`}
             count={`${note.length} / ${REQUEST_NOTE_MAX}`}
           >
             {(control) => (
